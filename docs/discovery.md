@@ -212,6 +212,24 @@ Private memory of the whole browser, all processes. An idle test page is about 0
 Reloading the page frees most of it in Firefox, but the floor still rose: 0.9, 1.2, 1.5, then 1.9 GB after each three matches.
 This rules out phones for now and will strain computers with 8 GB.
 
+### Lowering memory
+
+We built variants of 0.3.0 and played 8 matches with a new engine each, on the same machine, from a local server.
+
+| Variant | Chrome, typical / peak | Firefox, first to eighth match / peak | Start of each match, Chrome / Firefox |
+| --- | --- | --- | --- |
+| As built | 1.4 / 1.8 GB | 2.6 to 3.3 / 4.5 GB | 3.4 s / 7.8 s |
+| Without debug names (engine 89 to 75 MB) | 1.4 / 1.5 GB | 2.7 to 3.1 / 4.5 GB | 3.4 s / 7.3 s |
+| Also only 1,918 card scripts instead of all of them (engine 51 MB) | 0.9 / 1.0 GB | 2.1 to 2.5 / 3.1 GB | 1.8 s / 2.8 s |
+
+- **The card scripts are what costs memory and start time.** Removing debug names saves about 4 MB of download and little else.
+- **Proposed:** hand the engine only the current match's cards at startup, as 0.2.0 did. A match uses far fewer than 1,918,
+  so it should do at least as well as the last row (not tried). All cards stay available for custom content.
+  It needs a patch to the engine, and must include cards that other cards refer to, which 0.2.0 missed.
+- Firefox still grows from match to match, even with few cards. Reloading the page between matches is the other lever.
+
+The build changes, including the fix for partly paid costs, are in `prototype/engine-test/engine/modify.py` on the `engine-test` branch.
+
 ### AI speed
 
 Milliseconds from the player's answer to the next prompt. This includes the AI's thinking, the rules engine and message passing;
