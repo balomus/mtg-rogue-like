@@ -1,0 +1,17 @@
+{
+  "name": "engine-test",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "coi": "node -e \"require('fs').cpSync('node_modules/coi-serviceworker/coi-serviceworker.js','public/coi-serviceworker.js')\"",
+    "build": "npm run coi && vite build"
+  },
+  "dependencies": {
+    "@manabrew/forge-wasm": "0.2.0",
+    "coi-serviceworker": "0.1.7"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}
