@@ -10,18 +10,27 @@ def replace(path, old, new):
     path.write_text(text.replace(old, new))
 
 
-# A cost such as "tap three creatures" is offered as "0 to 3" (0 backs out). Answering 1 or 2
-# threw and ended the game; treat it as backing out.
-replace(
-    root / "forge-harness/src/main/java/forge/harness/host/ManaBrewInteractiveSession.java",
-    "if (allowEmpty && selected.isEmpty()) {\n                return selected;",
-    "if (allowEmpty && selected.size() < min) {\n                return new CardCollection();",
-)
+if variant != "trim":
+    # A cost such as "tap three creatures" is offered as "0 to 3" (0 backs out). Answering 1 or 2
+    # threw and ended the game; treat it as backing out.
+    replace(
+        root / "forge-harness/src/main/java/forge/harness/host/ManaBrewInteractiveSession.java",
+        "if (allowEmpty && selected.isEmpty()) {\n                return selected;",
+        "if (allowEmpty && selected.size() < min) {\n                return new CardCollection();",
+    )
 
 if variant in ("nonames", "fewcards"):
     replace(root / "forge-harness/build-wasm.sh", "-H:+DebugNames", "-H:-DebugNames")
 
 if variant == "fewcards":
+    # Trim after manabrew's tests, which need every card, and before the scripts are packed.
+    replace(
+        root / "scripts/build-forge-wasm.sh",
+        "node scripts/harness.mjs build\n",
+        f'node scripts/harness.mjs build\npython3 "{pathlib.Path(__file__).resolve()}" . trim\n',
+    )
+
+if variant == "trim":
     # Measurement only: keep just the cards the test decks are drawn from.
     pools = json.loads((pathlib.Path(__file__).parent.parent / "pools.json").read_text())
     keep = {"Plains", "Island", "Swamp", "Mountain", "Forest"}
