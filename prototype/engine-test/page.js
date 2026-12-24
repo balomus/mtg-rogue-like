@@ -23,7 +23,8 @@ state.play = async (games) => {
   state.busy = true;
   document.querySelectorAll("button").forEach((b) => (b.disabled = true));
   try {
-    runner ??= await createRunner(createForgeEngine, { reuse: VERSION !== "0.2.0" });
+    // A new engine per match: 0.2.0 loads card scripts once, and 0.3.0 runs out of memory.
+    runner ??= await createRunner(createForgeEngine, { reuse: false });
     for (let i = 0; i < games; i++, played++) {
       const rng = random(1000 + played);
       const code = codes[played % codes.length];
