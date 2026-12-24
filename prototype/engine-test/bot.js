@@ -228,8 +228,10 @@ export function createBot() {
 
   /** Returns the response to send, or null when the prompt needs none. */
   function onPrompt(prompt) {
-    gap();
     const input = prompt.input ?? prompt;
+    // 0.3.0 can deliver the previous game's "game over" at the start of the next one.
+    if (input.type === "gameOver" && !view) return null;
+    gap();
     stats.prompts[input.type] = (stats.prompts[input.type] ?? 0) + 1;
     if (answeredAt !== null) stats.waits.push(performance.now() - answeredAt);
     if (input.type === "gameOver") {
@@ -298,7 +300,7 @@ export async function createRunner(createForgeEngine, { reuse = true } = {}) {
         bot.onState(state);
       },
       onPrompt(prompt) {
-        firstPromptMs ??= Math.round(performance.now() - started);
+        if (prompt.input?.type !== "gameOver") firstPromptMs ??= Math.round(performance.now() - started);
         if (++promptCount > 5000) return fail("stopped: too many prompts");
         try {
           const response = bot.onPrompt(prompt);
@@ -326,8 +328,11 @@ export async function createRunner(createForgeEngine, { reuse = true } = {}) {
     const timer = setTimeout(() => fail("stopped: timed out"), timeoutMs);
     try {
       // forgeAi: 0.3.0 gives the opponent a much simpler bot without it.
-      await engine.startGame({ deck, opponentDecks: [opponent], forgeAi: true });
-      await finished;
+      // Raced, because a worker that has died never answers startGame.
+      await Promise.race([
+        engine.startGame({ deck, opponentDecks: [opponent], forgeAi: true }).then(() => finished),
+        finished,
+      ]);
     } catch (e) {
       outcome = `failed to start: ${e.message}`;
     } finally {
