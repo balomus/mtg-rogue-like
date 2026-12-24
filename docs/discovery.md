@@ -23,6 +23,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Content is JSON wherever possible,** so players can swap in other eras or write their own opponents.
 - **Free and non-commercial,** with a public repository.
 - **Hosting:** a free static host, GitHub Pages preferred.
+- **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match. See "Engine test results".
+- **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## How Rogue Duelist works
 
@@ -149,7 +151,6 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 
 - What are the three characters, and which set does each start with?
 - How many coins do wins, packs and sold cards give or cost?
-- Do we accept the engine verdict and the 0.3.0 source build? See "Engine test results".
 - Is Firefox's memory use acceptable for the first version, or do we recommend Chrome?
 - Does losing a match cost a life and replay it, or cost a life and move on?
 
@@ -157,7 +158,7 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 
 Run on 2026-12-24. Page: https://balomus.github.io/mtg-rogue-like/ (code on the `engine-test` branch).
 
-**Verdict (proposed, not yet decided): good enough to build on, using our own build of 0.3.0 and a new engine for every match.**
+**Verdict (accepted): good enough to build on, using our own build of 0.3.0 and a new engine for every match.**
 Whole games against Forge's AI run in Chrome and Firefox from GitHub Pages, and the AI is fast enough.
 The weak points are memory, especially in Firefox, and a young package with real bugs.
 
@@ -178,7 +179,7 @@ The weak points are memory, especially in Firefox, and a young package with real
 | Reusing an engine for the next match | Broken: later games get blank cards, with no error | Runs out of memory: died silently in game 23, twice |
 | Games | 36 of 36 finished (Node) | 52 played with a new engine each; 51 reached a winner, 1 hit an engine bug (Node) |
 
-**Proposed:** build 0.3.0 ourselves and switch to npm once 0.3.0 is published there.
+**Decided:** build 0.3.0 ourselves and switch to npm once 0.3.0 is published there.
 
 - It does not need a JDK on this machine. A GitHub Actions job downloads GraalVM and builds it in about 6 minutes
   (`.github/workflows/engine-test.yml` on the `engine-test` branch), from manabrew `1ec00ac`.
@@ -234,8 +235,10 @@ Reloading from the page, opening a new tab and reloading that tab all worked.
 
 ### Bugs and limits to design around
 
-- **A prompt can advertise choices the engine rejects.** Group Project's tap cost asks for 0 to 3 creatures; answering 1 throws and ends the game with no winner.
-  Seen on 0.3.0. The engine adapter must treat a game with no winner as a failed match, not a loss.
+- **A partly paid cost can end the game.** Group Project's flashback needs exactly three creatures, or none to back out, but the prompt says "0 to 3".
+  Answering 1 or 2 throws and the game ends with no winner. Seen on our 0.3.0 build; nothing newer upstream fixes it.
+  We can patch it in our build ("treat too few as backing out"), tested on the `engine-test` branch.
+  The engine adapter should still treat a game with no winner as a failed match, not a loss.
 - **A dead engine is silent.** `startGame` never resolves. The adapter needs a timeout.
 - **A stale "game over" prompt** can reach the next game on a reused 0.3.0 engine.
 - **Mana payment takes two steps:** auto-pay, then confirm when `canConfirmFromPool` is true.
