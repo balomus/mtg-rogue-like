@@ -23,7 +23,7 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Content is JSON wherever possible,** so players can swap in other eras or write their own opponents.
 - **Free and non-commercial,** with a public repository.
 - **Hosting:** a free static host, GitHub Pages preferred.
-- **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match. See "Engine test results".
+- **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match, given only that match's card scripts. See "Engine test results".
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## How Rogue Duelist works
@@ -223,10 +223,25 @@ We built variants of 0.3.0 and played 8 matches with a new engine each, on the s
 | Also only 1,918 card scripts instead of all of them (engine 51 MB) | 0.9 / 1.0 GB | 2.1 to 2.5 / 3.1 GB | 1.8 s / 2.8 s |
 
 - **The card scripts are what costs memory and start time.** Removing debug names saves about 4 MB of download and little else.
-- **Proposed:** hand the engine only the current match's cards at startup, as 0.2.0 did. A match uses far fewer than 1,918,
-  so it should do at least as well as the last row (not tried). All cards stay available for custom content.
-  It needs a patch to the engine, and must include cards that other cards refer to, which 0.2.0 missed.
-- Firefox still grows from match to match, even with few cards. Reloading the page between matches is the other lever.
+
+**Built: the engine now gets only the current match's cards,** 37 to 54 scripts instead of 34,481.
+
+| | Chrome, typical / peak | Firefox, third to eighth match / peak | Start of each match, Chrome / Firefox |
+| --- | --- | --- | --- |
+| As first built | 1.4 / 1.8 GB | 2.6 to 3.3 / 4.5 GB | 3.4 s / 7.8 s |
+| Only the match's cards | 1.05 / 1.2 GB | 2.2 to 2.5 / 3.3 GB | 2.2 s / 3.7 s |
+
+- **Play speed is about the same.** Run back to back, medians differed by a few milliseconds in Chrome and not at all in Firefox.
+  Both builds measured slower that day than in "AI speed" below.
+- **Correctness:** 47 games across all 14 sets had no errors, no blank cards and no missing-card messages.
+  The six test-pool cards that borrow another card's face work, which 0.2.0 got wrong.
+  Other references between cards were not tested one by one.
+- **Download** is about the same: the engine is 19 MB compressed and the card file 5 MB.
+- **How:** the engine is built without card scripts. The page holds them all in `cards.txt`, picks the decks' cards and every
+  card they refer to (`cards.js`), and passes them to `startGame`. Dungeons stay in the engine. The engine adapter has to do the same.
+  Custom content can still use any card.
+- **Limit:** an effect that asks a player to name any card can only offer the cards loaded for that match.
+- **Still open:** Firefox grows a little with each match. Reloading the page between matches is untested with this build.
 
 The build changes, including the fix for partly paid costs, are in `prototype/engine-test/engine/modify.py` on the `engine-test` branch.
 
