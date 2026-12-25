@@ -20,12 +20,16 @@ jobs:
   engine:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+
       - name: Look for an earlier build of the same commit
         id: built
         uses: actions/cache@v4
         with:
           path: forge-wasm-built
-          key: forge-wasm-${{ env.MANABREW_COMMIT }}-${{ env.GRAALVM_EA_TAG }}
+          key: forge-wasm-${{ env.MANABREW_COMMIT }}-${{ env.GRAALVM_EA_TAG }}-${{ hashFiles('ours/prototype/engine-test/engine/modify.py') }}
 
       - uses: actions/checkout@v4
         if: steps.built.outputs.cache-hit != 'true'
@@ -50,13 +54,15 @@ jobs:
           curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz" | tar xz -C "$tools"
           export PATH="$tools/binaryen-version_${BINARYEN_VERSION}/bin:$PATH"
           export WEBIMAGE_GRAALVM_HOME="$(echo "$tools"/graalvm-*)"
+          python3 ours/prototype/engine-test/engine/modify.py manabrew permatch
           cd manabrew
           npm install --global npm@11 corepack@latest
           corepack enable
           yarn install --frozen-lockfile
           FORGE_WASM_VERSION=0.3.0 yarn build:forge-wasm-package
-          # Their check script fails on its own test game at this commit; we test the package ourselves.
-          yarn verify:forge-wasm-package || echo "::warning::upstream verify script failed"
+          # Their check script is skipped: it fails on its own test game at this commit, and it expects
+          # the card scripts inside the engine. We test the package ourselves.
+          cp target/forge-cards.txt target/npm/forge-wasm/cards.txt
           cp -r target/npm/forge-wasm "$GITHUB_WORKSPACE/forge-wasm-built"
 
       - run: ls -l forge-wasm-built && gzip -9c forge-wasm-built/forgeharness.js.wasm | wc -c
@@ -95,6 +101,7 @@ jobs:
           rm -rf node_modules/@manabrew/forge-wasm
           cp -r "$GITHUB_WORKSPACE/forge-wasm-built" node_modules/@manabrew/forge-wasm
           npm run build -- --outDir "$GITHUB_WORKSPACE/site/v030"
+          cp "$GITHUB_WORKSPACE/forge-wasm-built/cards.txt" "$GITHUB_WORKSPACE/site/v030/cards.txt"
           cp site-index.html "$GITHUB_WORKSPACE/site/index.html"
       - uses: actions/upload-pages-artifact@v3
         with:
