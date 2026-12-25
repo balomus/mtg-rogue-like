@@ -1,6 +1,6 @@
 # Discovery: MTG roguelike web app
 
-Status: draft, updated 2026-12-24. "Decisions" is agreed. Everything under "Proposed" or "Open questions" is not.
+Status: draft, updated 2026-12-24 with the engine test. "Decisions" is agreed. Everything under "Proposed" or "Open questions" is not.
 
 ## Goal
 
@@ -23,6 +23,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Content is JSON wherever possible,** so players can swap in other eras or write their own opponents.
 - **Free and non-commercial,** with a public repository.
 - **Hosting:** a free static host, GitHub Pages preferred.
+- **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match. See "Engine test results".
+- **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## How Rogue Duelist works
 
@@ -73,7 +75,7 @@ What we can build on:
 
 | Option | Runs in browser | AI opponent | License | Notes |
 | --- | --- | --- | --- | --- |
-| [`@manabrew/forge-wasm`](https://github.com/witchesofthehill/manabrew/tree/main/packages/forge-wasm) | Yes, WebAssembly | Forge's AI | AGPL-3.0+ | Has a typed TypeScript protocol and a Vite plugin. Young and pre-1.0. |
+| [`@manabrew/forge-wasm`](https://github.com/witchesofthehill/manabrew/tree/main/packages/forge-wasm) | Yes, WebAssembly | Forge's AI | AGPL-3.0+ | Has a typed TypeScript protocol and a Vite plugin. Young and pre-1.0. Tested: see "Engine test results". |
 | [Forge](https://github.com/Card-Forge/forge) with its `forge-gui-web` module | No, needs a Java server | Forge's AI | GPL-3.0 | Includes a finished web match screen. Built for people hosting it on their own machine. |
 | [Ironsmith](https://github.com/Chiplis/ironsmith) | Yes, WebAssembly | None found: the other seat passes automatically | Dual, one option is BSL 1.1 | A separate engine in Rust, not based on Forge. |
 | Write our own | Yes | We would write it | Ours | Not realistic. |
@@ -84,7 +86,7 @@ What we can build on:
 - The README says `forgeAi`, `forgeAiSeats` and `seed` need 0.3.0.
 - In 0.2.0 the engine is 35 MB (12 MB gzipped) and the card archive is 36 MB.
 - The page must be cross-origin isolated (COOP and COEP headers). This rules out hosts that cannot set headers.
-- **Not tested:** no game has been played on it yet. See "First task".
+- Tested on 2026-12-24. See "Engine test results".
 
 ## Forge content we could reuse (GPL-3.0)
 
@@ -149,19 +151,123 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 
 - What are the three characters, and which set does each start with?
 - How many coins do wins, packs and sold cards give or cost?
+- Is Firefox's memory use acceptable for the first version, or do we recommend Chrome?
 - Does losing a match cost a life and replay it, or cost a life and move on?
 
-## First task: prove the engine
+## Engine test results
 
-Before any game design is built, make a throwaway page that:
+Run on 2026-12-24. Page: https://balomus.github.io/mtg-rogue-like/ (code on the `engine-test` branch).
 
-1. Loads the engine in Chrome and Firefox, and records load time and memory.
-2. Plays a full 1v1 game against Forge's AI.
-3. Measures how long the AI takes per decision.
-4. Works when hosted on GitHub Pages with the header workaround.
-5. Settles whether we use npm 0.2.0, wait for 0.3.0, or build it ourselves (needs JDK 18 to 21; this machine has 17).
+**Verdict (accepted): good enough to build on, using our own build of 0.3.0 and a new engine for every match.**
+Whole games against Forge's AI run in Chrome and Firefox from GitHub Pages, and the AI is fast enough.
+The weak points are memory, especially in Firefox, and a young package with real bugs.
 
-If it fails, the fallback is a Java Forge server, which gives up "self-contained in the browser".
+### How it was tested
+
+- A bot answered every prompt for the player's seat, against Forge's AI.
+- Decks: random two-color 40-card decks, 23 spells from one set's commons and uncommons and 17 basic lands.
+- Node for bulk games; Chrome 159 and Firefox 154, headless, against the GitHub Pages site.
+- One fast desktop: Ryzen 7 5800X, 32 GB.
+
+### Which version
+
+| | 0.2.0 from npm | 0.3.0 built from source |
+| --- | --- | --- |
+| Our sets | 12 of 14. Missing most of Reality Fracture (249 of 280 cards checked) and Star Trek (236 of 306). The other 12 sets have every card script | All 14 played. Every card script is inside the engine |
+| Blank cards | Cards that borrow another card's face load blank (21 scripts, mostly Secrets of Strixhaven) | None seen |
+| Download on first visit | about 19 MB | about 25 MB |
+| Reusing an engine for the next match | Broken: later games get blank cards, with no error | Runs out of memory: died silently in game 23, twice |
+| Games | 36 of 36 finished (Node) | 52 played with a new engine each; 51 reached a winner, 1 hit an engine bug (Node) |
+
+**Decided:** build 0.3.0 ourselves and switch to npm once 0.3.0 is published there.
+
+- It does not need a JDK on this machine. A GitHub Actions job downloads GraalVM and builds it in about 6 minutes
+  (`.github/workflows/engine-test.yml` on the `engine-test` branch), from manabrew `1ec00ac`.
+- The source says 0.3.0, but it has no release tag and npm does not have it, so it is unreleased code. Pin the commit.
+- Manabrew's own package check fails on this build at its test game. We skipped that check and tested with our bot.
+- Pass `forgeAi: true` to `startGame`. Without it the opponent is a much simpler bot, not Forge's AI.
+
+### Load time
+
+Seconds from opening the page to the first decision, when "Play" is pressed at once. Depends on the connection.
+
+| | 0.2.0 first visit | 0.2.0 return visit | 0.3.0 first visit | 0.3.0 return visit |
+| --- | --- | --- | --- | --- |
+| Chrome | 4.8 | 2.3 | 4.2 | 3.5 |
+| Firefox | 4.3 | 3.7 | 10.0 | 8.5 |
+
+With a new engine per match, every match starts with roughly the return-visit wait: about 3.4 s in Chrome and 8.4 s in Firefox on 0.3.0.
+Preparing the next engine during the shop screen could hide it (not tried).
+
+### Memory
+
+Private memory of the whole browser, all processes. An idle test page is about 0.25 GB in Chrome and 0.7 GB in Firefox.
+
+| | Chrome | Firefox |
+| --- | --- | --- |
+| 0.2.0, after one game | 0.8 GB | 1.7 GB |
+| 0.3.0, after one game | 1.4 GB | 2.4 GB |
+| 0.3.0, about 11 matches with a new engine each | flat at about 1.45 GB | grew to 3.8 GB, peak 5 GB |
+
+Reloading the page frees most of it in Firefox, but the floor still rose: 0.9, 1.2, 1.5, then 1.9 GB after each three matches.
+This rules out phones for now and will strain computers with 8 GB.
+
+### Lowering memory
+
+We built variants of 0.3.0 and played 8 matches with a new engine each, on the same machine, from a local server.
+
+| Variant | Chrome, typical / peak | Firefox, first to eighth match / peak | Start of each match, Chrome / Firefox |
+| --- | --- | --- | --- |
+| As built | 1.4 / 1.8 GB | 2.6 to 3.3 / 4.5 GB | 3.4 s / 7.8 s |
+| Without debug names (engine 89 to 75 MB) | 1.4 / 1.5 GB | 2.7 to 3.1 / 4.5 GB | 3.4 s / 7.3 s |
+| Also only 1,918 card scripts instead of all of them (engine 51 MB) | 0.9 / 1.0 GB | 2.1 to 2.5 / 3.1 GB | 1.8 s / 2.8 s |
+
+- **The card scripts are what costs memory and start time.** Removing debug names saves about 4 MB of download and little else.
+- **Proposed:** hand the engine only the current match's cards at startup, as 0.2.0 did. A match uses far fewer than 1,918,
+  so it should do at least as well as the last row (not tried). All cards stay available for custom content.
+  It needs a patch to the engine, and must include cards that other cards refer to, which 0.2.0 missed.
+- Firefox still grows from match to match, even with few cards. Reloading the page between matches is the other lever.
+
+The build changes, including the fix for partly paid costs, are in `prototype/engine-test/engine/modify.py` on the `engine-test` branch.
+
+### AI speed
+
+Milliseconds from the player's answer to the next prompt. This includes the AI's thinking, the rules engine and message passing;
+the package does not report AI decisions separately.
+
+| Browser and version | Median | 95% under | 99% under | Longest |
+| --- | --- | --- | --- | --- |
+| Chrome, 0.2.0 | 24 | 61 | 115 | 394 |
+| Chrome, 0.3.0 | 30 | 49 | 67 | 151 |
+| Firefox, 0.2.0 | 48 | 170 | 345 | 842 |
+| Firefox, 0.3.0 | 55 | 97 | 224 | 1424 |
+
+Each browser row is about 1,200 to 1,500 prompts over six games. In Node the longest wait seen was under 2 s.
+How well the AI plays was not judged.
+
+### GitHub Pages
+
+It works with [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) 0.1.7 in both browsers; the page reloads once on the first visit.
+Pages also compresses the card archive. The one oddity: in Chrome, the automation tool's reload command on the first tab came up without the headers until reloaded again.
+Reloading from the page, opening a new tab and reloading that tab all worked.
+
+### Bugs and limits to design around
+
+- **A partly paid cost can end the game.** Group Project's flashback needs exactly three creatures, or none to back out, but the prompt says "0 to 3".
+  Answering 1 or 2 throws and the game ends with no winner. Seen on our 0.3.0 build; nothing newer upstream fixes it.
+  We can patch it in our build ("treat too few as backing out"), tested on the `engine-test` branch.
+  The engine adapter should still treat a game with no winner as a failed match, not a loss.
+- **A dead engine is silent.** `startGame` never resolves. The adapter needs a timeout.
+- **A stale "game over" prompt** can reach the next game on a reused 0.3.0 engine.
+- **Mana payment takes two steps:** auto-pay, then confirm when `canConfirmFromPool` is true.
+- **Blank cards raise no error.** Their text says "This card is not supported by Forge". Content checks should look for it.
+
+### Not tested
+
+- A person playing, and any match screen.
+- Visible (not headless) browsers, including pressing F5 by hand. The engine reads messages on animation frames, so a hidden tab will likely pause the game.
+- Phones, slower computers, and Scryfall images on the isolated page.
+- The engine's 256 KB message limit: the largest board state seen was 69 KB.
 
 ## Reference versions
 
