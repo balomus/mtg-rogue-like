@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [patched, nonames, fewcards]
+        variant: [permatch]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +49,7 @@ jobs:
           corepack enable
           yarn install --frozen-lockfile
           FORGE_WASM_VERSION=0.3.0 yarn build:forge-wasm-package
+          if [ -f target/forge-cards.txt ]; then cp target/forge-cards.txt target/npm/forge-wasm/cards.txt; fi
           ls -l target/npm/forge-wasm
       - uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,6 @@
 // Throwaway test page. Results are also left on window.engineTest for scripts.
 import { createForgeEngine, VERSION, BUILD_COMMIT } from "@manabrew/forge-wasm";
+import { createCardIndex } from "./cards.js";
 import { createRunner, buildDeck, random, playableSets, summarize } from "./bot.js";
 import pools from "./pools.json";
 
@@ -24,7 +25,12 @@ state.play = async (games) => {
   document.querySelectorAll("button").forEach((b) => (b.disabled = true));
   try {
     // A new engine per match: 0.2.0 loads card scripts once, and 0.3.0 runs out of memory.
-    runner ??= await createRunner(createForgeEngine, { reuse: false });
+    if (!runner) {
+      // An engine built without card scripts ships them in cards.txt, for us to choose from.
+      const response = await fetch("./cards.txt");
+      const cards = response.ok && response.headers.get("content-type")?.startsWith("text/plain") ? createCardIndex(await response.text()) : null;
+      runner = await createRunner(createForgeEngine, { reuse: false, cards });
+    }
     for (let i = 0; i < games; i++, played++) {
       const rng = random(1000 + played);
       const code = codes[played % codes.length];

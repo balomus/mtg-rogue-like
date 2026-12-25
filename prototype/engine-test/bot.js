@@ -261,7 +261,7 @@ export function summarize(values) {
  * a run would between matches. 0.2.0 cannot do that: it loads card scripts for
  * the first game's decks only, and later games get blank placeholder cards.
  */
-export async function createRunner(createForgeEngine, { reuse = true } = {}) {
+export async function createRunner(createForgeEngine, { reuse = true, cards = null } = {}) {
   let game = null;
   let engine = null;
   const boot = async () => {
@@ -330,7 +330,7 @@ export async function createRunner(createForgeEngine, { reuse = true } = {}) {
       // forgeAi: 0.3.0 gives the opponent a much simpler bot without it.
       // Raced, because a worker that has died never answers startGame.
       await Promise.race([
-        engine.startGame({ deck, opponentDecks: [opponent], forgeAi: true }).then(() => finished),
+        engine.startGame({ deck, opponentDecks: [opponent], forgeAi: true, cards: cards?.select([deck, opponent]) }).then(() => finished),
         finished,
       ]);
     } catch (e) {
