@@ -26,6 +26,11 @@ aside { overflow: auto; padding: 8px; background: #1d232b; border-left: 1px soli
 .prompt button, .prompt label { display: block; width: 100%; margin: 4px 0; padding: 6px; text-align: left; }
 .prompt .choices .card { display: block; width: var(--card); margin: 0; padding: 0; }
 .prompt h2 { font-size: 16px; }
+.banner { position: fixed; z-index: 1; top: 50%; left: calc((100% - 320px) / 2); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; padding: 12px 20px; background: #000e; border: 1px solid #ffd34f; border-radius: 10px; font-size: 20px; pointer-events: none; }
+.banner img { width: 260px; aspect-ratio: 488 / 680; border-radius: 12px; }
+.banner p { margin: 6px 0 0; }
+.recent { margin: 8px 0 0; padding: 6px 6px 6px 22px; background: #2a323c; border-radius: 4px; }
+.toggle { display: block; margin: 6px 0; }
 .notice { width: 100%; text-align: left; background: #5a4a12; color: inherit; border: 1px solid #ffd34f; padding: 6px; margin-top: 6px; overflow-wrap: anywhere; }
 .error { color: #ff8a80; }
 .stack, .log { padding-left: 18px; }

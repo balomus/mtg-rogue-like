@@ -34,6 +34,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Engine adapter:** `src/engine/`. It passes prompts and board state through in the engine's own types, and reports won, lost or failed.
 - **Match pacing follows MTG Arena:** pass automatically when the player has no real response, stop only at a few key moments, and always allow a response to the opponent's spells and abilities when one is possible.
 - **Match screen look takes cues from Arena** (and the projects under "Other references"): larger cards, with a bigger view on hover.
+- **Opponent's pace:** each of its actions stays up long enough to follow, like playing a person who decides quickly. Timings are in `content/pacing.json`.
+- **Token art** is the official token from the set of the card that made it, for example Bloomburrow's Food from a Bloomburrow card.
 - **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
@@ -64,24 +66,28 @@ Runs locally with two fixed decks. No menus, run rules or deployment yet.
 
 Part 1 is built in `src/ui/` and was played by hand once. Agreed next, in this order.
 
-**A: pacing**
+**A: pacing** (done, and approved after play-testing on 2026-12-26)
 
 - Pass automatically when there is nothing to do. The engine only offers actions the player can pay for; in three bot games about 92% of "Your move" prompts offered nothing but Pass.
 - With a real action (a cast, or an ability that is not a mana ability), stop only for the opponent's spells and abilities, the player's two main phases, after attackers or blockers are declared, and the opponent's end step.
-- Pause briefly on each opponent spell, even with no response, so it can be seen.
+- Pause briefly on each opponent spell, even with no response, so it can be seen. (Replaced after testing by "Opponent's pace" under "Decisions".)
 - An "End turn" button, a "Full control" switch that stops everywhere, and Space and Enter as shortcuts.
 - Fix the log listing one spell two or three times.
 
-**B: looks**
+**B: looks** (agreed, next)
 
 - Much bigger cards, scaled to the window (too small now on a 1440p screen), with a large preview on hover.
 - Closer to Arena: centred battlefield, fanned hand, phase bar, stack floating over the board, main button at bottom right.
 - Tapped cards tilt slightly instead of turning sideways.
 - Foundations printings: images are looked up by name alone now, so lands come out with Marvel art.
 
+- Triggered abilities: when asking for targets, show which ability is asking and what it does (unclear with Felidar Savior).
+- Token images from the right set (see "Decisions").
+
 Use Manabrew's screen as a reference and write our own code.
 
-Still to test by hand after A: responding with instants, undoing mana, blocking, targeting, Firefox and switching tabs.
+Tested by hand after A: instants, undoing mana, basic blocking, targeting and the keys. Still to test: blocking menace.
+Firefox and tab switching wait until there is a first playable version; assume Chrome until then.
 
 ## How Rogue Duelist works
 

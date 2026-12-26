@@ -1,7 +1,7 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Card } from "./Card";
-import { update, useMatch, visibleCards, type Pending, type State } from "./store";
+import { noAttack, update, useMatch, visibleCards, type Pending, type State } from "./store";
 
 /** What the player has picked so far for the current prompt. */
 interface Picks {
@@ -20,6 +20,8 @@ interface Controls {
   cards: Map<string, () => void>;
   players: Map<string, () => void>;
   selected: Set<string>;
+  /** What the space bar does. Left out where a stray press would decide something. */
+  primary?: () => void;
   badges: Map<string, string>;
 }
 
@@ -27,13 +29,31 @@ export function App() {
   const match = useMatch();
   const [stored, setPicks] = useState<Picks>({ number: 0, ids: [], assigned: {} });
   const { view, pending, result, error } = match;
+  const keys = useRef<{ primary?: () => void; endTurn?: () => void }>({});
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.key !== "Enter") return;
+      if (event.target instanceof HTMLSelectElement) return;
+      // Also stops the key from clicking whichever button has the focus.
+      event.preventDefault();
+      if (event.type === "keydown" && !event.repeat) keys.current[event.key === " " ? "primary" : "endTurn"]?.();
+    };
+    window.addEventListener("keydown", press);
+    window.addEventListener("keyup", press);
+    return () => {
+      window.removeEventListener("keydown", press);
+      window.removeEventListener("keyup", press);
+    };
+  }, []);
   if (error) return <p className="loading">Could not start the match: {error}</p>;
   if (!view) return <p className="loading">{result ? <Result result={result} /> : "Loading the engine…"}</p>;
 
   const number = pending?.number ?? 0;
   const picks = stored.number === number ? stored : { number, ids: [], assigned: {} };
-  const controls = buildControls(view, pending, picks, (change) => setPicks({ ...picks, ...change }));
+  const controls = buildControls(view, pending, match.guarded, picks, (change) => setPicks({ ...picks, ...change }));
   const me = view.players.find((p) => p.isHuman)!;
+  const endTurn = endTurnOf(view, me.id, pending);
+  keys.current = { primary: controls.primary, endTurn };
   const them = view.players.find((p) => !p.isHuman)!;
   const zone = (kind: ZoneKind, owner: PlayerDto) => view.zones.find((z) => z.zone === kind && z.ownerId === owner.id);
   const card = (c: CardView | CardDto) => (
@@ -74,6 +94,7 @@ export function App() {
 
   return (
     <div className="match">
+      {match.banner.length > 0 && <Banner events={match.banner} images={match.images} />}
       <main>
         {playerBar(them)}
         <div className="row hand">{zone("hand", them)?.cards.map(card)}</div>
@@ -93,10 +114,17 @@ export function App() {
           <Result result={result} />
         ) : (
           <div className="prompt">
+            {match.recent.length > 0 && (
+              <ul className="recent">{match.recent.map((line, i) => <li key={i}>{line}</li>)}</ul>
+            )}
             <h2>{controls.title}</h2>
             {controls.body}
+            {endTurn && <button type="button" onClick={endTurn}>End turn (Enter)</button>}
           </div>
         )}
+        <label className="toggle">
+          <input type="checkbox" checked={match.fullControl} onChange={(e) => update({ fullControl: e.target.checked })} /> Full control (stop everywhere)
+        </label>
         <h3>Stack</h3>
         <ol className="stack">
           {[...view.stack].map((spell) => (
@@ -118,6 +146,31 @@ export function App() {
       </aside>
     </div>
   );
+}
+
+/** What just happened, over the middle of the board. */
+function Banner({ events, images }: { events: State["banner"]; images: State["images"] }) {
+  const image = events.map((e) => e.card && images.get(e.card)).find(Boolean);
+  return (
+    <div className="banner">
+      {image && <img src={image} crossOrigin="anonymous" alt="" />}
+      {events.map((e, i) => <p key={i}>{e.text}</p>)}
+    </div>
+  );
+}
+
+/** Passes the rest of the player's own turn, when that is something they can do now. */
+function endTurnOf(view: GameViewDto, me: string, pending: Pending | undefined): (() => void) | undefined {
+  if (!pending || view.activePlayerId !== me) return;
+  // With the opponent's spell waiting, passing is a decision of its own.
+  if (view.stack.some((spell) => spell.controllerId !== me)) return;
+  const { input } = pending.prompt;
+  if (input.type !== "chooseAction" && input.type !== "chooseAttackers") return;
+  return () => {
+    // Full control would stop again at once, so asking to end the turn switches it off.
+    update({ endTurn: view.turn, fullControl: false });
+    pending.answer(input.type === "chooseAttackers" ? noAttack(input) : { type: input.type, output: { type: "pass", exhaustStack: false } });
+  };
 }
 
 function Result({ result }: { result: NonNullable<State["result"]> }) {
@@ -147,7 +200,7 @@ function nameOf(view: GameViewDto, target: Pick<TargetRef, "kind" | "id">): stri
 const toggle = (ids: string[], id: string, max = Infinity) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids;
 
-function buildControls(view: GameViewDto, pending: Pending | undefined, picks: Picks, pick: (change: Partial<Picks>) => void): Controls {
+function buildControls(view: GameViewDto, pending: Pending | undefined, guarded: boolean, picks: Picks, pick: (change: Partial<Picks>) => void): Controls {
   const controls: Controls = { title: "Waiting for the opponent…", cards: new Map(), players: new Map(), selected: new Set(picks.ids), badges: new Map() };
   if (!pending) return controls;
   const { input } = pending.prompt;
@@ -184,6 +237,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
       break;
     case "mulliganPutBack":
       controls.title = `Put ${input.count} on the bottom`;
+      if (picks.ids.length === input.count) controls.primary = () => send({ type: "mulliganPutBackDecision", cardIds: picks.ids });
       controls.body = [
         <div key="cards">{chooser(input.cards, input.count)}</div>,
         button("Confirm", () => send({ type: "mulliganPutBackDecision", cardIds: picks.ids }), picks.ids.length !== input.count),
@@ -198,9 +252,14 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
         const own = input.actions.filter((a) => a.cardId === action.cardId);
         controls.cards.set(action.cardId, () => (own.length === 1 ? act(action.id) : pick({ focus: action.cardId })));
       }
+      const spell = view.stack.find((s) => s.id === pending.respondTo);
+      if (spell) controls.title = `Respond to ${spell.identity?.name || spell.sourceCard?.identity.name}?`;
+      if (!guarded) controls.primary = () => send({ type: "pass", exhaustStack: false });
       const shown = picks.focus ? input.actions.filter((a) => a.cardId === picks.focus) : input.actions;
       controls.body = [
-        button("Pass", () => send({ type: "pass", exhaustStack: false })),
+        spell && <p key="spell">{spell.text}</p>,
+        spell && spell.targets.length > 0 && <p key="targets" className="error">Targets: {spell.targets.map((t) => nameOf(view, t)).join(", ")}</p>,
+        button(spell ? "Don't respond (Space)" : "Pass (Space)", () => controls.primary?.(), guarded, "pass"),
         ...shown.map((a) => button(label(a), () => act(a.id), false, a.id)),
         picks.focus && button("Show all actions", () => pick({ focus: undefined })),
       ];
@@ -212,11 +271,10 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
       for (const a of input.actions) {
         if (a.type !== "payLife") controls.cards.set(a.cardId, () => send({ type: "act", actionId: a.id }));
       }
+      controls.primary = () => send({ type: "pay", auto: !input.canConfirmFromPool });
       controls.body = [
         ...body,
-        input.canConfirmFromPool
-          ? button("Confirm payment", () => send({ type: "pay", auto: false }))
-          : button("Auto-pay", () => send({ type: "pay", auto: true })),
+        button(input.canConfirmFromPool ? "Confirm payment" : "Auto-pay", controls.primary),
         ...input.actions.map((a) => {
           const text = a.type === "payLife" ? `Pay ${a.amount} life` : a.type === "activateManaAbility" ? `${name(a.cardId)}: ${a.description}` : `${a.type}: ${name(a.cardId)}`;
           return button(text, () => send({ type: "act", actionId: a.id }), false, a.id);
@@ -236,6 +294,8 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
       const ids = [...new Set([...input.attackers.filter((a) => a.mustAttack).map((a) => a.attackerId), ...picks.ids])];
       controls.selected = new Set(ids);
       for (const { attackerId } of input.attackers) controls.cards.set(attackerId, () => pick({ ids: toggle(picks.ids, attackerId) }));
+      controls.primary = () =>
+        send({ type: "declareAttackers", assignments: ids.map((attackerId) => ({ attackerId, targetId: targetOf(attackerId) })) });
       controls.body = [
         input.error && <p key="error" className="error">{input.error}</p>,
         <p key="help">Click your creatures to attack with them.</p>,
@@ -249,9 +309,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
             </label>
           )),
         button("Attack with all", () => pick({ ids: input.attackers.map((a) => a.attackerId) })),
-        button(ids.length ? `Attack with ${ids.length}` : "No attack", () =>
-          send({ type: "declareAttackers", assignments: ids.map((attackerId) => ({ attackerId, targetId: targetOf(attackerId) })) }),
-        false, "confirm"),
+        button(ids.length ? `Attack with ${ids.length}` : "No attack", controls.primary, false, "confirm"),
       ];
       break;
     }
@@ -274,6 +332,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
       controls.selected = new Set(focus ? [focus] : []);
       for (const [blocker, attacker] of Object.entries(picks.assigned)) controls.badges.set(blocker, `blocks ${name(attacker)}`);
       const assignments = Object.entries(picks.assigned).map(([blockerId, attackerId]) => ({ blockerId, attackerId }));
+      controls.primary = () => send({ type: "declareBlockers", assignments });
       controls.body = [
         input.error && <p key="error" className="error">{input.error}</p>,
         <p key="help">{focus ? `Now click the attacker ${name(focus)} should block.` : "Click your creature, then the attacker it blocks."}</p>,
@@ -284,7 +343,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
             </li>
           ))}
         </ul>,
-        button(assignments.length ? `Confirm ${assignments.length} block(s)` : "No blocks", () => send({ type: "declareBlockers", assignments }), false, "confirm"),
+        button(assignments.length ? `Confirm ${assignments.length} block(s)` : "No blocks", controls.primary, false, "confirm"),
       ];
       break;
     }
@@ -295,13 +354,15 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
         const click = () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) });
         (c.kind === "player" ? controls.players : controls.cards).set(c.id, click);
       }
+      const complete = chosen.length >= input.minTargets && chosen.length <= input.maxTargets;
+      if (complete && chosen.length) controls.primary = () => send({ type: "boardTargets", chosen });
       controls.body = [
         ...body,
         <p key="help">Choose {input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`}.</p>,
         ...input.candidates.map((c) =>
           button(`${picks.ids.includes(c.id) ? "✓ " : ""}${nameOf(view, c)}`, () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) }), false, `${c.kind}-${c.id}`),
         ),
-        button("Confirm", () => send({ type: "boardTargets", chosen }), chosen.length < input.minTargets || chosen.length > input.maxTargets),
+        button("Confirm", () => send({ type: "boardTargets", chosen }), !complete),
         input.cancellable && button("Cancel", () => send({ type: "cancel" })),
       ];
       break;
@@ -314,6 +375,9 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
       ];
       break;
     case "chooseCards":
+      if (picks.ids.length && picks.ids.length >= input.min && picks.ids.length <= input.max) {
+        controls.primary = () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids });
+      }
       controls.body = [
         ...describe(input.presentation),
         <p key="help">Choose {input.min === input.max ? input.min : `${input.min} to ${input.max}`}.</p>,
@@ -322,10 +386,11 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, picks: P
       ];
       break;
     case "revealCards":
+      controls.primary = () => send({ type: "revealCardsAcknowledged" });
       controls.body = [
         ...describe(input.presentation),
         <div key="cards" className="choices">{input.cards.map((c) => <Card key={c.id} card={c} />)}</div>,
-        button("OK", () => send({ type: "revealCardsAcknowledged" })),
+        button("OK", controls.primary),
       ];
       break;
   }
