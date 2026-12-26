@@ -18,7 +18,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Card pool:** all current Standard sets that stay after the January 2027 rotation, including the licensed ones. See "Card pool".
 - **Starting packs:** 6 packs from one set, like a prerelease. Each character has their own set.
 - **Lives:** 3 per run, to be adjusted through playtesting.
-- **Losing:** a lost match costs a life and the run moves on. No replaying it.
+- **Losing:** a lost match costs a life. You must beat an opponent to move on. With no lives left, the run ends and you start over.
+- **No way to rewatch matches** is needed.
 - **Coins:** starting values, to be adjusted through playtesting. See "Coin values".
 - **Selling:** players can sell cards for coins. Buying single cards is left out for now.
 - **Opponents:** early ones build decks from simulated packs, later ones use stronger ready-made decks. See "Opponent decks".
@@ -171,6 +172,8 @@ If the workaround proves unreliable, move to a free host that lets us set header
 - Opponents play 40-card decks that start at Limited strength and improve through the run.
 - One saved run, stored in the browser.
 - Players can load their own content pack from a file.
+
+Possible later, rogue-lite style: permanent upgrades that build up across runs.
 
 Left out: relics, character powers, unlocks, overworld map, multiplayer, Commander, Android, importing decks from other sites.
 
