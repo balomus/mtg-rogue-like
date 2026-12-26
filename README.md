@@ -2,7 +2,24 @@
 
 A free, single-player web game: open booster packs, build a 40-card deck, and fight your way through a run of computer opponents in real games of Magic: The Gathering.
 
-**Status:** planning. Nothing is playable yet. See [docs/discovery.md](docs/discovery.md).
+**Status:** early development. Nothing is playable yet. See [docs/discovery.md](docs/discovery.md).
+
+## Development
+
+Needs Node 24 or newer.
+
+```sh
+npm run engine   # downloads the built rules engine into vendor/
+npm install
+npm test
+npm run typecheck
+```
+
+To change the engine build, edit [engine/modify.py](engine/modify.py) or the workflow, and raise the number in [engine/VERSION](engine/VERSION). Pushing that builds it and publishes a new release.
+
+## Credits
+
+The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to WebAssembly by [Manabrew](https://github.com/witchesofthehill/manabrew).
 
 ## License
 

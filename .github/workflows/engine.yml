@@ -1,0 +1,91 @@
+# Builds the unreleased forge-wasm from source and attaches it to a GitHub Release.
+# The build steps follow manabrew's publish-forge-wasm.yml (AGPL-3.0-or-later).
+# To publish a changed build, raise the number in engine/VERSION.
+name: Engine
+
+on:
+  push:
+    paths: [.github/workflows/engine.yml, "engine/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  MANABREW_COMMIT: 1ec00ac6a96cc8848e8b891c470ac4ac722ac0d6
+  GRAALVM_EA_TAG: jdk-25i3-25.0.4.1-ea.03
+  BINARYEN_VERSION: "123"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+
+      - name: Is this version already released?
+        id: release
+        run: |
+          tag="$(cat ours/engine/VERSION)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.release.outputs.exists != 'true'
+        with:
+          repository: witchesofthehill/manabrew
+          ref: ${{ env.MANABREW_COMMIT }}
+          submodules: recursive
+          path: manabrew
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: steps.release.outputs.exists != 'true'
+        with:
+          node-version: "24"
+
+      - name: Build forge-wasm and its message types
+        if: steps.release.outputs.exists != 'true'
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/webimage" && mkdir -p "$tools"
+          curl -fsSL "https://github.com/graalvm/oracle-graalvm-ea-builds/releases/download/${GRAALVM_EA_TAG}/graalvm-jdk-${GRAALVM_EA_TAG#jdk-}_linux-x64_bin.tar.gz" | tar xz -C "$tools"
+          curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz" | tar xz -C "$tools"
+          export PATH="$tools/binaryen-version_${BINARYEN_VERSION}/bin:$PATH"
+          export WEBIMAGE_GRAALVM_HOME="$(echo "$tools"/graalvm-*)"
+          python3 ours/engine/modify.py manabrew
+          cd manabrew
+          npm install --global npm@11 corepack@latest
+          corepack enable
+          yarn install --frozen-lockfile
+          FORGE_WASM_VERSION=0.3.0 yarn build:forge-wasm-package
+          # Manabrew's package check is skipped: it fails on its own test game at this commit, and it
+          # expects the card scripts inside the engine. Our tests play a real game instead.
+          cp target/forge-cards.txt target/npm/forge-wasm/cards.txt
+
+          # npm does not have the protocol version this build asks for, so generate it here.
+          cargo run -p manabrew-relay-protocol --bin gen-protocol -- packages/protocol/src
+          npx --yes -p typescript@5 tsc -p packages/protocol
+          version="$(node -p 'require("./target/npm/forge-wasm/package.json").dependencies["@manabrew/protocol"].replace(/^\D+/, "")')"
+          out="$RUNNER_TEMP/engine" && mkdir -p "$out/protocol"
+          cp -r target/npm/forge-wasm "$out/forge-wasm"
+          cp -r packages/protocol/dist packages/protocol/README.md "$out/protocol/"
+          cp target/npm/forge-wasm/LICENSE "$out/protocol/"
+          VERSION="$version" node -e '
+            const fs = require("fs");
+            const pkg = require("./packages/protocol/package.json");
+            delete pkg.devDependencies;
+            delete pkg.scripts;
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync(process.argv[1], JSON.stringify(pkg, null, 2));
+          ' "$out/protocol/package.json"
+          tar czf "$GITHUB_WORKSPACE/engine.tar.gz" -C "$out" forge-wasm protocol
+
+      - name: Publish the release
+        if: steps.release.outputs.exists != 'true'
+        run: |
+          gh release create "${{ steps.release.outputs.tag }}" engine.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Rules engine ${{ steps.release.outputs.tag }}" \
+            --notes "forge-wasm built from [manabrew ${MANABREW_COMMIT:0:7}](https://github.com/witchesofthehill/manabrew/tree/${MANABREW_COMMIT}) (AGPL-3.0-or-later), with the changes in [engine/modify.py](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/engine/modify.py)."

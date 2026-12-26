@@ -24,6 +24,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Free and non-commercial,** with a public repository.
 - **Hosting:** a free static host, GitHub Pages preferred.
 - **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match, given only that match's card scripts. See "Engine test results".
+- **Engine build:** built by CI from `engine/` and kept as a GitHub Release, named in `engine/VERSION`.
+- **Engine adapter:** `src/engine/`. It passes prompts and board state through in the engine's own types, and reports won, lost or failed.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## How Rogue Duelist works
@@ -156,7 +158,7 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 
 ## Engine test results
 
-Run on 2026-12-24. Page: https://balomus.github.io/mtg-rogue-like/ (code on the `engine-test` branch).
+Run on 2026-12-24. Page: https://balomus.github.io/mtg-rogue-like/ (test code on the `engine-test` branch; the engine build now lives in `engine/`).
 
 **Verdict (accepted): good enough to build on, using our own build of 0.3.0 and a new engine for every match.**
 Whole games against Forge's AI run in Chrome and Firefox from GitHub Pages, and the AI is fast enough.
@@ -243,7 +245,7 @@ We built variants of 0.3.0 and played 8 matches with a new engine each, on the s
 - **Limit:** an effect that asks a player to name any card can only offer the cards loaded for that match.
 - **Still open:** Firefox grows a little with each match. Reloading the page between matches is untested with this build.
 
-The build changes, including the fix for partly paid costs, are in `prototype/engine-test/engine/modify.py` on the `engine-test` branch.
+The build changes, including the fix for partly paid costs, are in `engine/modify.py`.
 
 ### AI speed
 
