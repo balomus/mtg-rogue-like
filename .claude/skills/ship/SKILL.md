@@ -16,7 +16,17 @@ The user has asked Claude to handle commits and publishing for this repo. They m
 ## Where the work goes
 
 - **Docs, settings and small fixes:** commit to `main` and push.
-- **Features and anything risky:** work on a branch named for the change, push it, and open a pull request with `gh pr create`. Use the `pr` skill for the body if it is installed. The user decides when to merge.
+- **Features and anything risky:** work on a branch named for the change, push it, and open a pull request with `gh pr create`. Use the `pr` skill for the body if it is installed. Merge it as below.
+
+## Merging
+
+For now, while the project is young, merge a pull request once its feature or session is wrapped up, without asking: `gh pr merge <number> --merge`, then switch to `main` and pull.
+
+Leave it open, and say why, if:
+
+- a check fails
+- the work is unfinished
+- a major problem with the feature is still unsolved. Improvements planned for later do not count.
 
 ## Commits
 

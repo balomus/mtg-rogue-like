@@ -17,7 +17,7 @@ Write anything agreed here but not yet in the repo into the docs: decisions and 
 
 ## 2. Ship
 
-Read [the ship skill](../ship/SKILL.md) and follow it, including the edits from step 1. Typing this command is the user's request to commit, push and, for features, open a pull request. Do not merge it, and do not watch it.
+Read [the ship skill](../ship/SKILL.md) and follow it, including the edits from step 1. Typing this command is the user's request to commit, push and, for features, open a pull request, and to merge it under the ship skill's merging rule. Do not watch it.
 
 If the work cannot be committed (a check fails, or it is unfinished), follow the ship skill's rule for that and say so in the prompt.
 
@@ -27,7 +27,7 @@ Write a prompt of at most 1500 characters for a session that has not seen this o
 
 - the task and what counts as done
 - which files or doc sections to read, by path, rather than repeating what they say
-- the branch and pull request, if the work is not on `main`
+- the branch and pull request, if one is still open
 - what was learned here that the repo does not show
 - whether to build straight away or give a short plan and wait
 
