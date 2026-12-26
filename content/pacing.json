@@ -1,0 +1,6 @@
+{
+  "spellMs": 2500,
+  "attackMs": 2000,
+  "otherMs": 1400,
+  "responseGuardMs": 700
+}
