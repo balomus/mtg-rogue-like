@@ -71,7 +71,8 @@ jobs:
           version="$(node -p 'require("./target/npm/forge-wasm/package.json").dependencies["@manabrew/protocol"].replace(/^\D+/, "")')"
           out="$RUNNER_TEMP/engine" && mkdir -p "$out/protocol"
           cp -r target/npm/forge-wasm "$out/forge-wasm"
-          cp -r packages/protocol/dist packages/protocol/README.md LICENSE "$out/protocol/"
+          cp -r packages/protocol/dist packages/protocol/README.md "$out/protocol/"
+          cp target/npm/forge-wasm/LICENSE "$out/protocol/"
           VERSION="$version" node -e '
             const fs = require("fs");
             const pkg = require("./packages/protocol/package.json");
