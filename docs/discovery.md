@@ -32,6 +32,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match, given only that match's card scripts. See "Engine test results".
 - **Engine build:** built by CI from `engine/` and kept as a GitHub Release, named in `engine/VERSION`.
 - **Engine adapter:** `src/engine/`. It passes prompts and board state through in the engine's own types, and reports won, lost or failed.
+- **Match pacing follows MTG Arena:** pass automatically when the player has no real response, stop only at a few key moments, and always allow a response to the opponent's spells and abilities when one is possible.
+- **Match screen look takes cues from Arena** (and the projects under "Other references"): larger cards, with a bigger view on hover.
+- **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Coin values
@@ -56,6 +59,29 @@ Runs locally with two fixed decks. No menus, run rules or deployment yet.
    (starting player, mulligan, actions, mana, attackers, blockers, targets, yes/no, choosing cards, reveals, game over).
    Any other prompt is answered automatically, with a notice, so the game never stalls.
 2. **The rest:** controls for the remaining prompts, then a check of memory use and hidden-tab behaviour in Chrome and Firefox.
+
+### After part 1
+
+Part 1 is built in `src/ui/` and was played by hand once. Agreed next, in this order.
+
+**A: pacing**
+
+- Pass automatically when there is nothing to do. The engine only offers actions the player can pay for; in three bot games about 92% of "Your move" prompts offered nothing but Pass.
+- With a real action (a cast, or an ability that is not a mana ability), stop only for the opponent's spells and abilities, the player's two main phases, after attackers or blockers are declared, and the opponent's end step.
+- Pause briefly on each opponent spell, even with no response, so it can be seen.
+- An "End turn" button, a "Full control" switch that stops everywhere, and Space and Enter as shortcuts.
+- Fix the log listing one spell two or three times.
+
+**B: looks**
+
+- Much bigger cards, scaled to the window (too small now on a 1440p screen), with a large preview on hover.
+- Closer to Arena: centred battlefield, fanned hand, phase bar, stack floating over the board, main button at bottom right.
+- Tapped cards tilt slightly instead of turning sideways.
+- Foundations printings: images are looked up by name alone now, so lands come out with Marvel art.
+
+Use Manabrew's screen as a reference and write our own code.
+
+Still to test by hand after A: responding with instants, undoing mana, blocking, targeting, Firefox and switching tabs.
 
 ## How Rogue Duelist works
 

@@ -2,7 +2,7 @@
 
 A free, single-player web game: open booster packs, build a 40-card deck, and fight your way through a run of computer opponents in real games of Magic: The Gathering.
 
-**Status:** early development. Nothing is playable yet. See [docs/discovery.md](docs/discovery.md).
+**Status:** early development. You can play one match locally with two fixed decks, set in [content/decks.json](content/decks.json). See [docs/discovery.md](docs/discovery.md).
 
 ## Development
 
@@ -25,4 +25,4 @@ The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to We
 
 Code is licensed under [AGPL-3.0-or-later](LICENSE).
 
-This is unofficial fan software. It is not affiliated with, endorsed by, or sponsored by Wizards of the Coast. Magic: The Gathering, its card names, rules text and art are property of Wizards of the Coast LLC. This project ships no card images.
+This is unofficial fan software. It is not affiliated with, endorsed by, or sponsored by Wizards of the Coast. Magic: The Gathering, its card names, rules text and art are property of Wizards of the Coast LLC. This project ships no card images; they load from [Scryfall](https://scryfall.com/).

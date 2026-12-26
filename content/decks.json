@@ -1,0 +1,38 @@
+{
+  "player": {
+    "name": "Foundations Green-White",
+    "cards": [
+      { "name": "Llanowar Elves", "count": 2 },
+      { "name": "Bear Cub", "count": 2 },
+      { "name": "Helpful Hunter", "count": 3 },
+      { "name": "Felidar Savior", "count": 2 },
+      { "name": "Treetop Snarespinner", "count": 2 },
+      { "name": "Dazzling Angel", "count": 2 },
+      { "name": "Elfsworn Giant", "count": 2 },
+      { "name": "Serra Angel", "count": 2 },
+      { "name": "Giant Growth", "count": 2 },
+      { "name": "Bite Down", "count": 3 },
+      { "name": "Overrun", "count": 1 },
+      { "name": "Forest", "count": 9 },
+      { "name": "Plains", "count": 8 }
+    ]
+  },
+  "opponent": {
+    "name": "Foundations Black-Red",
+    "cards": [
+      { "name": "Fanatical Firebrand", "count": 2 },
+      { "name": "Infestation Sage", "count": 2 },
+      { "name": "Hungry Ghoul", "count": 3 },
+      { "name": "Courageous Goblin", "count": 2 },
+      { "name": "Vampire Nighthawk", "count": 1 },
+      { "name": "Goblin Boarders", "count": 3 },
+      { "name": "Shivan Dragon", "count": 1 },
+      { "name": "Burst Lightning", "count": 3 },
+      { "name": "Stab", "count": 2 },
+      { "name": "Bake into a Pie", "count": 2 },
+      { "name": "Dragon Fodder", "count": 2 },
+      { "name": "Swamp", "count": 9 },
+      { "name": "Mountain", "count": 8 }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 import { forgeWasm } from "@manabrew/forge-wasm/vite";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 // The engine needs a cross-origin isolated page.
@@ -8,7 +9,7 @@ const headers = {
 };
 
 export default defineConfig({
-  plugins: [forgeWasm()],
+  plugins: [react(), forgeWasm()],
   server: { headers },
   preview: { headers },
   build: { target: "es2022" },
