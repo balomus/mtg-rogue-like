@@ -158,7 +158,7 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 
 ## Engine test results
 
-Run on 2026-12-24. Page: https://balomus.github.io/mtg-rogue-like/ (test code on the `engine-test` branch; the engine build now lives in `engine/`).
+Run on 2026-12-24. Page: https://balomus.github.io/mtg-rogue-like/ (test code in [PR #1](https://github.com/balomus/mtg-rogue-like/pull/1), closed unmerged; the engine build now lives in `engine/`).
 
 **Verdict (accepted): good enough to build on, using our own build of 0.3.0 and a new engine for every match.**
 Whole games against Forge's AI run in Chrome and Firefox from GitHub Pages, and the AI is fast enough.
@@ -184,7 +184,7 @@ The weak points are memory, especially in Firefox, and a young package with real
 **Decided:** build 0.3.0 ourselves and switch to npm once 0.3.0 is published there.
 
 - It does not need a JDK on this machine. A GitHub Actions job downloads GraalVM and builds it in about 6 minutes
-  (`.github/workflows/engine-test.yml` on the `engine-test` branch), from manabrew `1ec00ac`.
+  (`.github/workflows/engine-test.yml` in [PR #1](https://github.com/balomus/mtg-rogue-like/pull/1)), from manabrew `1ec00ac`.
 - The source says 0.3.0, but it has no release tag and npm does not have it, so it is unreleased code. Pin the commit.
 - Manabrew's own package check fails on this build at its test game. We skipped that check and tested with our bot.
 - Pass `forgeAi: true` to `startGame`. Without it the opponent is a much simpler bot, not Forge's AI.
@@ -272,7 +272,7 @@ Reloading from the page, opening a new tab and reloading that tab all worked.
 
 - **A partly paid cost can end the game.** Group Project's flashback needs exactly three creatures, or none to back out, but the prompt says "0 to 3".
   Answering 1 or 2 throws and the game ends with no winner. Seen on our 0.3.0 build; nothing newer upstream fixes it.
-  We can patch it in our build ("treat too few as backing out"), tested on the `engine-test` branch.
+  We can patch it in our build ("treat too few as backing out"), tested in [PR #1](https://github.com/balomus/mtg-rogue-like/pull/1).
   The engine adapter should still treat a game with no winner as a failed match, not a loss.
 - **A dead engine is silent.** `startGame` never resolves. The adapter needs a timeout.
 - **A stale "game over" prompt** can reach the next game on a reused 0.3.0 engine.
