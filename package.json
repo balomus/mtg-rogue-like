@@ -5,15 +5,21 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "engine": "node scripts/get-engine.mjs",
+    "dev": "vite",
     "typecheck": "tsc",
     "test": "vitest run"
   },
   "dependencies": {
     "@manabrew/forge-wasm": "file:vendor/forge-wasm",
-    "@manabrew/protocol": "file:vendor/protocol"
+    "@manabrew/protocol": "file:vendor/protocol",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
