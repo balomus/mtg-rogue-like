@@ -14,7 +14,10 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Format:** 1v1 with 40-card decks. It should feel like Limited (draft or prerelease), with new packs improving your pool during a run.
 - **Core loop:** open packs, build a deck, play an opponent, earn coins, buy packs, repeat, with bosses.
 - **No relics for now.** Matches are plain games of Magic. Extra rules can come once the core loop is fun.
-- **Characters:** three original characters. Later they may have their own starting packs and powers.
+- **Characters:** three original characters, each starting with boosters from one set. Later they may have their own powers.
+  - Starship Captain: Star Trek
+  - Echoverse Planeswalker: Reality Fracture
+  - Master of the Elements: Avatar: The Last Airbender
 - **Card pool:** all current Standard sets that stay after the January 2027 rotation, including the licensed ones. See "Card pool".
 - **Starting packs:** 6 packs from one set, like a prerelease. Each character has their own set.
 - **Lives:** 3 per run, to be adjusted through playtesting.
@@ -179,7 +182,6 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 
 ## Open questions
 
-- What are the three characters, and which set does each start with?
 - Is Firefox's memory use acceptable for the first version, or do we recommend Chrome?
 
 ## Engine test results
