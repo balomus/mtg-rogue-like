@@ -18,6 +18,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Card pool:** all current Standard sets that stay after the January 2027 rotation, including the licensed ones. See "Card pool".
 - **Starting packs:** 6 packs from one set, like a prerelease. Each character has their own set.
 - **Lives:** 3 per run, to be adjusted through playtesting.
+- **Losing:** a lost match costs a life and the run moves on. No replaying it.
+- **Coins:** starting values, to be adjusted through playtesting. See "Coin values".
 - **Selling:** players can sell cards for coins. Buying single cards is left out for now.
 - **Opponents:** early ones build decks from simulated packs, later ones use stronger ready-made decks. See "Opponent decks".
 - **Content is JSON wherever possible,** so players can swap in other eras or write their own opponents.
@@ -27,6 +29,29 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Engine build:** built by CI from `engine/` and kept as a GitHub Release, named in `engine/VERSION`.
 - **Engine adapter:** `src/engine/`. It passes prompts and board state through in the engine's own types, and reports won, lost or failed.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
+
+## Coin values
+
+Claude's first guess, at the user's request. These belong in a JSON content file.
+
+| Item | Coins |
+| --- | --- |
+| Start of a run | 0 |
+| Win a match | 100 |
+| Win a boss match | 200 |
+| Lose a match | 40 |
+| Buy a pack | 100 |
+| Sell a common / uncommon / rare / mythic | 2 / 5 / 25 / 50 |
+| Sell a basic land | 0 |
+
+## Match screen plan
+
+Runs locally with two fixed decks. No menus, run rules or deployment yet.
+
+1. **An ordinary game in the browser:** board, hand, stack, life totals, card images, and controls for the common prompts
+   (starting player, mulligan, actions, mana, attackers, blockers, targets, yes/no, choosing cards, reveals, game over).
+   Any other prompt is answered automatically, with a notice, so the game never stalls.
+2. **The rest:** controls for the remaining prompts, then a check of memory use and hidden-tab behaviour in Chrome and Firefox.
 
 ## How Rogue Duelist works
 
@@ -152,9 +177,7 @@ Left out: relics, character powers, unlocks, overworld map, multiplayer, Command
 ## Open questions
 
 - What are the three characters, and which set does each start with?
-- How many coins do wins, packs and sold cards give or cost?
 - Is Firefox's memory use acceptable for the first version, or do we recommend Chrome?
-- Does losing a match cost a life and replay it, or cost a life and move on?
 
 ## Engine test results
 
