@@ -1,9 +1,9 @@
 ---
-name: ship
+name: publish
 description: Commit and publish work in this repo to GitHub. Use when a piece of work is finished and checked, or when the user asks to commit, push, publish, save to GitHub, or open a pull request.
 ---
 
-# Ship
+# Publish
 
 The user has asked Claude to handle commits and publishing for this repo. They may be new to this, so say what you did in plain words.
 

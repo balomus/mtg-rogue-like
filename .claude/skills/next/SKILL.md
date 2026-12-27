@@ -15,11 +15,11 @@ If arguments were given, they name the next task. If not, use the one this conve
 
 Write anything agreed here but not yet in the repo into the docs: decisions and the next plan go in `docs/discovery.md`. Mark what is proposed and what is agreed. A fresh session knows only what is in the repo and the prompt.
 
-## 2. Ship
+## 2. Publish
 
-Read [the ship skill](../ship/SKILL.md) and follow it, including the edits from step 1. Typing this command is the user's request to commit, push and, for features, open a pull request, and to merge it under the ship skill's merging rule. Do not watch it.
+Read [the publish skill](../publish/SKILL.md) and follow it, including the edits from step 1. Typing this command is the user's request to commit, push and, for features, open a pull request, and to merge it under the publish skill's merging rule. Do not watch it.
 
-If the work cannot be committed (a check fails, or it is unfinished), follow the ship skill's rule for that and say so in the prompt.
+If the work cannot be committed (a check fails, or it is unfinished), follow the publish skill's rule for that and say so in the prompt.
 
 ## 3. Hand off
 
