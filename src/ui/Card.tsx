@@ -1,5 +1,8 @@
 import type { CardDto, CardView } from "@manabrew/protocol";
 import { useState } from "react";
+import { imageKey } from "./images";
+import { KeywordIcons, shownKeywords } from "./keywords";
+import { Symbols } from "./Symbols";
 import { useMatch } from "./store";
 
 interface Props {
@@ -8,23 +11,36 @@ interface Props {
   selected?: boolean;
   /** A short label over the card, such as what it blocks. */
   badge?: string;
+  /** This card's ability is asking for something. */
+  source?: boolean;
+  /** Picked to attack, so it steps forward before that is confirmed. */
+  lunging?: boolean;
+  /** Clickable, but not worth drawing the eye to. */
+  quiet?: boolean;
 }
 
-export function Card({ card, onClick, selected, badge }: Props) {
+export function Card({ card, onClick, selected, badge, source, lunging, quiet }: Props) {
   const { images } = useMatch();
   const [broken, setBroken] = useState(false);
-  const classes = ["card", onClick && "clickable", selected && "selected"];
+  const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
   if ("visibility" in card && card.visibility === "hidden") return <div className="card back" />;
   const face = card as CardDto;
-  const url = face.identity.isToken || face.isFaceDown || broken ? undefined : images.get(card.identity.name);
+  const url = face.isFaceDown || broken ? undefined : images.get(imageKey(face.identity));
   classes.push(card.tapped && "tapped", card.isAttacking && "attacking");
   const status = statusOf(card);
+  const words = rest(face).join(" · ");
+  // Sickness is not a keyword to the engine, but is shown like one. Haste makes it not matter.
+  const sick = face.summoningSick && face.types?.includes("Creature") && !face.keywords.includes("Haste");
+  const keywords = face.zone === "battlefield" ? shownKeywords(sick ? [...face.keywords, "Summoning Sickness"] : face.keywords) : [];
   return (
     <button
       type="button"
       className={classes.filter(Boolean).join(" ")}
       data-card={card.id}
-      title={`${card.identity.name} ${card.manaCost}\n${card.text}`}
+      // Read by the large preview.
+      data-image={url}
+      data-text={`${card.identity.name} ${card.manaCost}\n${card.text}`}
+      data-status={[keywords.map(([name]) => name).join(", "), status].filter(Boolean).join("\n")}
       onClick={onClick}
     >
       {url ? (
@@ -32,23 +48,68 @@ export function Card({ card, onClick, selected, badge }: Props) {
       ) : (
         <span className="face">
           <b>{card.identity.name}</b>
-          <small>{card.manaCost}</small>
+          <small>
+            <Symbols text={card.manaCost} />
+          </small>
           <small>{[...card.types, ...card.subtypes].join(" ")}</small>
-          <small className="text">{card.text}</small>
+          <small className="text">
+            <Symbols text={card.text} />
+          </small>
         </span>
       )}
-      {status && <span className="status">{status}</span>}
+      {(hasPower(face) || words || keywords.length > 0) && (
+        <span className="status">
+          <KeywordIcons keywords={keywords} />
+          {hasPower(face) && (
+            <span>
+              <Stat now={face.power} base={face.basePower} />/<Stat now={face.toughness} base={face.baseToughness} />
+            </span>
+          )}
+          {words && <span>{hasPower(face) ? `· ${words}` : words}</span>}
+        </span>
+      )}
+      {face.zone === "battlefield" && (
+        <span className="discs">
+          {Object.entries(face.counters).map(
+            ([name, count]) =>
+              DISCS[name] && (
+                <span key={name} className={`disc ${DISCS[name].kind}`} aria-label={`${count} ${DISCS[name].label} counters`}>
+                  {count}
+                </span>
+              ),
+          )}
+        </span>
+      )}
+      {card.tapped && <i className="ms ms-tap turned-mark" aria-hidden />}
       {badge && <span className="badge">{badge}</span>}
     </button>
   );
 }
 
-// The image shows the printed card, so show what is true now.
-function statusOf(card: CardDto): string {
+/** Shown as a disc on the card, not as words under it. */
+const DISCS: Record<string, { label: string; kind: string }> = {
+  P1P1: { label: "+1/+1", kind: "plus" },
+  M1M1: { label: "-1/-1", kind: "minus" },
+};
+
+const hasPower = (card: CardDto) => card.power != null && card.zone === "battlefield";
+
+/** Blue above the base value and red below it, as in MTG Arena. */
+function Stat({ now, base }: { now: string | null; base?: number }) {
+  const change = base === undefined || now === null ? 0 : Number(now) - base;
+  return <span className={change > 0 ? "raised" : change < 0 ? "lowered" : undefined}>{now}</span>;
+}
+
+// The image shows the printed card, so what is true now goes underneath.
+function rest(card: CardDto): string[] {
   const parts: string[] = [];
-  if (card.power != null && card.zone !== "hand") parts.push(`${card.power}/${card.toughness}`);
   if (card.damage) parts.push(`${card.damage} dmg`);
-  for (const [name, count] of Object.entries(card.counters)) parts.push(`${count} ${name}`);
-  if (card.summoningSick && card.types.includes("Creature") && card.zone === "battlefield") parts.push("sick");
-  return parts.join(" · ");
+  for (const [name, count] of Object.entries(card.counters)) if (!DISCS[name]) parts.push(`${count} ${name}`);
+  return parts;
+}
+
+/** All of it in words, for the large preview. */
+export function statusOf(card: CardDto): string {
+  const discs = Object.entries(card.counters).flatMap(([name, count]) => (DISCS[name] ? [`${count} ${DISCS[name].label} counter${count === 1 ? "" : "s"}`] : []));
+  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...rest(card), ...discs].join(" · ");
 }

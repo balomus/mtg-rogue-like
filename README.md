@@ -21,6 +21,8 @@ To change the engine build, edit [engine/modify.py](engine/modify.py) or the wor
 
 The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to WebAssembly by [Manabrew](https://github.com/witchesofthehill/manabrew).
 
+Keyword icons, mana and tap symbols are from the [Mana font](https://github.com/andrewgioia/mana) by Andrew Gioia. The symbol designs are property of Wizards of the Coast, and the font's open license does not cover them. [content/keyword-icons.game-icons.json](content/keyword-icons.game-icons.json) is a replacement set from [game-icons.net](https://game-icons.net) by Lorc, Delapouite, Zeromancer and Skoll, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): copy it over `keyword-icons.json` to use it.
+
 ## License
 
 Code is licensed under [AGPL-3.0-or-later](LICENSE).

@@ -5,7 +5,9 @@ import type { CardIndex } from "./cards";
 
 export interface Deck {
   name?: string;
-  cards: { name: string; count: number }[];
+  /** The printing to use, as a set code such as "FDN". A card's own `set` wins. */
+  set?: string;
+  cards: { name: string; count: number; set?: string }[];
 }
 
 /** Whoever plays the "human" seat: a match screen, or a bot in tests. */
@@ -220,7 +222,7 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
 
 const forForge = (deck: Deck) => ({
   name: deck.name,
-  cards: deck.cards.map(({ name, count }) => ({ identity: { name }, count })),
+  cards: deck.cards.map(({ name, count, set }) => ({ identity: { name, setCode: set ?? deck.set }, count })),
 });
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));

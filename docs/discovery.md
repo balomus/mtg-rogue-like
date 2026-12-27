@@ -34,7 +34,23 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Engine adapter:** `src/engine/`. It passes prompts and board state through in the engine's own types, and reports won, lost or failed.
 - **Match pacing follows MTG Arena:** pass automatically when the player has no real response, stop only at a few key moments, and always allow a response to the opponent's spells and abilities when one is possible.
 - **Match screen look takes cues from Arena** (and the projects under "Other references"): larger cards, with a bigger view on hover.
+- **Cards entering the battlefield** drop onto the table, with no pop-up. Unblocked attacks are announced with "No blockers" before they hit.
+- **Life totals** sit at the top and bottom centre, beside each hand, as in Arena.
+- **Combat is animated:** attackers step forward, blockers move in front of them, and damage shows only after the hit has played.
+- **Damage from spells and abilities** is a bolt from its source and an impact, shown before the board changes.
+- **Card preview** sits beside the card under the pointer; a card in hand grows where it is, as in Arena.
+- **Library, graveyard and exile** are drawn as piles. Clicking a graveyard or exile lays its cards out.
+- **Identical lands and tokens stack** with a count. Any difference (tapped, counters, damage) makes a separate stack.
+- **Tapped cards** tilt, with an arrow over the art.
+- **Player portraits** are for later, perhaps pixel art.
+- **Keyword icons** come from the Mana font, set in `content/keyword-icons.json`; mana and tap symbols from its npm package. The user accepted the risk on 2026-12-27: the designs are Wizards'.
+  If anyone objects, copy `content/keyword-icons.game-icons.json` over it.
+- **Art-only cards on the battlefield** may become a player option later. Not now.
+- **Creature status** (power, toughness, keywords, counters) sits under the card, so the whole card shows.
+- **Changed power or toughness** shows blue above the base value and red below it. +1/+1 and -1/-1 counters are numbered discs on the card, as in Arena.
 - **Opponent's pace:** each of its actions stays up long enough to follow, like playing a person who decides quickly. Timings are in `content/pacing.json`.
+- **Player-adjustable pacing** may be added later as a setting. Not needed for now.
+- **Proposed, not agreed:** colored labels for other counter types, using Forge's `CounterEnumType` list in a JSON file, with credit.
 - **Token art** is the official token from the set of the card that made it, for example Bloomburrow's Food from a Bloomburrow card.
 - **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
@@ -74,7 +90,7 @@ Part 1 is built in `src/ui/` and was played by hand once. Agreed next, in this o
 - An "End turn" button, a "Full control" switch that stops everywhere, and Space and Enter as shortcuts.
 - Fix the log listing one spell two or three times.
 
-**B: looks** (agreed, next)
+**B: looks** (done, and approved after play-testing on 2026-12-27)
 
 - Much bigger cards, scaled to the window (too small now on a 1440p screen), with a large preview on hover.
 - Closer to Arena: centred battlefield, fanned hand, phase bar, stack floating over the board, main button at bottom right.
@@ -168,10 +184,15 @@ Use [Scryfall](https://scryfall.com/docs/api).
 - **Images:** load from `cards.scryfall.io` when needed and cache in the browser. Do not commit card images.
 - Search, named, random and collection calls are limited to 2 per second, and other API calls to 10. The `*.scryfall.io` file hosts are exempt.
 - Checked on one card: images send `access-control-allow-origin: *`, so `<img crossorigin="anonymous">` should work under COEP.
-- Still to read by hand: Scryfall's image rules (its docs pages refused automated access).
+- **Image rules** (from <https://scryfall.com/docs/api>, read by the user on 2026-12-27): do not cover or crop the artist name or copyright;
+  do not distort, recolor, desaturate, blur or watermark card images. `art_crop` is allowed if the artist and copyright are shown
+  elsewhere in the same interface, or the full card is.
 
 ## Legal points
 
+- **Symbols and icons** (checked 2026-12-27): the Fan Content Policy's list of what may not be used without permission includes the mana symbols,
+  and the [Mana font](https://github.com/andrewgioia/mana) says its symbol art is Wizards' copyright, so its open license does not cover it.
+  The policy does not mention keyword icons. The safe choice is our own or [game-icons.net](https://game-icons.net/faq.html) (CC BY, needs credit).
 - **License:** shipping `forge-wasm` means releasing this app under AGPL-3.0 or a compatible license, with source available. A closed-source version would not be possible.
 - **Wizards of the Coast:** the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy) says not to use Wizards' IP in other games, and restricts logos and mana symbols.
   Many fan projects like Forge exist, but that is tolerance, not permission. Keep the app free, show the unofficial notice, ship no card images, and accept that a takedown is possible.

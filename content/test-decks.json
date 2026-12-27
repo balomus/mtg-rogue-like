@@ -1,0 +1,22 @@
+{
+  "targets": {
+    "player": { "set": "FDN", "cards": [{ "name": "Llanowar Elves", "count": 10 }, { "name": "Felidar Savior", "count": 7 }, { "name": "Bite Down", "count": 7 }, { "name": "Forest", "count": 10 }, { "name": "Plains", "count": 6 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
+  "tokens": {
+    "player": { "set": "FDN", "cards": [{ "name": "Dragon Fodder", "count": 9 }, { "name": "Bake into a Pie", "count": 9 }, { "name": "Infestation Sage", "count": 5 }, { "name": "Swamp", "count": 9 }, { "name": "Mountain", "count": 8 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
+  "damage": {
+    "player": { "set": "FDN", "cards": [{ "name": "Llanowar Elves", "count": 8 }, { "name": "Elfsworn Giant", "count": 9 }, { "name": "Colossal Dreadmaw", "count": 7 }, { "name": "Forest", "count": 16 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 22 }, { "name": "Forest", "count": 18 }] }
+  },
+  "burn": {
+    "player": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 22 }, { "name": "Forest", "count": 18 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Burst Lightning", "count": 22 }, { "name": "Mountain", "count": 18 }] }
+  },
+  "menace": {
+    "player": { "set": "FDN", "cards": [{ "name": "Llanowar Elves", "count": 6 }, { "name": "Bear Cub", "count": 8 }, { "name": "Forest", "count": 26 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Boggart Brute", "count": 20 }, { "name": "Mountain", "count": 20 }] }
+  }
+}
