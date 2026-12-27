@@ -1,6 +1,13 @@
 {
-  "spellMs": 2500,
-  "attackMs": 2000,
-  "otherMs": 1400,
+  "spellMs": 3700,
+  "lungeMs": 800,
+  "strikeMs": 1050,
+  "strikeGapMs": 250,
+  "noBlockersMs": 1500,
+  "boltMs": 800,
+  "impactMs": 1050,
+  "arriveMs": 520,
+  "attackMs": 3000,
+  "otherMs": 2300,
   "responseGuardMs": 700
 }

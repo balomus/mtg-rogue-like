@@ -1,6 +1,7 @@
 {
   "player": {
     "name": "Foundations Green-White",
+    "set": "FDN",
     "cards": [
       { "name": "Llanowar Elves", "count": 2 },
       { "name": "Bear Cub", "count": 2 },
@@ -19,6 +20,7 @@
   },
   "opponent": {
     "name": "Foundations Black-Red",
+    "set": "FDN",
     "cards": [
       { "name": "Fanatical Firebrand", "count": 2 },
       { "name": "Infestation Sage", "count": 2 },

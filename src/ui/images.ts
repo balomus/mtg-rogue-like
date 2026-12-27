@@ -1,5 +1,16 @@
-// Card image addresses, asked for once per game in a single batch: Scryfall limits its API calls.
+// Card image addresses, asked for in batches: Scryfall limits its API calls.
 // The images themselves come from cards.scryfall.io, which has no limit.
+
+export interface Printing {
+  name: string;
+  /** Set code of the printing wanted. For a token, that of the card that made it. */
+  set?: string;
+  isToken?: boolean;
+}
+
+/** What an image is filed under. Tokens of one name differ from set to set. */
+export const imageKey = (card: { name: string; setCode?: string; isToken?: boolean }) =>
+  card.isToken ? `token:${card.setCode}:${card.name}` : card.name;
 
 interface ScryfallCard {
   name: string;
@@ -9,24 +20,44 @@ interface ScryfallCard {
 
 const BATCH = 75;
 
-export async function findImages(names: string[]): Promise<Map<string, string>> {
+export async function findImages(printings: Printing[]): Promise<Map<string, string>> {
   const images = new Map<string, string>();
-  const unique = [...new Set(names)];
-  for (let i = 0; i < unique.length; i += BATCH) {
-    const response = await fetch("https://api.scryfall.com/cards/collection", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifiers: unique.slice(i, i + BATCH).map((name) => ({ name })) }),
-    });
-    if (!response.ok) throw new Error(`Scryfall answered ${response.status}`);
-    for (const card of ((await response.json()) as { data: ScryfallCard[] }).data) {
-      const front = card.image_uris?.normal ?? card.card_faces?.[0]?.image_uris?.normal;
-      if (front) images.set(card.name, front);
-      for (const face of card.card_faces ?? []) {
-        const url = face.image_uris?.normal ?? front;
-        if (url) images.set(face.name, url);
+  const wanted = new Map(printings.map((p) => [imageKey({ name: p.name, setCode: p.set, isToken: p.isToken }), p]));
+  const missed: Printing[] = [];
+
+  async function look(list: Printing[], inSet: boolean) {
+    for (let i = 0; i < list.length; i += BATCH) {
+      const batch = list.slice(i, i + BATCH);
+      // Scryfall files a set's tokens under its code with a "t" in front, without the word "Token".
+      const identifiers = batch.map((p) => ({
+        name: p.isToken ? p.name.replace(/ Token$/, "") : p.name,
+        set: inSet && p.set ? `${p.isToken ? "t" : ""}${p.set.toLowerCase()}` : undefined,
+      }));
+      const response = await fetch("https://api.scryfall.com/cards/collection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifiers }),
+      });
+      if (!response.ok) throw new Error(`Scryfall answered ${response.status}`);
+      const found = new Map<string, string>();
+      for (const card of ((await response.json()) as { data: ScryfallCard[] }).data) {
+        const front = card.image_uris?.normal ?? card.card_faces?.[0]?.image_uris?.normal;
+        if (front) found.set(card.name, front);
+        for (const face of card.card_faces ?? []) {
+          const url = face.image_uris?.normal ?? front;
+          if (url) found.set(face.name, url);
+        }
       }
+      batch.forEach((p, n) => {
+        const url = found.get(identifiers[n]!.name);
+        if (url) images.set(imageKey({ name: p.name, setCode: p.set, isToken: p.isToken }), url);
+        else missed.push(p);
+      });
     }
   }
+
+  await look([...wanted.values()], true);
+  // A card its set does not have gets any printing. A token does not: it could be a different one.
+  await look(missed.splice(0).filter((p) => !p.isToken && p.set), false);
   return images;
 }
