@@ -124,8 +124,16 @@ aside > .prompt > :first-child { margin-top: auto; }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .dialog .card { width: calc(var(--card) * 1.2); }
 .assign { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
-.assign button { width: 2.2em; font-size: 1.3em; cursor: pointer; }
+.assign div button { width: 2.2em; font-size: 1.3em; cursor: pointer; }
 .assign output { display: inline-block; width: 2.5em; text-align: center; font-size: 1.6em; font-weight: 700; }
+
+.dialog h3 { margin: 4px 0; font-size: 1em; text-align: center; }
+.assign p { max-width: calc(var(--card) * 1.6); margin: 0; text-align: center; }
+.assign .card + p { margin-top: 0; }
+.prompt .tally { display: flex; align-items: center; gap: 6px; }
+.prompt .tally span { flex: 1; }
+.prompt .tally button, .prompt .numbers button { width: 2.6em; text-align: center; }
+.numbers { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .banner { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 80%; display: flex; flex-direction: column; align-items: center; padding: 12px 20px; background: #000e; border: 1px solid #ffd34f; border-radius: 10px; font-size: 1.4em; pointer-events: none; }
 .banner img { height: 45vh; aspect-ratio: 488 / 680; border-radius: 5% / 3.6%; }
