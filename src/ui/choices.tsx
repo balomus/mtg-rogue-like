@@ -1,0 +1,230 @@
+// Controls for the prompts that ask for a number, a colour, an option or an order.
+import type { CardDto, Prompt, ScryDestination } from "@manabrew/protocol";
+import type { ReactNode } from "react";
+import { Card } from "./Card";
+import { Symbols } from "./Symbols";
+
+export interface ChoicePicks {
+  ids: string[];
+  assigned: Record<string, string>;
+}
+
+export interface ChoiceControls {
+  title: string;
+  body?: ReactNode;
+  main?: ReactNode;
+  dialog?: ReactNode;
+  primary?: () => void;
+}
+
+export type Button = (label: string, onClick: () => void, disabled?: boolean, key?: string) => ReactNode;
+
+interface Option {
+  label: string;
+  weight: number;
+  canRepeat: boolean;
+}
+
+const COLORS: Record<string, string> = { white: "W", blue: "U", black: "B", red: "R", green: "G", colorless: "C" };
+const ZONES: Record<ScryDestination, string> = {
+  libraryTop: "Top of library",
+  libraryBottom: "Bottom of library",
+  graveyard: "Graveyard",
+  exile: "Exile",
+  hand: "Hand",
+};
+const COUNTERS: Record<string, string> = { P1P1: "+1/+1 counter", M1M1: "-1/-1 counter" };
+
+/** The engine's ability text, without its internal notes. */
+export const plain = (text: string) => text.replace(/\s*(\[(Zone Changer|Attacker|Blocker)[^\]]*\]|\(Targeting: [^)]*\))/g, "");
+
+/** Triggers that read the same from cards of the same name: their order makes no difference. */
+export const alikeTriggers = (input: Extract<Prompt["input"], { type: "reorder" }>) =>
+  input.presentation.title === "Order triggered abilities" &&
+  new Set(input.items.map((item) => `${item.card.identity.name}\n${plain(item.oracle ?? "")}`)).size === 1;
+
+const move = <T,>(list: T[], from: number, to: number) => {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+};
+
+export function choiceControls(
+  controls: ChoiceControls,
+  input: Prompt["input"],
+  picks: ChoicePicks,
+  pick: (change: Partial<ChoicePicks>) => void,
+  send: (output: object) => void,
+  button: Button,
+) {
+  const about = (p: { title: string; description?: string; text?: string }) => {
+    controls.title = p.title;
+    return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={t!} /></p>);
+  };
+
+  /** Picks worth between `min` and `max`, answered with the index of each, repeats and all. */
+  const choose = (options: Option[], min: number, max: number, answer: (chosen: number[]) => void) => {
+    // With one pick to make, clicking it is the answer.
+    if (max === 1 && options.every((o) => o.weight <= 1)) {
+      if (min === 0) controls.main = button("None", () => answer([]), false, "none");
+      return options.map((o, i) => button(o.label, () => answer([i]), false, `option-${i}`));
+    }
+    const counts = options.map((_, i) => Number(picks.assigned[i] ?? 0));
+    const total = options.reduce((sum, o, i) => sum + counts[i]! * (o.weight || 1), 0);
+    const set = (i: number, count: number) => pick({ assigned: { ...picks.assigned, [i]: String(count) } });
+    const confirm = () => answer(counts.flatMap((count, i) => Array<number>(count).fill(i)));
+    const complete = total >= min && total <= max;
+    if (complete && total) controls.primary = confirm;
+    controls.main = button("Confirm", confirm, !complete, "confirm");
+    return [
+      <p key="help">Choose {min === max ? min : `${min} to ${max}`}. Chosen: {total}.</p>,
+      ...options.map((o, i) => (
+        <div key={i} className="tally">
+          <span><Symbols text={o.label} /></span>
+          {button("−", () => set(i, counts[i]! - 1), counts[i] === 0, "less")}
+          <output>{counts[i]}</output>
+          {button("+", () => set(i, counts[i]! + 1), total + (o.weight || 1) > max || (!o.canRepeat && counts[i]! > 0), "more")}
+        </div>
+      )),
+    ];
+  };
+
+  /** Cards in a row, moved left and right. */
+  const lineUp = (cards: { id: string; card: CardDto; note?: string }[], set: (ids: string[]) => void, extra?: (id: string) => ReactNode) => {
+    const ids = cards.map((c) => c.id);
+    return (
+      <div className="choices">
+        {cards.map(({ id, card, note }, i) => (
+          <div key={id} className="assign">
+            <Card card={card} />
+            {note && <p><Symbols text={note} /></p>}
+            {cards.length > 1 && (
+              <div>
+                {button("◀", () => set(move(ids, i, i - 1)), i === 0, "left")}
+                {button("▶", () => set(move(ids, i, i + 1)), i === cards.length - 1, "right")}
+              </div>
+            )}
+            {extra?.(id)}
+          </div>
+        ))}
+      </div>
+    );
+  };
+  /** The order picked so far, or the given one. */
+  const ordered = (ids: string[]) => (picks.ids.length === ids.length ? picks.ids : ids);
+  const confirmWith = (output: object) => {
+    controls.primary = () => send(output);
+    controls.main = button("Confirm", controls.primary, false, "confirm");
+  };
+
+  switch (input.type) {
+    case "diceRolled":
+      controls.body = [
+        ...about(input.presentation),
+        <ul key="rolls">
+          {input.rolls.map((roll, i) => (
+            <li key={i}>
+              {roll.label ?? "Roll"}: <b>{roll.finalResults.join(", ")}</b>
+              {roll.round > 0 && ` (reroll ${roll.round})`}
+              {roll.highlighted && " — highest"}
+            </li>
+          ))}
+        </ul>,
+      ];
+      controls.primary = () => send({ type: "diceRolledAcknowledged" });
+      controls.main = button("OK", controls.primary);
+      break;
+    case "chooseFromSelection": {
+      const body = about(input.presentation);
+      const options = input.options.map((o) => ({ ...o, label: COUNTERS[o.label] ?? o.label }));
+      controls.body = [...body, choose(options, input.minTotal, input.maxTotal, (chosenIndices) => send({ type: "selectionDecision", chosenIndices }))];
+      break;
+    }
+    case "chooseColor": {
+      about(input.presentation);
+      controls.title = input.amount === 1 ? "Choose a colour" : `Choose ${input.amount} colours`;
+      const options = input.validColors.map((color) => {
+        const code = COLORS[color.toLowerCase()];
+        return { label: code ? `{${code}} ${color}` : color, weight: 1, canRepeat: input.repeatAllowed };
+      });
+      controls.body = choose(options, input.amount, input.amount, (chosen) => {
+        const chosenColors: Record<string, number> = {};
+        for (const i of chosen) chosenColors[input.validColors[i]!] = (chosenColors[input.validColors[i]!] ?? 0) + 1;
+        send({ type: "colorDecision", chosenColors });
+      });
+      break;
+    }
+    case "chooseNumber": {
+      const body = about(input.presentation);
+      const answer = (chosenNumber: number) => send({ type: "numberDecision", chosenNumber });
+      if (input.max - input.min <= 20) {
+        controls.body = [
+          ...body,
+          <div key="numbers" className="numbers">
+            {Array.from({ length: input.max - input.min + 1 }, (_, i) => input.min + i).map((n) => button(String(n), () => answer(n)))}
+          </div>,
+        ];
+        break;
+      }
+      const typed = Number(picks.assigned.number ?? input.min);
+      const valid = Number.isInteger(typed) && typed >= input.min && typed <= input.max;
+      controls.body = [
+        ...body,
+        <label key="number">
+          {input.min} to {input.max}{" "}
+          <input type="number" min={input.min} max={input.max} value={typed} onChange={(e) => pick({ assigned: { number: e.target.value } })} />
+        </label>,
+      ];
+      controls.main = button("Confirm", () => answer(typed), !valid, "confirm");
+      break;
+    }
+    case "scry": {
+      const byId = new Map(input.cards.map((c) => [c.id, c]));
+      const order = ordered(input.cards.map((c) => c.id));
+      const zoneOf = (id: string) => Number(picks.assigned[id] ?? 0);
+      const zones = input.zones.map((_, i) => order.filter((id) => zoneOf(id) === i));
+      controls.body = [...about(input.presentation), <p key="help">The leftmost card on top is drawn first.</p>];
+      controls.dialog = input.zones.map((zone, at) => (
+        <section key={zone}>
+          <h3>{ZONES[zone]}</h3>
+          {lineUp(
+            zones[at]!.map((id) => ({ id, card: byId.get(id)! })),
+            // The other zones keep their order behind this one.
+            (ids) => pick({ ids: [...ids, ...order.filter((id) => !ids.includes(id))] }),
+            (id) =>
+              input.zones.map((other, to) =>
+                to === at ? null : button(`To ${ZONES[other].toLowerCase()}`, () => pick({ ids: order, assigned: { ...picks.assigned, [id]: String(to) } }), false, other),
+              ),
+          )}
+        </section>
+      ));
+      confirmWith({ type: "scryDecision", zoneCardIds: zones });
+      break;
+    }
+    case "reorder": {
+      const byId = new Map(input.items.map((item) => [item.id, item]));
+      // The engine reads the last one as the top, so that is shown first.
+      const order = ordered(input.items.map((item) => item.id).reverse());
+      const triggers = input.presentation.title === "Order triggered abilities";
+      controls.body = [
+        ...about(input.presentation),
+        <p key="help">{triggers ? "The leftmost happens first." : "The leftmost ends up on top."}</p>,
+      ];
+      controls.dialog = lineUp(
+        order.map((id) => ({ id, card: byId.get(id)!.card, note: plain(byId.get(id)!.oracle ?? "") })),
+        (ids) => pick({ ids }),
+      );
+      confirmWith({ type: "reorderDecision", orderedIds: [...order].reverse() });
+      break;
+    }
+    case "chooseDamageAssignmentOrder": {
+      const byId = new Map(input.blockerCards.map((c) => [c.id, c]));
+      const order = ordered(input.blockerIds);
+      controls.title = "Order the blockers";
+      controls.body = <p>The leftmost is dealt damage first.</p>;
+      controls.dialog = lineUp(order.map((id) => ({ id, card: byId.get(id)! })), (ids) => pick({ ids }));
+      confirmWith({ type: "damageAssignmentOrderDecision", orderedBlockerIds: order });
+      break;
+    }
+  }
+}

@@ -15,6 +15,18 @@
     "player": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 22 }, { "name": "Forest", "count": 18 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Burst Lightning", "count": 22 }, { "name": "Mountain", "count": 18 }] }
   },
+  "order": {
+    "player": { "set": "FDN", "cards": [{ "name": "Dazzling Angel", "count": 10 }, { "name": "Good-Fortune Unicorn", "count": 10 }, { "name": "Llanowar Elves", "count": 8 }, { "name": "Forest", "count": 8 }, { "name": "Plains", "count": 8 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
+  "look": {
+    "player": { "set": "FDN", "cards": [{ "name": "Preordain", "count": 8 }, { "name": "Ponder", "count": 8 }, { "name": "Vanish from Sight", "count": 6 }, { "name": "Island", "count": 18 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
+  "choose": {
+    "player": { "set": "FDN", "cards": [{ "name": "Diamond Mare", "count": 7 }, { "name": "Primal Might", "count": 6 }, { "name": "Burst Lightning", "count": 6 }, { "name": "Bear Cub", "count": 5 }, { "name": "Forest", "count": 8 }, { "name": "Mountain", "count": 8 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
   "menace": {
     "player": { "set": "FDN", "cards": [{ "name": "Llanowar Elves", "count": 6 }, { "name": "Bear Cub", "count": 8 }, { "name": "Forest", "count": 26 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Boggart Brute", "count": 20 }, { "name": "Mountain", "count": 20 }] }

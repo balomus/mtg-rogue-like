@@ -1,6 +1,7 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
+import { choiceControls, plain } from "./choices";
 import { dropIn, placeBlockers } from "./combat";
 import { group } from "./group";
 import { imageKey } from "./images";
@@ -54,7 +55,7 @@ export function App() {
     const press = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(undefined);
       if (event.key !== " " && event.key !== "Enter") return;
-      if (event.target instanceof HTMLSelectElement) return;
+      if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement && event.target.type === "number") return;
       // Also stops the key from clicking whichever button has the focus.
       event.preventDefault();
       if (event.type === "keydown" && !event.repeat) keys.current[event.key === " " ? "primary" : "endTurn"]?.();
@@ -263,9 +264,6 @@ export function App() {
     </div>
   );
 }
-
-/** The engine's ability text, without its internal notes. */
-const plain = (text: string) => text.replace(/\s*(\[(Zone Changer|Attacker|Blocker)[^\]]*\]|\(Targeting: [^)]*\))/g, "");
 
 /** What just happened, over the middle of the board. */
 function Banner({ events, images }: { events: State["banner"]; images: State["images"] }) {
@@ -569,12 +567,16 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       controls.dialog = <div className="choices">{input.cards.map((c) => <Card key={c.id} card={c} />)}</div>;
       controls.main = button("OK", controls.primary);
       break;
+    default:
+      choiceControls(controls, input, picks, pick, send, button);
   }
   // Say who is asking: a triggered ability is not on the stack while its targets are chosen.
   const { sourceCard, sourceAbilityText } = pending.prompt;
-  if (sourceCard && (input.type === "chooseBoardTargets" || input.type === "chooseBoolean" || input.type === "chooseCards")) {
+  if (sourceCard && (input.type === "chooseBoardTargets" || input.type === "chooseBoolean" || input.type === "chooseCards" || input.type === "chooseFromSelection" || input.type === "chooseColor" || input.type === "chooseNumber")) {
     controls.source = sourceCard.id;
-    controls.title = `${sourceCard.identity.name}: ${input.type === "chooseBoardTargets" ? "choose targets" : controls.title}`;
+    // The engine often titles a choice with nothing but the card's name.
+    const asks = input.type === "chooseBoardTargets" ? "choose targets" : controls.title === sourceCard.identity.name ? "choose" : controls.title;
+    controls.title = `${sourceCard.identity.name}: ${asks}`;
     controls.body = [
       <div key="source" className="source-ability">
         <Card card={sourceCard} />

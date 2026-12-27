@@ -7,6 +7,7 @@ import testDecks from "../../content/test-decks.json";
 import timing from "../../content/pacing.json";
 import { createBot } from "../../tests/bot";
 import { createCardIndex, runMatch, type Deck, type MatchResult } from "../engine";
+import { alikeTriggers } from "./choices";
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
 import { findImages, imageKey, type Printing } from "./images";
@@ -26,6 +27,13 @@ const HANDLED = new Set<Prompt["input"]["type"]>([
   "chooseCards",
   "chooseCombatDamageAssignment",
   "revealCards",
+  "diceRolled",
+  "chooseFromSelection",
+  "chooseColor",
+  "chooseNumber",
+  "scry",
+  "reorder",
+  "chooseDamageAssignmentOrder",
 ]);
 
 export interface Pending {
@@ -170,6 +178,9 @@ export async function startMatch() {
           // A choice with one possible answer is no choice.
           if (asked.type === "chooseFromSelection" && asked.options.length === 1 && asked.minTotal === 1 && asked.maxTotal === 1) {
             return { type: asked.type, output: { type: "selectionDecision", chosenIndices: [0] } };
+          }
+          if (asked.type === "reorder" && alikeTriggers(asked)) {
+            return { type: asked.type, output: { type: "reorderDecision", orderedIds: asked.items.map((item) => item.id) } };
           }
           if (!HANDLED.has(prompt.input.type)) {
             const output = await bot.decide(prompt, view);

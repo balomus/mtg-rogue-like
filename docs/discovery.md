@@ -105,6 +105,22 @@ Use Manabrew's screen as a reference and write our own code.
 Tested by hand after A: instants, undoing mana, basic blocking, targeting and the keys. Still to test: blocking menace.
 Firefox and tab switching wait until there is a first playable version; assume Chrome until then.
 
+### Part 2
+
+Built on 2026-12-27, Chrome only. Not yet played by hand.
+
+- Every prompt the protocol has now has controls (`src/ui/choices.tsx`); `diceRolled`, `scry`, colour, number, option and ordering prompts were the missing ones.
+  With the current decks only the opening die roll and trigger ordering reach the player.
+- Triggers of the same card name and text are ordered automatically.
+- `?test=order`, `?test=look` and `?test=choose` reach the new controls. Ordering blockers for damage and picking several options or colours have not been seen in a game.
+- **Hidden tab:** minimised or behind another tab, the match pauses; it resumed by itself after 60 seconds away.
+- **Memory:** about 0.8 GB for one match. With matches started back to back (15 seconds of play each), the fifth took it to about 4 GB and the sixth to 8.5 GB,
+  and some runs crashed the tab. This happened both on reload and on a new engine in the same page, and shutting the engine down on `pagehide` did not help.
+  It stayed at 0.8 GB with a 20-second pause between matches in one page, a hop through `about:blank`, or a new tab. The cause is not established.
+  Not fixed; to settle before a run chains matches.
+- **Engine crash:** cast Burst Lightning kicked without the mana, press Auto-pay, then Cancel, and the match fails
+  ("type incompatibility when transforming from/to JS"). Not fixed; no current player deck has a kicker card.
+
 ## How Rogue Duelist works
 
 - Loop: pick a character, open packs, build a deck, duel a CPU opponent, earn coins, shop for packs and relics, repeat, with bosses along the way.
