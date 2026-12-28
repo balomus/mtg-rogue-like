@@ -129,7 +129,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
     new engines in one page, playing finished matches, stayed between 1.2 and 1.5 GB (dev server). Three matches of about 63 turns stayed under 1.8 GB.
   - Not covered: one match with much more engine work than that (a very large board, say) could still reach the optimiser. Firefox is untested.
 - **Engine crash:** cast Burst Lightning kicked without the mana, press Auto-pay, then Cancel, and the match fails
-  ("type incompatibility when transforming from/to JS"). Not fixed; no current player deck has a kicker card.
+  ("type incompatibility when transforming from/to JS"). Not fixed; no current player deck has a kicker card. **Agreed on 2026-12-28 as the next task.**
 
 ## How Rogue Duelist works
 
