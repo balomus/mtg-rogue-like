@@ -17,6 +17,13 @@ button, select { font: inherit; }
 .delta.gained { color: #7ddc7d; }
 @keyframes float { 0% { scale: 1.6; } 20% { scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -1em; } }
 
+/* Auras and equipment peek out from under their host, name first. */
+.attached { position: relative; padding-top: calc(var(--under) * var(--size) * 0.18); }
+.attached .under { position: absolute; top: calc(var(--i) * var(--size) * 0.18); left: 0; }
+.row .attached .under .card { margin: 0; }
+.side.mine .attached:has(> .card.attacking, > .card.lunging) .card { translate: 0 -16%; }
+.side.theirs .attached:has(> .card.attacking) .card { translate: 0 16%; }
+
 /* Attackers step forward. Blockers are moved by combat.ts. */
 .side .card { transition: translate 0.35s ease-out, transform 0.2s; }
 .side.mine .card.attacking, .side.mine .card.lunging { translate: 0 -16%; }

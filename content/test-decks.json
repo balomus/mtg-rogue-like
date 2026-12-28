@@ -30,5 +30,9 @@
   "menace": {
     "player": { "set": "FDN", "cards": [{ "name": "Llanowar Elves", "count": 6 }, { "name": "Bear Cub", "count": 8 }, { "name": "Forest", "count": 26 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Boggart Brute", "count": 20 }, { "name": "Mountain", "count": 20 }] }
+  },
+  "combat": {
+    "player": { "set": "FDN", "cards": [{ "name": "Raging Goblin", "count": 14 }, { "name": "Captain's Tutelage", "count": 12, "set": "TRK" }, { "name": "Mountain", "count": 14 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
   }
 }
