@@ -50,6 +50,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Changed power or toughness** shows blue above the base value and red below it. +1/+1 and -1/-1 counters are numbered discs on the card, as in Arena.
 - **Opponent's pace:** each of its actions stays up long enough to follow, like playing a person who decides quickly. Timings are in `content/pacing.json`.
 - **Player-adjustable pacing** may be added later as a setting. Not needed for now.
+- **The player orders all their own triggers,** identical ones too.
+- **Triggers and what they do** are held briefly, with a small pulse on the card, so they can be followed (`triggerMs` in `content/pacing.json`).
+- **Choices made for a card,** such as a colour, show under it and in the large view.
 - **Proposed, not agreed:** colored labels for other counter types, using Forge's `CounterEnumType` list in a JSON file, with credit.
 - **Token art** is the official token from the set of the card that made it, for example Bloomburrow's Food from a Bloomburrow card.
 - **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
@@ -111,7 +114,7 @@ Built on 2026-12-27, Chrome only. Not yet played by hand.
 
 - Every prompt the protocol has now has controls (`src/ui/choices.tsx`); `diceRolled`, `scry`, colour, number, option and ordering prompts were the missing ones.
   With the current decks only the opening die roll and trigger ordering reach the player.
-- Triggers of the same card name and text are ordered automatically.
+- The player orders their triggers, identical ones included.
 - `?test=order`, `?test=look` and `?test=choose` reach the new controls. Ordering blockers for damage and picking several options or colours have not been seen in a game.
 - **Hidden tab:** minimised or behind another tab, the match pauses; it resumed by itself after 60 seconds away.
 - **Memory:** about 0.8 GB for one match. With matches started back to back (15 seconds of play each), the fifth took it to about 4 GB and the sixth to 8.5 GB,

@@ -1,6 +1,6 @@
 import type { Prompt } from "@manabrew/protocol";
 import { describe, expect, it, vi } from "vitest";
-import { alikeTriggers, choiceControls, type ChoiceControls, type ChoicePicks } from "../src/ui/choices";
+import { choiceControls, type ChoiceControls, type ChoicePicks } from "../src/ui/choices";
 
 // The card picture reaches the whole match, which a test cannot load.
 vi.mock("../src/ui/Card", () => ({ Card: () => null }));
@@ -23,11 +23,6 @@ describe("choices", () => {
     expect(confirm(triggers(["A", "B"]))).toMatchObject({ orderedIds: ["sa-0", "sa-1"] });
     // Shown top first, so this puts sa-0 on top.
     expect(confirm(triggers(["A", "B"]), { ids: ["sa-0", "sa-1"] })).toMatchObject({ orderedIds: ["sa-1", "sa-0"] });
-  });
-
-  it("asks for no order between triggers that read the same", () => {
-    expect(alikeTriggers(triggers(["A", "A"]) as never)).toBe(true);
-    expect(alikeTriggers(triggers(["A", "B"]) as never)).toBe(false);
   });
 
   it("splits scried cards between the zones, keeping the order", () => {

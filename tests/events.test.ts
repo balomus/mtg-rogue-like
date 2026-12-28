@@ -35,4 +35,10 @@ describe("events", () => {
     expect(events(view([card("a", "Goblin", "ai")]), attacking).map((e) => e.text)).toEqual(["Opponent: Goblin attacks"]);
     expect(events(attacking, attacking)).toEqual([]);
   });
+
+  it("holds and points at a counter gained, even on the player's own card", () => {
+    const bear = (counters: object) => view([card("b", "Bear", "me", { counters })]);
+    expect(events(bear({}), bear({ P1P1: 1 }))).toMatchObject([{ text: "Bear: +1 +1/+1 counter", pulse: "b" }]);
+    expect(events(bear({}), bear({ P1P1: 1 }))[0]!.ms).toBeGreaterThan(0);
+  });
 });

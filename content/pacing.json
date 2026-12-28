@@ -7,6 +7,8 @@
   "boltMs": 800,
   "impactMs": 1050,
   "arriveMs": 520,
+  "triggerMs": 1100,
+  "pulseMs": 800,
   "attackMs": 3000,
   "otherMs": 2300,
   "responseGuardMs": 700

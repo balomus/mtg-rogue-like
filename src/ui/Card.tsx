@@ -29,6 +29,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   classes.push(card.tapped && "tapped", card.isAttacking && "attacking");
   const status = statusOf(card);
   const words = rest(face).join(" · ");
+  const chosen = face.zone === "battlefield" ? choicesOf(face, (color) => `{${color}}`) : "";
   // Sickness is not a keyword to the engine, but is shown like one. Haste makes it not matter.
   const sick = face.summoningSick && face.types?.includes("Creature") && !face.keywords.includes("Haste");
   const keywords = face.zone === "battlefield" ? shownKeywords(sick ? [...face.keywords, "Summoning Sickness"] : face.keywords) : [];
@@ -57,7 +58,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
           </small>
         </span>
       )}
-      {(hasPower(face) || words || keywords.length > 0) && (
+      {(hasPower(face) || words || keywords.length > 0 || chosen) && (
         <span className="status">
           <KeywordIcons keywords={keywords} />
           {hasPower(face) && (
@@ -66,6 +67,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
             </span>
           )}
           {words && <span>{hasPower(face) ? `· ${words}` : words}</span>}
+          {chosen && <span><Symbols text={chosen} /></span>}
         </span>
       )}
       {face.zone === "battlefield" && (
@@ -108,8 +110,26 @@ function rest(card: CardDto): string[] {
   return parts;
 }
 
+const COLOR_NAMES = { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green", C: "Colorless" };
+
+/** What was chosen for this card, such as a colour, which the printed card cannot show. */
+function choicesOf(card: CardDto, color: (code: keyof typeof COLOR_NAMES) => string): string {
+  return (card.choices ?? [])
+    .flatMap((choice) =>
+      choice.kind === "color" ? choice.colors.map(color)
+      : choice.kind === "type" ? choice.values
+      : choice.kind === "namedCard" ? choice.names
+      : choice.kind === "number" ? [String(choice.value)]
+      : choice.kind === "mode" ? [choice.value]
+      : choice.kind === "player" ? [choice.name]
+      : [],
+    )
+    .join(" ");
+}
+
 /** All of it in words, for the large preview. */
 export function statusOf(card: CardDto): string {
   const discs = Object.entries(card.counters).flatMap(([name, count]) => (DISCS[name] ? [`${count} ${DISCS[name].label} counter${count === 1 ? "" : "s"}`] : []));
-  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...rest(card), ...discs].join(" · ");
+  const chosen = card.zone === "battlefield" ? choicesOf(card, (code) => COLOR_NAMES[code]) : "";
+  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...rest(card), ...discs, ...(chosen ? [`Chosen: ${chosen}`] : [])].join(" · ");
 }

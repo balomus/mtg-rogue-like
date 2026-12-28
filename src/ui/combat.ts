@@ -55,6 +55,16 @@ export function dropIn(ids: string[]) {
   }
 }
 
+/** A small swell and glow on cards that something has just happened to. */
+export function pulse(ids: string[]) {
+  for (const id of ids) {
+    onBoard(id)?.animate(
+      [{ scale: 1 }, { scale: 1.12, boxShadow: "0 0 0 3px #fff, 0 0 22px 10px #ffd34f", offset: 0.35 }, { scale: 1 }],
+      { duration: timing.pulseMs, easing: "ease-out" },
+    );
+  }
+}
+
 /** Whether this change of board is the moment combat damage is dealt. */
 export const isHit = (before: GameViewDto, after: GameViewDto) =>
   ["combatDeclareAttackers", "combatDeclareBlockers", "combatFirstStrikeDamage"].includes(before.step) &&

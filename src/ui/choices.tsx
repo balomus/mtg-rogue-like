@@ -38,11 +38,6 @@ const COUNTERS: Record<string, string> = { P1P1: "+1/+1 counter", M1M1: "-1/-1 c
 /** The engine's ability text, without its internal notes. */
 export const plain = (text: string) => text.replace(/\s*(\[(Zone Changer|Attacker|Blocker)[^\]]*\]|\(Targeting: [^)]*\))/g, "");
 
-/** Triggers that read the same from cards of the same name: their order makes no difference. */
-export const alikeTriggers = (input: Extract<Prompt["input"], { type: "reorder" }>) =>
-  input.presentation.title === "Order triggered abilities" &&
-  new Set(input.items.map((item) => `${item.card.identity.name}\n${plain(item.oracle ?? "")}`)).size === 1;
-
 const move = <T,>(list: T[], from: number, to: number) => {
   const next = [...list];
   next.splice(to, 0, ...next.splice(from, 1));
