@@ -128,8 +128,13 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
   - Measured in headless Chrome, eight matches each: "Play again" stayed near 0.8 GB (dev server and production build);
     new engines in one page, playing finished matches, stayed between 1.2 and 1.5 GB (dev server). Three matches of about 63 turns stayed under 1.8 GB.
   - Not covered: one match with much more engine work than that (a very large board, say) could still reach the optimiser. Firefox is untested.
-- **Engine crash:** cast Burst Lightning kicked without the mana, press Auto-pay, then Cancel, and the match fails
-  ("type incompatibility when transforming from/to JS"). Not fixed; no current player deck has a kicker card. **Agreed on 2026-12-28 as the next task.**
+- **Engine crash (not reproduced):** casting Burst Lightning kicked without the mana, pressing Auto-pay, then Cancel was seen
+  to fail the match ("type incompatibility when transforming from/to JS").
+  - Tried again on 2026-12-28 with the same engine build: the match carried on, in Node, in headless Chrome and on the match
+    screen (`?test=choose`), targeting either player or a creature, and on the screen during the opponent's turn too.
+  - `tests/engine.test.ts` covers cancelling that payment after Auto-pay, after tapping by hand and at once, then undoing the mana.
+  - Cause unknown, so nothing was changed. If it recurs, record the error screen's log and what was on the battlefield.
+  - Not tried: other optional costs, Firefox.
 
 ## How Rogue Duelist works
 
