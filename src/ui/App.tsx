@@ -2,7 +2,7 @@ import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
 import { choiceControls, plain } from "./choices";
-import { dropIn, placeBlockers } from "./combat";
+import { dropIn, placeBlockers, pulse } from "./combat";
 import { group } from "./group";
 import { imageKey } from "./images";
 import { Life } from "./Life";
@@ -78,6 +78,7 @@ export function App() {
     const on = view?.zones.flatMap((z) => (z.zone === "battlefield" ? z.cards.map((c) => c.id) : [])) ?? [];
     dropIn(on.filter((id) => !landed.current.has(id)));
     landed.current = new Set(on);
+    pulse(match.pulse);
   }, [view]);
   useEffect(() => {
     const again = () => placeBlockers(blocks.current);

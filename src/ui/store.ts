@@ -7,7 +7,6 @@ import testDecks from "../../content/test-decks.json";
 import timing from "../../content/pacing.json";
 import { createBot } from "../../tests/bot";
 import { createCardIndex, runMatch, type Deck, type MatchResult } from "../engine";
-import { alikeTriggers } from "./choices";
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
 import { findImages, imageKey, type Printing } from "./images";
@@ -48,6 +47,8 @@ export interface State extends Settings {
   view?: GameViewDto;
   pending?: Pending;
   result?: MatchResult;
+  /** Cards to draw the eye to as this board appears. */
+  pulse: string[];
   /** What the board is being held on. */
   banner: GameEvent[];
   /** What the opponent did since the player last answered. */
@@ -61,7 +62,7 @@ export interface State extends Settings {
   error?: string;
 }
 
-let state: State = { images: new Map(), log: [], banner: [], recent: [], guarded: false, fullControl: false };
+let state: State = { images: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false };
 const listeners = new Set<() => void>();
 
 export function update(change: Partial<State>) {
@@ -122,7 +123,7 @@ export async function startMatch() {
     if (before) await strike(before, view);
     if (before) await zap(before, view);
     const held = found.filter((event) => event.ms);
-    update({ view, banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
+    update({ view, pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
     addLog(...found.map((event) => event.text));
     // The player's own attacks and blocks need only long enough to be seen moving.
     const moved =
@@ -178,9 +179,6 @@ export async function startMatch() {
           // A choice with one possible answer is no choice.
           if (asked.type === "chooseFromSelection" && asked.options.length === 1 && asked.minTotal === 1 && asked.maxTotal === 1) {
             return { type: asked.type, output: { type: "selectionDecision", chosenIndices: [0] } };
-          }
-          if (asked.type === "reorder" && alikeTriggers(asked)) {
-            return { type: asked.type, output: { type: "reorderDecision", orderedIds: asked.items.map((item) => item.id) } };
           }
           if (!HANDLED.has(prompt.input.type)) {
             const output = await bot.decide(prompt, view);
