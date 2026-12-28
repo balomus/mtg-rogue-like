@@ -43,6 +43,7 @@ export function createPacer() {
     const stop =
       view.step === "combatDeclareAttackers" ||
       view.step === "combatDeclareBlockers" ||
+      view.step === "combatFirstStrikeDamage" ||
       (mine ? view.step === "main1" || view.step === "main2" : view.step === "endOfTurn");
     return stop ? ask : pass;
   }

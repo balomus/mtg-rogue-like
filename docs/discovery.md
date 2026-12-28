@@ -60,6 +60,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Opening packs feels like a real one:** the sealed pack's picture, a tearing animation, then the cards turning over, rare ones last.
 - **Deck builder follows [Draftmancer](https://draftmancer.com/):** cards stacked in columns with name and cost showing, sorted by mana value, color, rarity or type, with filters.
 - **Automatic basic lands,** as in Draftmancer: fill up to 40 cards, aiming for 17 lands, shared by color. They follow the deck and can be set by hand.
+- **Auras and equipment** are tucked under the card they are attached to, name showing.
+- **Blockers** stand side by side in front of their attacker, which is given room so it is clear who blocks whom.
+- **The player can always see a response window in combat:** "No blockers" is said as soon as blocks are settled, and the prompt says which chance this is (before blocks, before damage, after first-strike damage).
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Run loop
@@ -104,7 +107,8 @@ Checked on 2026-12-28.
 - The engine has every card in all 14 play boosters. One name differs: MTGJSON's "All Good Things..." is "All Good Things . . ." in Forge.
 - Its booster data comes from [magic-sealed-data](https://github.com/taw/magic-sealed-data), from
   [magic-search-engine](https://github.com/taw/magic-search-engine) (MIT). Sheet-based odds do not reproduce the printers' exact collation.
-- For balance later: [17lands](https://www.17lands.com/) has draft play data. Its terms of use have not been checked.
+- For balance later: [17lands](https://www.17lands.com/) has draft play data. Permission has not been confirmed: its pages refused an automated reader on 2026-12-28, and a search found no clause
+  allowing reuse. Check the copyright section of its [Terms of Service](https://help.tcgplayer.com/hc/en-us/articles/205004918) before release.
 
 ## Coin values
 

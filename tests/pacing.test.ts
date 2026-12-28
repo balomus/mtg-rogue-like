@@ -21,7 +21,7 @@ describe("pacing", () => {
   });
 
   it("stops with a real action only at the key moments", () => {
-    for (const step of ["main1", "main2", "combatDeclareAttackers", "combatDeclareBlockers"]) expect(stops(step, "me")).toBe(true);
+    for (const step of ["main1", "main2", "combatDeclareAttackers", "combatDeclareBlockers", "combatFirstStrikeDamage"]) expect(stops(step, "me")).toBe(true);
     for (const step of ["upkeep", "draw", "combatBegin", "endOfTurn"]) expect(stops(step, "me")).toBe(false);
     for (const step of ["combatDeclareAttackers", "combatDeclareBlockers", "endOfTurn"]) expect(stops(step, "ai")).toBe(true);
     for (const step of ["upkeep", "main1", "main2"]) expect(stops(step, "ai")).toBe(false);

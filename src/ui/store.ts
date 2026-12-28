@@ -128,17 +128,26 @@ export async function startMatch(decks: Decks) {
   const pacer = createPacer();
   let number = 0;
   let latest: GameViewDto | undefined;
+  /** Attackers blocked in the current combat. The engine forgets a blocker once it dies. */
+  const blocked = new Set<string>();
+  let announced = false;
+  const announce = async (text: string) => {
+    update({ banner: [{ text, ms: timing.noBlockersMs }] });
+    await sleep(timing.noBlockersMs);
+    update({ banner: [] });
+  };
   /** Boards are shown one at a time, each held long enough to follow. */
   let shown = Promise.resolve();
   const show = async (view: GameViewDto, found: GameEvent[]) => {
     const before = state.view;
-    if (before && isHit(before, view) && !before.combatAssignments.length && visibleCards(before).some((card) => card.isAttacking)) {
-      update({ banner: [{ text: "No blockers", ms: timing.noBlockersMs }] });
-      await sleep(timing.noBlockersMs);
-      update({ banner: [] });
-    }
+    if (before && view.step === "combatFirstStrikeDamage" && isHit(before, view)) await announce("First-strike damage");
     // The attackers hit first, then the board shows what that did.
-    if (before) await strike(before, view);
+    if (before) await strike(before, view, blocked);
+    if (!view.step.startsWith("combat")) {
+      blocked.clear();
+      announced = false;
+    }
+    for (const pair of view.combatAssignments) blocked.add(pair.attackerId);
     if (before) await zap(before, view);
     const held = found.filter((event) => event.ms);
     update({ view, pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
@@ -179,6 +188,11 @@ export async function startMatch(decks: Decks) {
         },
         async decide(prompt, view) {
           await shown;
+          // Said as soon as blocks are settled, while there is still time to respond.
+          if (prompt.input.type === "chooseAction" && view.step === "combatDeclareBlockers" && !announced && !blocked.size && visibleCards(view).some((card) => card.isAttacking)) {
+            announced = true;
+            await announce("No blockers");
+          }
           let respondTo: string | undefined;
           const queued = targets;
           targets = undefined;

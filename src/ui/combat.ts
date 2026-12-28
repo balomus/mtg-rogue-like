@@ -23,10 +23,26 @@ function towards(from: HTMLElement, to: HTMLElement) {
   return { x: b.x - a.x, y: b.y - a.y };
 }
 
+/** A card and whatever is attached to it, which move as one. */
+const withAttached = (element: HTMLElement): HTMLElement[] =>
+  element.parentElement?.classList.contains("attached") ? [...element.parentElement.querySelectorAll<HTMLElement>("[data-card]")] : [element];
+
+/** Room between the blockers of one attacker, in card widths. */
+const SPACING = 1.05;
+
 /** Moves each blocker in front of what it blocks, and puts every other card back. */
 export function placeBlockers(pairs: { blockerId: string; attackerId: string }[]) {
   const moved = new Map<HTMLElement, string>();
   const taken = new Map<string, number>();
+  for (const element of document.querySelectorAll<HTMLElement>(".side .row > *")) element.style.marginInline = "";
+  // An attacker with several blockers is given their width, so no one else's stand in front of it.
+  for (const attackerId of new Set(pairs.map((p) => p.attackerId))) {
+    const attacker = onBoard(attackerId);
+    const count = pairs.filter((p) => p.attackerId === attackerId).length;
+    if (!attacker || count < 2) continue;
+    const slot = attacker.closest<HTMLElement>(".attached") ?? attacker;
+    slot.style.marginInline = `${((count - 1) * SPACING * attacker.offsetWidth) / 2}px`;
+  }
   for (const { blockerId, attackerId } of pairs) {
     const blocker = onBoard(blockerId);
     const attacker = onBoard(attackerId);
@@ -36,9 +52,13 @@ export function placeBlockers(pairs: { blockerId: string; attackerId: string }[]
     const place = taken.get(attackerId) ?? 0;
     taken.set(attackerId, place + 1);
     const way = towards(blocker, attacker);
-    moved.set(blocker, `${way.x * 0.8 + (place - (count - 1) / 2) * blocker.offsetWidth * 0.55}px ${way.y * 0.3}px`);
+    const move = `${way.x + (place - (count - 1) / 2) * blocker.offsetWidth * SPACING}px ${way.y * 0.3}px`;
+    for (const element of withAttached(blocker)) moved.set(element, move);
   }
-  for (const card of document.querySelectorAll<HTMLElement>(".side [data-card]")) card.style.translate = moved.get(card) ?? "";
+  for (const card of document.querySelectorAll<HTMLElement>(".side [data-card]")) {
+    card.style.translate = moved.get(card) ?? "";
+    card.style.zIndex = moved.has(card) ? "2" : "";
+  }
 }
 
 /** Sets newly arrived cards down on the table. */
@@ -71,12 +91,29 @@ export const isHit = (before: GameViewDto, after: GameViewDto) =>
   !BEFORE_DAMAGE.includes(after.step) &&
   after.step !== before.step;
 
-/** Sends each attacker into its blocker or target. Resolves once the last has hit. */
-export async function strike(before: GameViewDto, after: GameViewDto): Promise<void> {
-  if (!isHit(before, after)) return;
-  const attackers = before.zones
+/**
+ * The attackers that deal damage as the board goes from `before` to `after`.
+ * `blocked` holds every attacker blocked in this combat, even if its blockers have since died.
+ */
+export function strikers(before: GameViewDto, after: GameViewDto, blocked: ReadonlySet<string>): CardDto[] {
+  const has = (card: CardDto, keyword: string) => card.keywords.includes(keyword);
+  return before.zones
     .flatMap((z) => (z.zone === "battlefield" ? (z.cards as CardDto[]) : []))
-    .filter((card) => card.isAttacking);
+    .filter((card) => {
+      if (!card.isAttacking) return false;
+      // First strikers hit in a step of their own, and only double strikers hit in both.
+      if (after.step === "combatFirstStrikeDamage" && !has(card, "First Strike") && !has(card, "Double Strike")) return false;
+      if (before.step === "combatFirstStrikeDamage" && has(card, "First Strike") && !has(card, "Double Strike")) return false;
+      // Blocked stays blocked: with its blockers gone, only trample gets through.
+      const blockers = before.combatAssignments.some((p) => p.attackerId === card.id);
+      return blockers || !blocked.has(card.id) || has(card, "Trample");
+    });
+}
+
+/** Sends each attacker into its blocker or target. Resolves once the last has hit. */
+export async function strike(before: GameViewDto, after: GameViewDto, blocked: ReadonlySet<string>): Promise<void> {
+  if (!isHit(before, after)) return;
+  const attackers = strikers(before, after, blocked);
   let hits = 0;
   for (const attacker of attackers) {
     const element = onBoard(attacker.id);
@@ -85,15 +122,18 @@ export async function strike(before: GameViewDto, after: GameViewDto): Promise<v
     const target = blocker ? onBoard(blocker) : (onBoard(targetId!) ?? document.querySelector<HTMLElement>(`[data-player="${targetId}"]`));
     if (!element || !target) continue;
     const way = towards(element, target);
-    const rest = getComputedStyle(element).translate;
-    element.animate(
-      [
-        { translate: rest, zIndex: 3 },
-        { translate: `${way.x * 0.85}px ${way.y * 0.85}px`, zIndex: 3, offset: 0.5, easing: "ease-out" },
-        { translate: rest, zIndex: 3 },
-      ],
-      { duration: timing.strikeMs, delay: hits++ * timing.strikeGapMs, easing: "ease-in" },
-    );
+    const delay = hits++ * timing.strikeGapMs;
+    for (const part of withAttached(element)) {
+      const rest = getComputedStyle(part).translate;
+      part.animate(
+        [
+          { translate: rest, zIndex: 3 },
+          { translate: `${way.x * 0.85}px ${way.y * 0.85}px`, zIndex: 3, offset: 0.5, easing: "ease-out" },
+          { translate: rest, zIndex: 3 },
+        ],
+        { duration: timing.strikeMs, delay, easing: "ease-in" },
+      );
+    }
   }
   // Timed rather than waited for: a hidden tab never finishes an animation.
   if (hits) await new Promise((resolve) => setTimeout(resolve, timing.strikeMs / 2 + (hits - 1) * timing.strikeGapMs));

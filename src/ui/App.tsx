@@ -124,10 +124,28 @@ export function App({ onAgain, onDeck }: Props) {
       controls.cards.has(c.id), controls.selected.has(c.id), controls.badges.get(c.id), controls.source === c.id,
     ]);
   };
+  const onBattlefield = view.zones.flatMap((z) => (z.zone === "battlefield" ? z.cards : [])).filter((c) => c.visibility === "visible") as CardDto[];
+  const present = new Set(onBattlefield.map((c) => c.id));
+  const hosted = new Set(onBattlefield.filter((c) => c.attachedTo && present.has(c.attachedTo)).map((c) => c.id));
+  /** Everything attached to a card, and to those. */
+  const attachments = (host: CardDto): CardDto[] => onBattlefield.filter((c) => c.attachedTo === host.id).flatMap((c) => [...attachments(c), c]);
+  const withAttachments = (host: CardDto) => {
+    const under = attachments(host);
+    if (!under.length) return card(host);
+    return (
+      <div key={host.id} className="attached" style={{ "--under": under.length } as CSSProperties}>
+        {under.map((c, i) => (
+          <div key={c.id} className="under" style={{ "--i": i } as CSSProperties}>
+            {card(c)}
+          </div>
+        ))}
+        {card(host)}
+      </div>
+    );
+  };
   const battlefield = (player: PlayerDto) => {
-    const mine = view.zones
-      .flatMap((z) => (z.zone === "battlefield" ? z.cards : []))
-      .filter((c) => c.visibility === "visible" && c.controllerId === player.id) as CardDto[];
+    // An attached card sits under its host, whoever controls it.
+    const mine = onBattlefield.filter((c) => c.controllerId === player.id && !hosted.has(c.id));
     const lands = mine.filter((c) => c.types.includes("Land") && !c.types.includes("Creature"));
     const rows = [mine.filter((c) => !lands.includes(c)), lands];
     if (player === them) rows.reverse();
@@ -139,7 +157,7 @@ export function App({ onAgain, onDeck }: Props) {
             <div key={i} className={`row ${row.length && row.every((c) => lands.includes(c)) ? "lands" : ""}`} style={{ "--n": stacks.length } as CSSProperties}>
               {stacks.map((same) =>
                 same.length === 1 ? (
-                  card(same[0]!)
+                  withAttachments(same[0]!)
                 ) : (
                   <div key={same[0]!.id} className={`group ${same[0]!.tapped ? "turned" : ""}`}>
                     {/* The newest is on top, so it is seen landing on the stack. */}
@@ -375,6 +393,18 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       break;
     case "chooseAction": {
       controls.title = "Your move";
+      // In combat, say which chance this is.
+      const attacking = visibleCards(view).some((c) => c.isAttacking);
+      const window = !attacking
+        ? undefined
+        : view.step === "combatDeclareAttackers"
+          ? { title: "Attack declared: respond before blocks?", pass: "To blocks (Space)" }
+          : view.step === "combatDeclareBlockers"
+            ? { title: `${view.combatAssignments.length ? "Blocks declared" : "No blockers"}: last chance before damage`, pass: "To damage (Space)" }
+            : view.step === "combatFirstStrikeDamage"
+              ? { title: "First-strike damage dealt: respond before the rest?", pass: "To damage (Space)" }
+              : undefined;
+      if (window) controls.title = window.title;
       const label = (a: (typeof input.actions)[number]) =>
         a.type === "cast" ? a.label || `Cast ${name(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${a.description}` : `Undo mana: ${name(a.cardId)}`;
       const act = (actionId: string) => send({ type: "act", actionId });
@@ -395,7 +425,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         ...shown.map((a) => button(label(a), () => act(a.id), false, a.id)),
         picks.focus && button("Show all actions", () => pick({ focus: undefined })),
       ];
-      controls.main = button(spell ? "Don't respond (Space)" : "Pass (Space)", () => controls.primary?.(), guarded, "pass");
+      controls.main = button(spell ? "Don't respond (Space)" : (window?.pass ?? "Pass (Space)"), () => controls.primary?.(), guarded, "pass");
       break;
     }
     case "payManaCost": {
