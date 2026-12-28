@@ -59,6 +59,50 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
+## Run loop
+
+**Agreed on 2026-12-28.** A starting point that may change.
+
+- **Run shape:** 8 matches, bosses at 4 and 8, best of one, 20 life, 3 lives.
+- **After a win:** collect coins (see "Coin values"), visit the shop, face the next opponent.
+- **After a loss:** collect coins, visit the shop, face the same opponent with the same deck. The payout is kept low, so that winning is what pays.
+- **Closing the tab mid-match** restarts the match with no penalty. This is a casual mode, so abuse is not a concern.
+- **Engine failure:** replay the match, with no life lost and no coins.
+- **Shop packs:** the character's set, plus two other sets that change after each win.
+- **Deck editing:** between any two matches the player can change the deck or build a new one from their whole collection.
+  There is no sideboard.
+- **Deck rules:** at least 40 cards, any number of copies owned, free unlimited basic lands.
+  The player can choose basic lands from any set in the game.
+- **Pack contents:** follow the real packs and their ratios, not a simplified version.
+- **Opponents' sets:** a random one of the 14 each. Rebalance if playtesting shows some are much stronger.
+- **Pack data:** MTGJSON, see "Pack data".
+- **Saves:** one run in `localStorage`, saved after every change outside a match. It holds the character, seed, card pool,
+  deck, coins, lives, match number, unopened packs and the current opponent's deck.
+- **Later:** export and import of saves, and possibly resuming a match partway through.
+
+Build order, each slice playable:
+
+1. Pick a character, open 6 packs, build a 40-card deck, play one match against the fixed Black-Red deck.
+2. The run: 8 matches, lives, coins, opponents built from simulated packs, win and game-over screens, save and continue.
+3. Shop: buy and open packs, sell cards, rebuild the deck between matches.
+4. Bosses: themed ready-made decks and a difficulty curve.
+5. Content packs loaded from a file, and save export and import.
+
+JSON in `content/`: a file per set (cards and booster odds), characters, run settings (match count, bosses, lives, coins, prices),
+opponents and card rankings. Code: pack opening, run rules (`src/run/`, plain, seeded, tested), the opponent deck builder,
+screens and content checks.
+
+## Pack data
+
+Checked on 2026-12-28.
+
+- [MTGJSON](https://mtgjson.com/) (MIT) has play booster sheets and weights for all 14 sets. Its set codes for the two newest are `FRA` and `TRK`.
+- Play boosters draw on bonus sheets too (`SPG`, `EOS`, `SOA`, `FCA`, `MAR`, `TLE`, `PZA`, `SDS`), so those files are needed.
+- The engine has every card in all 14 play boosters. One name differs: MTGJSON's "All Good Things..." is "All Good Things . . ." in Forge.
+- Its booster data comes from [magic-sealed-data](https://github.com/taw/magic-sealed-data), from
+  [magic-search-engine](https://github.com/taw/magic-search-engine) (MIT). Sheet-based odds do not reproduce the printers' exact collation.
+- For balance later: [17lands](https://www.17lands.com/) has draft play data. Its terms of use have not been checked.
+
 ## Coin values
 
 Claude's first guess, at the user's request. These belong in a JSON content file.
@@ -68,7 +112,7 @@ Claude's first guess, at the user's request. These belong in a JSON content file
 | Start of a run | 0 |
 | Win a match | 100 |
 | Win a boss match | 200 |
-| Lose a match | 40 |
+| Lose a match | 25 |
 | Buy a pack | 100 |
 | Sell a common / uncommon / rare / mythic | 2 / 5 / 25 / 50 |
 | Sell a basic land | 0 |
@@ -138,9 +182,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Agreed on 2026-12-28:** plan the run loop. Propose how to build the run rules and screens under "Proposed first version"
-(packs, deck building, coins, shop), then wait for the user's OK before building. The first version and the architecture
-themselves are still proposed, not agreed.
+**Agreed on 2026-12-28:** build run loop slice 1 (packs to match), see "Run loop".
 
 ## How Rogue Duelist works
 
