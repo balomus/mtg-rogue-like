@@ -44,6 +44,7 @@ function trim(card) {
     rarity: card.rarity,
     colors: card.colors.join(""),
     mv: card.manaValue,
+    cost: card.manaCost ?? "",
     type: card.type,
   };
 }
@@ -78,11 +79,14 @@ for (const set of sets) {
     if (!printings[0]) throw new Error(`${set.code}: no ${name}`);
     return trim(printings[0]);
   });
+  // TCGplayer's number for the sealed play booster, for its picture.
+  const sealed = set.sealedProduct.find((product) => product.category === "booster_pack" && product.subtype === "play");
   writeFileSync(
     new URL(`${set.code}.json`, out),
     `{
 "code": ${JSON.stringify(set.code)},
 "name": ${JSON.stringify(set.name)},
+"pack": ${JSON.stringify(sealed?.identifiers.tcgplayerProductId)},
 "basics": ${lines(basics)},
 "cards": ${lines(cards)},
 "boosters": ${lines(boosters.map(({ contents, weight }) => ({ weight, contents })))},

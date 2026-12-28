@@ -38,3 +38,52 @@ export const toDeck = (cards: Cards, name: string) => ({
   name,
   cards: [...cards.values()].map(({ card, count }) => ({ name: card.name, set: card.set, art: card.art, count })),
 });
+
+export const isLand = (card: SetCard) => card.type.includes("Land");
+
+export const BASICS = ["Plains", "Island", "Swamp", "Mountain", "Forest"] as const;
+/** How many of each basic land. */
+export type Basics = Partial<Record<(typeof BASICS)[number], number>>;
+
+const LAND_AIM = 17;
+const COLORS = "WUBRG";
+
+/**
+ * Basic lands for the cards picked: enough to reach 40, but no more than 17 lands
+ * in all, shared out by how often each color appears in the mana costs.
+ */
+export function autoBasics(picks: Cards): Basics {
+  const entries = [...picks.values()];
+  const lands = entries.reduce((sum, { card, count }) => sum + (isLand(card) ? count : 0), 0);
+  const wanted = Math.max(0, Math.min(MIN_DECK - size(picks), LAND_AIM - lands));
+  const pips = [0, 0, 0, 0, 0];
+  for (const { card, count } of entries) {
+    if (isLand(card)) continue;
+    for (const [, symbol] of card.cost.matchAll(/\{([^}]*)\}/g)) {
+      // A hybrid symbol counts in part for each of its colors.
+      const colors = [...symbol!].filter((letter) => COLORS.includes(letter));
+      for (const color of colors) pips[COLORS.indexOf(color)]! += count / colors.length;
+    }
+  }
+  const total = pips.reduce((sum, n) => sum + n, 0);
+  if (!total || !wanted) return {};
+  const exact = pips.map((n) => (wanted * n) / total);
+  const shares = exact.map(Math.floor);
+  // What rounding down left over goes to the largest remainders.
+  const byRemainder = exact.map((n, i) => [n - shares[i]!, i] as const).filter(([, i]) => pips[i]).sort((a, b) => b[0] - a[0]);
+  const over = wanted - shares.reduce((sum, n) => sum + n, 0);
+  for (let i = 0; i < over; i++) shares[byRemainder[i % byRemainder.length]![1]]!++;
+  // A color in the deck gets at least one land, taken from the best supplied.
+  for (let i = 0; i < 5; i++) {
+    const most = shares.indexOf(Math.max(...shares));
+    if (pips[i] && !shares[i] && shares[most]! > 1) {
+      shares[most]!--;
+      shares[i]!++;
+    }
+  }
+  return Object.fromEntries(BASICS.flatMap((name, i) => (shares[i] ? [[name, shares[i]]] : [])));
+}
+
+/** The picks with these basic lands, in the printings of one set. */
+export const withBasics = (picks: Cards, basics: Basics, printings: SetCard[]): Cards =>
+  printings.reduce((deck, card) => change(deck, card, basics[card.name as keyof Basics] ?? 0), picks);

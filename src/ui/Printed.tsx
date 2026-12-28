@@ -1,0 +1,20 @@
+import { useState, type CSSProperties } from "react";
+import type { SetCard } from "../run/packs";
+import { artUrl } from "./images";
+
+/** A card from a pack or the pool. */
+export function Printed({ card, onClick, style }: { card: SetCard; onClick?: () => void; style?: CSSProperties }) {
+  const [broken, setBroken] = useState(false);
+  const url = artUrl(card.art);
+  return (
+    <button type="button" className="card printed" style={style} data-text={card.name} data-image={broken ? undefined : url} onClick={onClick}>
+      {broken ? (
+        <span className="face">
+          <b>{card.name}</b> <small>{card.cost}</small>
+        </span>
+      ) : (
+        <img src={url} crossOrigin="anonymous" alt={card.name} onError={() => setBroken(true)} />
+      )}
+    </button>
+  );
+}

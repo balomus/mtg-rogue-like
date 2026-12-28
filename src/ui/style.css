@@ -165,15 +165,56 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
 .characters button:hover { border-color: #ffb35c; }
 .characters b { font-size: 1.3em; }
-.grid { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
-.card.printed { width: var(--printed); cursor: pointer; }
-.card.printed .badge { top: auto; bottom: 2px; left: auto; right: 2px; }
-.run.builder { display: grid; grid-template-columns: 1fr 20em; gap: 1.5rem; height: 100vh; box-sizing: border-box; }
-.builder .pool { display: flex; flex-direction: column; min-height: 0; }
-.builder .pool .grid { overflow: auto; min-height: 0; padding: 2px; }
+.grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.card.printed { display: block; width: var(--printed); cursor: pointer; }
+
+/* Opening a pack. The strip and the body are the same picture, each showing its part. */
+.run.packs { min-height: 100vh; box-sizing: border-box; overflow: clip; }
+.stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 2vh; }
+.pack { position: relative; padding: 0; border: 0; background: none; color: inherit; height: min(68vh, 700px); aspect-ratio: 0.53; }
+.pack .half { position: absolute; inset: 0; display: block; }
+.pack img, .pack .plain { width: 100%; height: 100%; display: block; object-fit: contain; }
+.pack .plain { display: flex; align-items: center; justify-content: center; padding: 1em; box-sizing: border-box; border-radius: 12px; background: linear-gradient(160deg, #4a5a70, #1c222b); font-size: 1.6em; font-weight: 700; }
+.pack .strip { clip-path: polygon(0 0, 100% 0, 100% 11%, 88% 13%, 75% 11%, 62% 13%, 50% 11%, 38% 13%, 25% 11%, 12% 13%, 0 11%); }
+.pack .body { clip-path: polygon(0 11%, 12% 13%, 25% 11%, 38% 13%, 50% 11%, 62% 13%, 75% 11%, 88% 13%, 100% 11%, 100% 100%, 0 100%); }
+.pack.sealed { animation: float-pack 3s ease-in-out infinite; }
+.pack.sealed:hover { filter: brightness(1.15) drop-shadow(0 0 24px #ffd34f88); }
+.pack.tearing { pointer-events: none; animation: shake 0.5s linear; }
+.pack.tearing .strip { animation: tear 0.55s 0.45s ease-in forwards; }
+.pack.tearing .body { animation: drop 0.4s 0.7s ease-in forwards; }
+.burst { position: absolute; left: 50%; top: 10vh; width: 20vh; height: 20vh; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fff, #ffd34f99 40%, transparent 70%); pointer-events: none; opacity: 0; animation: burst 0.65s 0.45s ease-out; }
+@keyframes float-pack { 50% { translate: 0 -10px; rotate: 1deg; } }
+@keyframes shake { 10%, 50%, 90% { rotate: -3deg; } 30%, 70% { rotate: 3deg; scale: 1.04; } }
+@keyframes tear { to { translate: 40% -60%; rotate: 30deg; opacity: 0; } }
+@keyframes drop { to { translate: 0 30%; scale: 0.9; opacity: 0; } }
+@keyframes burst { 0% { scale: 0.2; opacity: 1; } 100% { scale: 6; opacity: 0; } }
+
+.reveal .flip { display: grid; perspective: 900px; animation: deal 0.3s var(--delay) backwards; }
+.reveal .flip > * { grid-area: 1 / 1; width: var(--printed); backface-visibility: hidden; transition: none; }
+.reveal .flip .back { animation: turn-away 0.45s var(--delay) both; }
+.reveal .flip .printed { animation: turn-up 0.45s var(--delay) both; }
+.reveal .rare .printed { animation: turn-up 0.45s var(--delay) both, glow 1.6s calc(var(--delay) + 0.45s) ease-in-out infinite alternate; --glow: #ffd34f; }
+.reveal .mythic .printed, .reveal .special .printed, .reveal .bonus .printed { animation: turn-up 0.45s var(--delay) both, glow 1s calc(var(--delay) + 0.45s) ease-in-out infinite alternate; --glow: #ff6a2b; }
+@keyframes deal { from { translate: 0 -60px; scale: 0.6; opacity: 0; } }
+@keyframes turn-away { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes turn-up { 0% { transform: rotateY(-180deg); } 60% { scale: 1.12; } 100% { transform: rotateY(0); } }
+@keyframes glow { from { box-shadow: 0 0 6px 2px var(--glow); } to { box-shadow: 0 0 22px 8px var(--glow); } }
+/* Plays even where the system asks for less motion: opening a pack is the point of the screen. */
+
+/* The deck builder. */
+.run.builder { display: grid; grid-template-columns: 1fr 18em; gap: 1.5rem; height: 100vh; box-sizing: border-box; --column: clamp(130px, 9vw, 220px); }
+.builder .cards { min-height: 0; overflow: auto; padding: 2px; }
+.builder h2, .builder aside h3, .builder aside p { margin: 0; }
+.builder .cards header { position: sticky; top: -2px; z-index: 2; margin: 0 0 8px; padding: 6px 0; background: #14181d; }
+.builder .cards header.filters { margin-top: 24px; border-top: 1px solid #3a4652; }
+.columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.column { width: var(--column); }
+.column h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 1em; }
+.column .card.printed { width: 100%; transition: none; }
+/* Margins are a share of the width: this leaves the name and cost showing. */
+.column .card.printed + .card.printed { margin-top: -123%; }
+.column .card.printed:hover { border-color: #3fe0ff; }
 .builder aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
-.builder aside h2, .builder aside p { margin: 0; }
 .builder aside > * { flex: none; }
-.basics { display: flex; flex-wrap: wrap; gap: 4px; }
-.builder ul { margin: 0; padding: 0; list-style: none; }
-.builder li button { display: flex; justify-content: space-between; width: 100%; padding: 3px 8px; margin-bottom: 2px; background: #252d37; color: inherit; border: 0; text-align: left; }
+.basic { display: grid; grid-template-columns: 1fr 2.2em 2em 2.2em; align-items: center; text-align: center; }
+.basic span { text-align: left; }
