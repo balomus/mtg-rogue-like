@@ -53,7 +53,7 @@ const LOG_LINES = 60;
 /** The last board state can arrive just after the engine says the game ended. */
 const FINAL_STATE_GRACE_MS = 2000;
 
-const loadEngine = async (options: ForgeEngineOptions) => (await import("@manabrew/forge-wasm")).createForgeEngine(options);
+const createBrowserEngine = async (options: ForgeEngineOptions) => (await import("./load")).loadEngine(options);
 
 /**
  * Plays one match on a new engine, which is then thrown away: a reused one runs
@@ -194,7 +194,7 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
 
   // Not awaited: a dead engine never answers, and the timer has to be able to end the match.
   void (async () => {
-    const created = await (options.createEngine ?? loadEngine)(engineOptions);
+    const created = await (options.createEngine ?? createBrowserEngine)(engineOptions);
     if (done) return created.dispose();
     engine = created;
     await engine.startGame({

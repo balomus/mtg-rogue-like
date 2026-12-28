@@ -119,10 +119,15 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 - The player orders their triggers, identical ones included.
 - `?test=order`, `?test=look` and `?test=choose` reach the new controls. Ordering blockers for damage and picking several options or colours have not been seen in a game.
 - **Hidden tab:** minimised or behind another tab, the match pauses; it resumed by itself after 60 seconds away.
-- **Memory:** about 0.8 GB for one match. With matches started back to back (15 seconds of play each), the fifth took it to about 4 GB and the sixth to 8.5 GB,
-  and some runs crashed the tab. This happened both on reload and on a new engine in the same page, and shutting the engine down on `pagehide` did not help.
-  It stayed at 0.8 GB with a 20-second pause between matches in one page, a hop through `about:blank`, or a new tab. The cause is not established.
-  Not fixed. **Agreed on 2026-12-28 as the next task,** before a run chains matches.
+- **Memory between matches:** fixed on 2026-12-28. About 0.8 GB for one match, but matches back to back grew by about 2.5 GB each from the fifth, until the tab crashed.
+  - Cause: V8 shares compiled WASM between workers given the same bytes, and counts how often each function runs across them.
+    After a few matches its optimising compiler (TurboFan) started on the engine's largest functions, at about 1 GB of memory each, several at once.
+    A Chrome trace showed this, and with the optimiser off (`--js-flags=--liftoff-only`) eight matches stayed flat.
+    A 20-second pause or a new tab helped because V8 had dropped the compiled engine, and the count with it.
+  - Fix: every engine gets its own copy of the WASM, a few random bytes longer, so the count starts again each match (`src/engine/load.ts`). The engine build is unchanged.
+  - Measured in headless Chrome, eight matches each: "Play again" stayed near 0.8 GB (dev server and production build);
+    new engines in one page, playing finished matches, stayed between 1.2 and 1.5 GB (dev server). Three matches of about 63 turns stayed under 1.8 GB.
+  - Not covered: one match with much more engine work than that (a very large board, say) could still reach the optimiser. Firefox is untested.
 - **Engine crash:** cast Burst Lightning kicked without the mana, press Auto-pay, then Cancel, and the match fails
   ("type incompatibility when transforming from/to JS"). Not fixed; no current player deck has a kicker card.
 
