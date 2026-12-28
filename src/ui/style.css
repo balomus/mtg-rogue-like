@@ -151,3 +151,29 @@ aside > .prompt > :first-child { margin-top: auto; }
 .error { color: #ff8a80; }
 .log { list-style: none; padding: 0; color: #aab; font-size: 0.9em; }
 pre { white-space: pre-wrap; font-size: 11px; }
+
+/* The screens between matches. */
+.run { padding: 1rem 2rem; --printed: clamp(130px, 11vw, 260px); }
+.run h1 { margin: 0; font-size: 1.6em; }
+.run header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.run header .done { padding-inline: 1.5em; }
+.run button:not(.card) { cursor: pointer; }
+.run button[aria-pressed="true"] { outline: 2px solid #4fa3ff; }
+.run button:disabled { opacity: 0.5; cursor: default; }
+.run.start { text-align: center; padding-top: 20vh; }
+.characters { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; margin-top: 2rem; }
+.characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
+.characters button:hover { border-color: #ffb35c; }
+.characters b { font-size: 1.3em; }
+.grid { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
+.card.printed { width: var(--printed); cursor: pointer; }
+.card.printed .badge { top: auto; bottom: 2px; left: auto; right: 2px; }
+.run.builder { display: grid; grid-template-columns: 1fr 20em; gap: 1.5rem; height: 100vh; box-sizing: border-box; }
+.builder .pool { display: flex; flex-direction: column; min-height: 0; }
+.builder .pool .grid { overflow: auto; min-height: 0; padding: 2px; }
+.builder aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.builder aside h2, .builder aside p { margin: 0; }
+.builder aside > * { flex: none; }
+.basics { display: flex; flex-wrap: wrap; gap: 4px; }
+.builder ul { margin: 0; padding: 0; list-style: none; }
+.builder li button { display: flex; justify-content: space-between; width: 100%; padding: 3px 8px; margin-bottom: 2px; background: #252d37; color: inherit; border: 0; text-align: left; }

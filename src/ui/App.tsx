@@ -46,7 +46,13 @@ interface Controls {
   badges: Map<string, string>;
 }
 
-export function App() {
+interface Props {
+  /** The buttons under a finished match. */
+  onAgain(): void;
+  onDeck?(): void;
+}
+
+export function App({ onAgain, onDeck }: Props) {
   const match = useMatch();
   const [stored, setPicks] = useState<Picks>({ number: 0, ids: [], assigned: {} });
   const { view, pending, result, error } = match;
@@ -85,8 +91,15 @@ export function App() {
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
   }, []);
-  if (error) return <p className="loading">Could not start the match: {error}</p>;
-  if (!view) return <p className="loading">{result ? <Result result={result} /> : "Loading the engine…"}</p>;
+  if (error) {
+    return (
+      <p className="loading">
+        Could not start the match: {error} <button type="button" onClick={onAgain}>Try again</button>
+        {onDeck && <button type="button" onClick={onDeck}>Change deck</button>}
+      </p>
+    );
+  }
+  if (!view) return <p className="loading">{result ? <Result result={result} onAgain={onAgain} onDeck={onDeck} /> : "Loading the engine…"}</p>;
 
   const number = pending?.number ?? 0;
   const picks = stored.number === number ? stored : { number, ids: [], assigned: {} };
@@ -230,7 +243,7 @@ export function App() {
           <button type="button" className="notice" onClick={() => update({ notice: undefined })}><Symbols text={match.notice} /></button>
         )}
         {result ? (
-          <Result result={result} />
+          <Result result={result} onAgain={onAgain} onDeck={onDeck} />
         ) : (
           <div className="prompt">
             {match.recent.length > 0 && (
@@ -291,7 +304,7 @@ function endTurnOf(view: GameViewDto, me: string, pending: Pending | undefined):
   };
 }
 
-function Result({ result }: { result: NonNullable<State["result"]> }) {
+function Result({ result, onAgain, onDeck }: { result: NonNullable<State["result"]> } & Props) {
   return (
     <div className="prompt">
       <h2>{result.outcome === "won" ? "You won" : result.outcome === "lost" ? "You lost" : "The match failed"}</h2>
@@ -302,7 +315,8 @@ function Result({ result }: { result: NonNullable<State["result"]> }) {
         </>
       )}
       {result.unsupportedCards.length > 0 && <p>Blank cards: {result.unsupportedCards.join(", ")}</p>}
-      <button type="button" onClick={() => location.reload()}>Play again</button>
+      <button type="button" onClick={onAgain}>Play again</button>
+      {onDeck && <button type="button" onClick={onDeck}>Change deck</button>}
     </div>
   );
 }

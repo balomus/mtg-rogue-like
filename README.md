@@ -2,7 +2,7 @@
 
 A free, single-player web game: open booster packs, build a 40-card deck, and fight your way through a run of computer opponents in real games of Magic: The Gathering.
 
-**Status:** early development. You can play one match locally with two fixed decks, set in [content/decks.json](content/decks.json). See [docs/discovery.md](docs/discovery.md).
+**Status:** early development. Locally, you can pick a character, open six packs, build a deck and play one match against a fixed deck, set in [content/decks.json](content/decks.json). Nothing is saved yet. See [docs/discovery.md](docs/discovery.md).
 
 ## Development
 
@@ -15,9 +15,13 @@ npm test
 npm run typecheck
 ```
 
+The card lists and booster odds in [content/sets/](content/sets/) are generated: `node scripts/build-sets.mjs` rebuilds them.
+
 To change the engine build, edit [engine/modify.py](engine/modify.py) or the workflow, and raise the number in [engine/VERSION](engine/VERSION). Pushing that builds it and publishes a new release.
 
 ## Credits
+
+Card lists and booster odds come from [MTGJSON](https://mtgjson.com/) (MIT).
 
 The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to WebAssembly by [Manabrew](https://github.com/witchesofthehill/manabrew).
 

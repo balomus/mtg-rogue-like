@@ -7,7 +7,8 @@ export interface Deck {
   name?: string;
   /** The printing to use, as a set code such as "FDN". A card's own `set` wins. */
   set?: string;
-  cards: { name: string; count: number; set?: string }[];
+  /** `art` is for the screen: the engine does not read it. */
+  cards: { name: string; count: number; set?: string; art?: string }[];
 }
 
 /** Whoever plays the "human" seat: a match screen, or a bot in tests. */
