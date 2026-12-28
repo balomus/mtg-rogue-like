@@ -136,6 +136,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
   - Cause unknown, so nothing was changed. If it recurs, record the error screen's log and what was on the battlefield.
   - Not tried: other optional costs, Firefox.
 
+## Next task
+
+**Agreed on 2026-12-28:** plan the run loop. Propose how to build the run rules and screens under "Proposed first version"
+(packs, deck building, coins, shop), then wait for the user's OK before building. The first version and the architecture
+themselves are still proposed, not agreed.
+
 ## How Rogue Duelist works
 
 - Loop: pick a character, open packs, build a deck, duel a CPU opponent, earn coins, shop for packs and relics, repeat, with bosses along the way.
