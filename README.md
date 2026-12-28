@@ -21,7 +21,7 @@ To change the engine build, edit [engine/modify.py](engine/modify.py) or the wor
 
 ## Credits
 
-Card lists and booster odds come from [MTGJSON](https://mtgjson.com/) (MIT).
+Card lists and booster odds come from [MTGJSON](https://mtgjson.com/) (MIT). Pack pictures load from [TCGplayer](https://www.tcgplayer.com/) and are not part of this project.
 
 The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to WebAssembly by [Manabrew](https://github.com/witchesofthehill/manabrew).
 

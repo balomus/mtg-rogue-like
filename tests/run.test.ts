@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, loadSet, SETS } from "../src/run/content";
-import { change, collect, deckProblems, size, toDeck, type Cards } from "../src/run/deck";
+import { autoBasics, change, collect, deckProblems, size, toDeck, withBasics, type Cards } from "../src/run/deck";
+import { group } from "../src/run/group";
 import { openPack, type CardSet, type SetCard } from "../src/run/packs";
 import { seeded } from "../src/run/random";
 
-const card = (name: string, type = "Creature — Bear", number = name): SetCard => ({ set: "TST", number, name, art: "", rarity: "common", colors: "G", mv: 2, type });
+const card = (name: string, type = "Creature — Bear", number = name): SetCard => ({ set: "TST", number, name, art: "", rarity: "common", colors: "G", mv: 2, cost: "{1}{G}", type });
 
 const set: CardSet = {
   code: "TST",
@@ -81,5 +82,47 @@ describe("deck rules", () => {
     expect(size(deck)).toBe(2);
     expect(size(add(deck, forest, -5))).toBe(0);
     expect(toDeck(deck, "Mine").cards).toEqual([{ name: "Forest", set: "TST", art: "", count: 2 }]);
+  });
+});
+
+describe("automatic basic lands", () => {
+  const spell = (name: string, cost: string) => ({ ...card(name), cost });
+  const picks = (...list: [SetCard, number][]) => list.reduce((cards, [what, count]) => change(cards, what, count), new Map() as Cards);
+  const total = (basics: object) => Object.values(basics).reduce((sum: number, n) => sum + (n as number), 0);
+
+  it("fills up to 40 cards, shared by color", () => {
+    const basics = autoBasics(picks([spell("a", "{G}{G}"), 14], [spell("b", "{2}{U}"), 14]));
+    expect(basics).toEqual({ Island: 4, Forest: 8 });
+  });
+
+  it("aims for 17 lands, counting the lands picked", () => {
+    expect(total(autoBasics(picks([spell("a", "{W}"), 5])))).toBe(17);
+    const land = card("gate", "Land");
+    expect(total(autoBasics(picks([spell("a", "{W}"), 5], [land, 2])))).toBe(15);
+  });
+
+  it("gives each color a land, and none without colors or room", () => {
+    expect(autoBasics(picks([spell("a", "{B}"), 30], [spell("b", "{R}"), 1]))).toEqual({ Swamp: 8, Mountain: 1 });
+    expect(autoBasics(new Map())).toEqual({});
+    expect(autoBasics(picks([spell("a", "{B}"), 40]))).toEqual({});
+  });
+
+  it("splits a hybrid symbol", () => {
+    expect(autoBasics(picks([spell("a", "{W/U}"), 30]))).toEqual({ Plains: 5, Island: 5 });
+  });
+
+  it("goes into the deck as the chosen printings", () => {
+    const forest = card("Forest", "Basic Land — Forest");
+    expect(size(withBasics(new Map(), { Forest: 3 }, [forest]))).toBe(3);
+  });
+});
+
+describe("columns", () => {
+  it("groups and sorts by each layout, leaving empty columns out", () => {
+    const cards = [card("Forest", "Basic Land — Forest"), { ...card("big"), mv: 9 }, { ...card("zap", "Instant"), rarity: "rare" }].map((c) => (c.name === "Forest" ? { ...c, mv: 0, colors: "" } : c));
+    expect(group(cards, "mv").map((c) => c.name)).toEqual(["0", "2", "6+"]);
+    expect(group(cards, "color").map((c) => c.name)).toEqual(["Green", "Lands"]);
+    expect(group(cards, "rarity").map((c) => c.name)).toEqual(["Common", "Rare"]);
+    expect(group(cards, "type").map((c) => c.name)).toEqual(["Creature", "Instant", "Land"]);
   });
 });

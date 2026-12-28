@@ -1,0 +1,115 @@
+// Opening the packs: the wrapper shakes and tears, then the cards turn over, rarest last.
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { rarityRank } from "../run/group";
+import type { CardSet, SetCard } from "../run/packs";
+import { Printed } from "./Printed";
+
+/** Matches the tearing animation in style.css. */
+const TEAR_MS = 1100;
+
+export function Packs({ set, packs, onDone }: { set: CardSet; packs: SetCard[][]; onDone(): void }) {
+  const [at, setAt] = useState(0);
+  const [stage, setStage] = useState<"sealed" | "tearing" | "open">("sealed");
+  const picture = usePackPicture(set.pack);
+  const cards = useMemo(() => [...packs[at]!].sort((a, b) => rarityRank(a) - rarityRank(b)), [packs, at]);
+  const last = at === packs.length - 1;
+
+  useEffect(() => {
+    // Fetched while the pack is still sealed, so the cards are there when it opens.
+    for (const card of cards) Object.assign(new Image(), { crossOrigin: "anonymous", src: `https://cards.scryfall.io/normal/front/${card.art[0]}/${card.art[1]}/${card.art}.jpg` });
+  }, [cards]);
+  useEffect(() => {
+    if (stage !== "tearing") return;
+    const timer = setTimeout(() => setStage("open"), TEAR_MS);
+    return () => clearTimeout(timer);
+  }, [stage]);
+
+  const next = () => (setAt(at + 1), setStage("sealed"));
+  const wrapper = picture ? <img src={picture} alt="" /> : <span className="plain">{set.name}</span>;
+  return (
+    <main className="run packs">
+      <header>
+        <h1>
+          Pack {at + 1} of {packs.length}
+        </h1>
+        {stage === "open" && !last && (
+          <button type="button" className="done" onClick={next}>
+            Next pack
+          </button>
+        )}
+        <button type="button" className={stage === "open" && last ? "done" : undefined} onClick={onDone}>
+          {stage === "open" && last ? "Build your deck" : "Skip to deck building"}
+        </button>
+      </header>
+      {stage === "open" ? (
+        <div className="grid reveal" key={at}>
+          {cards.map((card, i) => (
+            // Rare and better wait a beat, and keep glowing.
+            <div key={i} className={`flip ${rarityRank(card) >= 2 ? card.rarity : ""}`} style={{ "--delay": `${i * 110 + (rarityRank(card) >= 2 ? 450 : 0)}ms` } as CSSProperties}>
+              <div className="card back" />
+              <Printed card={card} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="stage">
+          <button type="button" className={`pack ${stage}`} key={at} aria-label="Open the pack" onClick={() => setStage("tearing")}>
+            <span className="half body">{wrapper}</span>
+            <span className="half strip">{wrapper}</span>
+          </button>
+          {stage === "tearing" && <span className="burst" />}
+          {stage === "sealed" && <p>Click the pack to open it</p>}
+        </div>
+      )}
+    </main>
+  );
+}
+
+/**
+ * The sealed pack from TCGplayer's image host, with its white margin cut off.
+ * Undefined until it has loaded, and if it cannot.
+ */
+function usePackPicture(product: string | undefined): string | undefined {
+  const [picture, setPicture] = useState<string>();
+  useEffect(() => {
+    if (!product) return;
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => setPicture(trim(image));
+    image.src = `https://tcgplayer-cdn.tcgplayer.com/product/${product}_in_1000x1000.jpg`;
+  }, [product]);
+  return picture;
+}
+
+function trim(image: HTMLImageElement): string {
+  const canvas = document.createElement("canvas");
+  const { naturalWidth: width, naturalHeight: height } = image;
+  Object.assign(canvas, { width, height });
+  const context = canvas.getContext("2d")!;
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, width, height);
+  // How much of each column and row is pack: anything but near-white.
+  const columns = new Array<number>(width).fill(0);
+  const rows = new Array<number>(height).fill(0);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (Math.min(data[i]!, data[i + 1]!, data[i + 2]!) >= 244) continue;
+      columns[x]!++;
+      rows[y]!++;
+    }
+  }
+  // A few stray pixels in the margin, such as a soft shadow, do not count.
+  const [left, right] = span(columns, height * 0.2);
+  const [top, bottom] = span(rows, width * 0.2);
+  if (right <= left || bottom <= top) return image.src;
+  // A little inside the edge, which keeps a sliver of white.
+  const inset = 3;
+  const cut = document.createElement("canvas");
+  Object.assign(cut, { width: right - left + 1 - 2 * inset, height: bottom - top + 1 - 2 * inset });
+  cut.getContext("2d")!.drawImage(canvas, -left - inset, -top - inset);
+  return cut.toDataURL("image/jpeg", 0.92);
+}
+
+/** The first and last places with more than this. */
+const span = (counts: number[], least: number) => [counts.findIndex((n) => n > least), counts.length - 1 - [...counts].reverse().findIndex((n) => n > least)] as const;

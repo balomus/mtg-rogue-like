@@ -57,6 +57,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Proposed, not agreed:** colored labels for other counter types, using Forge's `CounterEnumType` list in a JSON file, with credit.
 - **Token art** is the official token from the set of the card that made it, for example Bloomburrow's Food from a Bloomburrow card.
 - **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
+- **Opening packs feels like a real one:** the sealed pack's picture, a tearing animation, then the cards turning over, rare ones last.
+- **Deck builder follows [Draftmancer](https://draftmancer.com/):** cards stacked in columns with name and cost showing, sorted by mana value, color, rarity or type, with filters.
+- **Automatic basic lands,** as in Draftmancer: fill up to 40 cards, aiming for 17 lands, shared by color. They follow the deck and can be set by hand.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Run loop
@@ -186,7 +189,10 @@ Slice 1 (packs to match) was built on 2026-12-28 and checked in headless Chrome,
 Next: play it by hand, then slice 2 (the run), see "Run loop".
 
 - `scripts/build-sets.mjs` writes `content/sets/` from MTGJSON. Characters are in `content/characters.json`.
-- `src/run/` holds pack opening and deck rules; `src/ui/Run.tsx` the screens. `?test=` addresses still go straight to a match.
+- `src/run/` holds pack opening, deck rules, automatic lands and column sorting; `src/ui/Run.tsx`, `Packs.tsx` and `Builder.tsx` the screens.
+- Pack pictures load from TCGplayer's image host, by the product number MTGJSON gives. Its terms of use have not been checked.
+  Without a picture the pack is drawn with the set's name.
+- The opening animation plays even when the system asks for reduced motion (the user's Windows does). A setting to skip it could be added. `?test=` addresses still go straight to a match.
 - The run is not saved: reloading the page starts over.
 
 ## How Rogue Duelist works

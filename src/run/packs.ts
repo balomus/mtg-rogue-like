@@ -12,6 +12,8 @@ export interface SetCard {
   /** Some of "WUBRG". */
   colors: string;
   mv: number;
+  /** Such as "{2}{W}". */
+  cost: string;
   type: string;
 }
 
@@ -26,6 +28,8 @@ export interface Sheet {
 export interface CardSet {
   code: string;
   name: string;
+  /** TCGplayer's number for the sealed pack, for its picture. */
+  pack?: string;
   basics: SetCard[];
   cards: SetCard[];
   /** The kinds of pack and how often each comes up. `contents` is cards per sheet. */
