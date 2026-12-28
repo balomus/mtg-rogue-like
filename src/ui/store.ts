@@ -1,12 +1,11 @@
-// Runs the one match and keeps what the screen shows. The screen is the adapter's "player".
+// Runs one match at a time and keeps what the screen shows. The screen is the adapter's "player".
 import type { CardDto, GameViewDto, Prompt, PromptOutput, TargetRef } from "@manabrew/protocol";
 import { useSyncExternalStore } from "react";
 import cardsUrl from "../../vendor/forge-wasm/cards.txt?url";
 import normalDecks from "../../content/decks.json";
-import testDecks from "../../content/test-decks.json";
 import timing from "../../content/pacing.json";
 import { createBot } from "../../tests/bot";
-import { createCardIndex, runMatch, type Deck, type MatchResult } from "../engine";
+import { createCardIndex, runMatch, type CardIndex, type Deck, type MatchResult } from "../engine";
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
 import { findImages, imageKey, type Printing } from "./images";
@@ -62,7 +61,8 @@ export interface State extends Settings {
   error?: string;
 }
 
-let state: State = { images: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false };
+const blank = (): State => ({ images: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
+let state: State = blank();
 const listeners = new Set<() => void>();
 
 export function update(change: Partial<State>) {
@@ -70,10 +70,6 @@ export function update(change: Partial<State>) {
   listeners.forEach((listener) => listener());
 }
 const addLog = (...lines: string[]) => lines.length && update({ log: [...state.log, ...lines].slice(-100) });
-
-/** `?test=name` in the address plays decks built to show one thing, from content/test-decks.json. */
-const test = new URLSearchParams(globalThis.location?.search).get("test");
-const decks = (test && (testDecks as Record<string, { player: Deck; opponent: Deck }>)[test]) || normalDecks;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -105,7 +101,29 @@ async function loadImages(printings: Printing[]) {
   }
 }
 
-export async function startMatch() {
+let cardIndex: Promise<CardIndex> | undefined;
+
+/** Fetched once for the page. A failure is not kept. */
+const loadCards = () =>
+  (cardIndex ??= fetch(cardsUrl)
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`cards.txt: ${response.status}`);
+      return createCardIndex(await response.text());
+    })
+    .catch((error) => {
+      cardIndex = undefined;
+      throw error;
+    }));
+
+export interface Decks {
+  player: Deck;
+  opponent: Deck;
+}
+
+export async function startMatch(decks: Decks) {
+  // Images already found are still good, and "Full control" is the player's choice.
+  state = { ...blank(), images: state.images, fullControl: state.fullControl };
+  listeners.forEach((listener) => listener());
   const bot = createBot();
   const pacer = createPacer();
   let number = 0;
@@ -140,12 +158,10 @@ export async function startMatch() {
    */
   let targets: { source: string; taken: number; rest: TargetRef[] } | undefined;
   try {
-    void loadImages([decks.player, decks.opponent].flatMap((deck) => deck.cards.map((card) => ({ name: card.name, set: deck.set }))));
+    void loadImages([decks.player, decks.opponent].flatMap((deck) => deck.cards.map((card) => ({ name: card.name, set: card.set ?? deck.set, art: card.art }))));
     /** Tokens are only known once something makes them. */
     const tokens = new Set<string>();
-    const response = await fetch(cardsUrl);
-    if (!response.ok) throw new Error(`cards.txt: ${response.status}`);
-    const cards = createCardIndex(await response.text());
+    const cards = await loadCards();
 
     const result = await runMatch({
       deck: decks.player,

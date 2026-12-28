@@ -1,0 +1,8 @@
+{
+  "startingPacks": 6,
+  "characters": [
+    { "id": "captain", "name": "Starship Captain", "set": "TRK" },
+    { "id": "planeswalker", "name": "Echoverse Planeswalker", "set": "FRA" },
+    { "id": "elements", "name": "Master of the Elements", "set": "TLA" }
+  ]
+}

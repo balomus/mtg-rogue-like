@@ -182,7 +182,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Agreed on 2026-12-28:** build run loop slice 1 (packs to match), see "Run loop".
+Slice 1 (packs to match) was built on 2026-12-28 and checked in headless Chrome, not yet played by hand.
+Next: play it by hand, then slice 2 (the run), see "Run loop".
+
+- `scripts/build-sets.mjs` writes `content/sets/` from MTGJSON. Characters are in `content/characters.json`.
+- `src/run/` holds pack opening and deck rules; `src/ui/Run.tsx` the screens. `?test=` addresses still go straight to a match.
+- The run is not saved: reloading the page starts over.
 
 ## How Rogue Duelist works
 

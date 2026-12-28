@@ -2,6 +2,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createCardIndex, runMatch, type MatchPlayer } from "../src/engine";
+import { loadSet } from "../src/run/content";
+import { change, collect, toDeck } from "../src/run/deck";
+import { openPack } from "../src/run/packs";
+import { seeded } from "../src/run/random";
+import decks from "../content/decks.json";
 import { createBot } from "./bot";
 
 const cards = createCardIndex(readFileSync(new URL("../vendor/forge-wasm/cards.txt", import.meta.url), "utf8"));
@@ -13,6 +18,16 @@ const deck = (spell: string, land: string) => ({
 });
 
 describe("the real engine", () => {
+  it("plays a deck opened from packs, basic lands from the same set", { timeout: 180_000 }, async () => {
+    const set = await loadSet("TRK");
+    const random = seeded(5);
+    const spells = Array.from({ length: 6 }, () => openPack(set, random)).flat().filter((card) => !card.type.includes("Land"));
+    let mine = collect(spells.filter((card) => card.colors === "R" || card.colors === "G").slice(0, 23));
+    for (const name of ["Mountain", "Forest"]) mine = change(mine, set.basics.find((card) => card.name === name)!, 9);
+    const result = await runMatch({ deck: toDeck(mine, "Mine"), opponent: decks.opponent, player: createBot(), cards, seed: 2 });
+    expect(result, JSON.stringify(result)).toMatchObject({ outcome: expect.stringMatching(/won|lost/), unsupportedCards: [] });
+  });
+
   it("plays a match to a winner", { timeout: 180_000 }, async () => {
     const result = await runMatch({
       deck: deck("Grizzly Bears", "Forest"),
