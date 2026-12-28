@@ -28,7 +28,8 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const url = face.isFaceDown || broken ? undefined : images.get(imageKey(face.identity));
   classes.push(card.tapped && "tapped", card.isAttacking && "attacking");
   const status = statusOf(card);
-  const words = rest(face).join(" · ");
+  // Damage is shown as toughness lost, so it needs no words of its own.
+  const words = rest(hasPower(face) ? { ...face, damage: 0 } : face).join(" · ");
   const chosen = face.zone === "battlefield" ? choicesOf(face, (color) => `{${color}}`) : "";
   // Sickness is not a keyword to the engine, but is shown like one. Haste makes it not matter.
   const sick = face.summoningSick && face.types?.includes("Creature") && !face.keywords.includes("Haste");
@@ -63,7 +64,13 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
           <KeywordIcons keywords={keywords} />
           {hasPower(face) && (
             <span>
-              <Stat now={face.power} base={face.basePower} />/<Stat now={face.toughness} base={face.baseToughness} />
+              <Stat now={face.power} base={face.basePower} />/
+              {face.damage ? (
+                // What is left until the end of the turn, red even if it is still above the printed value.
+                <span className="lowered">{Number(face.toughness) - face.damage}</span>
+              ) : (
+                <Stat now={face.toughness} base={face.baseToughness} />
+              )}
             </span>
           )}
           {words && <span>{hasPower(face) ? `· ${words}` : words}</span>}
