@@ -112,7 +112,7 @@ Firefox and tab switching wait until there is a first playable version; assume C
 ### Part 2
 
 Built on 2026-12-27, Chrome only. Played by hand on 2026-12-28: trigger ordering, scry and Ponder, colour, kicker, the die roll and blocking menace were fine.
-Still to try by hand: an X cost (Primal Might), and the trigger pulse and damaged toughness added after that session.
+An X cost (Primal Might), the trigger pulse and damaged toughness were marked as tested on 2026-12-28.
 
 - Every prompt the protocol has now has controls (`src/ui/choices.tsx`); `diceRolled`, `scry`, colour, number, option and ordering prompts were the missing ones.
   With the current decks only the opening die roll and trigger ordering reach the player.
