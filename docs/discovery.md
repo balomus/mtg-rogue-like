@@ -63,6 +63,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Auras and equipment** are tucked under the card they are attached to, name showing.
 - **Blockers** stand side by side in front of their attacker, which is given room so it is clear who blocks whom.
 - **The player can always see a response window in combat:** "No blockers" is said as soon as blocks are settled, and the prompt says which chance this is (before blocks, before damage, after first-strike damage).
+- **Pack pictures are the official ones, from TCGplayer's image host.** The user accepted the risk on 2026-12-28 and is not asking TCGplayer for permission.
+  `content/pack-pictures.json` changes the address, for all sets or one.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Run loop
@@ -194,8 +196,8 @@ Next: play it by hand, then slice 2 (the run), see "Run loop".
 
 - `scripts/build-sets.mjs` writes `content/sets/` from MTGJSON. Characters are in `content/characters.json`.
 - `src/run/` holds pack opening, deck rules, automatic lands and column sorting; `src/ui/Run.tsx`, `Packs.tsx` and `Builder.tsx` the screens.
-- Pack pictures load from TCGplayer's image host, by the product number MTGJSON gives. Its terms of use have not been checked.
-  Without a picture the pack is drawn with the set's name.
+- Pack pictures use the product number MTGJSON gives, see "Decisions". Without a picture the pack is drawn with the set's name.
+  No clause allowing reuse was found in TCGplayer's terms, which could not be read automatically.
 - The opening animation plays even when the system asks for reduced motion (the user's Windows does). A setting to skip it could be added. `?test=` addresses still go straight to a match.
 - The run is not saved: reloading the page starts over.
 

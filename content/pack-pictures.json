@@ -1,0 +1,5 @@
+{
+  "about": "Where sealed pack pictures load from. {product} is TCGplayer's number for the set's play booster. To change one set's picture, add its code under sets with an image address. The host must allow other sites to read the image (CORS), or the plain pack is shown.",
+  "address": "https://tcgplayer-cdn.tcgplayer.com/product/{product}_in_1000x1000.jpg",
+  "sets": {}
+}

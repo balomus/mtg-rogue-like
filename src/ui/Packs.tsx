@@ -1,5 +1,6 @@
 // Opening the packs: the wrapper shakes and tears, then the cards turn over, rarest last.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import pictures from "../../content/pack-pictures.json";
 import { rarityRank } from "../run/group";
 import type { CardSet, SetCard } from "../run/packs";
 import { Printed } from "./Printed";
@@ -10,7 +11,8 @@ const TEAR_MS = 1100;
 export function Packs({ set, packs, onDone }: { set: CardSet; packs: SetCard[][]; onDone(): void }) {
   const [at, setAt] = useState(0);
   const [stage, setStage] = useState<"sealed" | "tearing" | "open">("sealed");
-  const picture = usePackPicture(set.pack);
+  const own = (pictures.sets as Record<string, string>)[set.code];
+  const picture = usePackPicture(own ?? (set.pack && pictures.address.replace("{product}", set.pack)));
   const cards = useMemo(() => [...packs[at]!].sort((a, b) => rarityRank(a) - rarityRank(b)), [packs, at]);
   const last = at === packs.length - 1;
 
@@ -66,18 +68,18 @@ export function Packs({ set, packs, onDone }: { set: CardSet; packs: SetCard[][]
 }
 
 /**
- * The sealed pack from TCGplayer's image host, with its white margin cut off.
+ * The sealed pack's picture, with its white margin cut off.
  * Undefined until it has loaded, and if it cannot.
  */
-function usePackPicture(product: string | undefined): string | undefined {
+function usePackPicture(address: string | undefined): string | undefined {
   const [picture, setPicture] = useState<string>();
   useEffect(() => {
-    if (!product) return;
+    if (!address) return;
     const image = new Image();
     image.crossOrigin = "anonymous";
     image.onload = () => setPicture(trim(image));
-    image.src = `https://tcgplayer-cdn.tcgplayer.com/product/${product}_in_1000x1000.jpg`;
-  }, [product]);
+    image.src = address;
+  }, [address]);
   return picture;
 }
 
