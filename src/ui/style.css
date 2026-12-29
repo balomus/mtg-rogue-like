@@ -48,6 +48,8 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .row { --size: min(var(--card), 100cqw / max(var(--n), 1) - 12px); display: flex; justify-content: center; align-items: center; gap: 8px; }
 .row.lands { --size: min(var(--card) * 0.8, 100cqw / max(var(--n), 1) - 12px); }
 .row .card { width: var(--size); }
+.row .apart { width: calc(var(--size) * 0.8); }
+.row.support .card { margin-bottom: 1.7em; }
 
 .hand { --size: calc(var(--card) * 1.15); --step: min(var(--size) * 0.82, (90cqw - var(--size)) / max(var(--n) - 1, 1)); display: flex; justify-content: center; flex: none; }
 .fan { width: var(--step); display: flex; justify-content: center; transform: translateY(calc(var(--at) * var(--at) * 0.3vh)) rotate(calc(var(--at) * 3deg)); transition: transform 0.1s; }
