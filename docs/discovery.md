@@ -191,15 +191,26 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Slice 1 (packs to match) was built on 2026-12-28 and checked in headless Chrome, not yet played by hand.
-Next: play it by hand, then slice 2 (the run), see "Run loop".
+**Agreed:** build run loop slice 2 (the run), see "Run loop". The shop is slice 3.
+
+Slice 1 (packs to match) was built and played by hand on 2026-12-28. The feedback from that was acted on:
+pack opening, the Draftmancer-style deck builder with automatic lands, combat response windows, attached cards and blocker layout.
 
 - `scripts/build-sets.mjs` writes `content/sets/` from MTGJSON. Characters are in `content/characters.json`.
 - `src/run/` holds pack opening, deck rules, automatic lands and column sorting; `src/ui/Run.tsx`, `Packs.tsx` and `Builder.tsx` the screens.
+- The run is not saved: reloading the page starts over. `Run.tsx` keeps it in React state.
+- `?test=` addresses go straight to a match; `?test=combat` has an aura and creatures to block with.
 - Pack pictures use the product number MTGJSON gives, see "Decisions". Without a picture the pack is drawn with the set's name.
   No clause allowing reuse was found in TCGplayer's terms, which could not be read automatically.
-- The opening animation plays even when the system asks for reduced motion (the user's Windows does). A setting to skip it could be added. `?test=` addresses still go straight to a match.
-- The run is not saved: reloading the page starts over.
+- The opening animation plays even when the system asks for reduced motion (the user's Windows does).
+  **Proposed:** a setting to skip it.
+
+Not yet checked by hand since the last fixes:
+
+- The combat prompts and "No blockers" before damage. The user once saw damage land with no chance to respond; in tests the game
+  did stop after blocks, so the likely cause was that the prompt did not say so. If it recurs, record what the prompt said.
+- Two blockers on one attacker, seen only with blockers placed by a test script.
+- First strike: two damage steps are correct by the rules.
 
 ## How Rogue Duelist works
 
