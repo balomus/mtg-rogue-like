@@ -50,9 +50,11 @@ interface Props {
   /** The buttons under a finished match. */
   onAgain(): void;
   onDeck?(): void;
+  /** When given, a won or lost match offers only this. */
+  onContinue?(): void;
 }
 
-export function App({ onAgain, onDeck }: Props) {
+export function App({ onAgain, onDeck, onContinue }: Props) {
   const match = useMatch();
   const [stored, setPicks] = useState<Picks>({ number: 0, ids: [], assigned: {} });
   const { view, pending, result, error } = match;
@@ -99,7 +101,7 @@ export function App({ onAgain, onDeck }: Props) {
       </p>
     );
   }
-  if (!view) return <p className="loading">{result ? <Result result={result} onAgain={onAgain} onDeck={onDeck} /> : "Loading the engine…"}</p>;
+  if (!view) return <p className="loading">{result ? <Result result={result} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} /> : "Loading the engine…"}</p>;
 
   const number = pending?.number ?? 0;
   const picks = stored.number === number ? stored : { number, ids: [], assigned: {} };
@@ -261,7 +263,7 @@ export function App({ onAgain, onDeck }: Props) {
           <button type="button" className="notice" onClick={() => update({ notice: undefined })}><Symbols text={match.notice} /></button>
         )}
         {result ? (
-          <Result result={result} onAgain={onAgain} onDeck={onDeck} />
+          <Result result={result} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} />
         ) : (
           <div className="prompt">
             {match.recent.length > 0 && (
@@ -322,7 +324,7 @@ function endTurnOf(view: GameViewDto, me: string, pending: Pending | undefined):
   };
 }
 
-function Result({ result, onAgain, onDeck }: { result: NonNullable<State["result"]> } & Props) {
+function Result({ result, onAgain, onDeck, onContinue }: { result: NonNullable<State["result"]> } & Props) {
   return (
     <div className="prompt">
       <h2>{result.outcome === "won" ? "You won" : result.outcome === "lost" ? "You lost" : "The match failed"}</h2>
@@ -333,8 +335,14 @@ function Result({ result, onAgain, onDeck }: { result: NonNullable<State["result
         </>
       )}
       {result.unsupportedCards.length > 0 && <p>Blank cards: {result.unsupportedCards.join(", ")}</p>}
-      <button type="button" onClick={onAgain}>Play again</button>
-      {onDeck && <button type="button" onClick={onDeck}>Change deck</button>}
+      {onContinue && result.outcome !== "failed" ? (
+        <button type="button" className="done" onClick={onContinue}>Continue</button>
+      ) : (
+        <>
+          <button type="button" onClick={onAgain}>Play again</button>
+          {onDeck && <button type="button" onClick={onDeck}>Change deck</button>}
+        </>
+      )}
     </div>
   );
 }

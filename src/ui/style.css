@@ -172,6 +172,9 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
 .characters button:hover { border-color: #ffb35c; }
 .characters b { font-size: 1.3em; }
+.run-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid #3a4652; }
+.run-status h2, .run-status p { margin: 0; }
+.run-status p { width: 100%; }
 .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .card.printed { display: block; width: var(--printed); cursor: pointer; }
 

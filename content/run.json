@@ -1,0 +1,11 @@
+{
+  "matches": 8,
+  "bosses": [4, 8],
+  "lives": 3,
+  "coins": { "start": 0, "win": 100, "bossWin": 200, "loss": 25 },
+  "opponent": {
+    "packs": [3, 4, 4, 5, 5, 6, 6, 7],
+    "spells": 23,
+    "creatureCurve": [0, 2, 4, 4, 3, 2, 1]
+  }
+}

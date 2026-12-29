@@ -3,14 +3,22 @@ import type { SetCard } from "./packs";
 
 export const MIN_DECK = 40;
 
+export interface Entry {
+  card: SetCard;
+  count: number;
+}
+
 /** Cards by printing, with how many of each. */
-export type Cards = Map<string, { card: SetCard; count: number }>;
+export type Cards = Map<string, Entry>;
 
 export const cardKey = (card: SetCard) => `${card.set}:${card.number}`;
 
 export const isBasic = (card: SetCard) => card.type.startsWith("Basic ") && card.type.includes("Land");
 
 export const size = (cards: Cards) => [...cards.values()].reduce((sum, { count }) => sum + count, 0);
+
+/** A saved list as a collection again. `[...cards.values()]` is the other way. */
+export const fromEntries = (entries: Entry[]): Cards => new Map(entries.map((entry) => [cardKey(entry.card), entry]));
 
 /** A new collection with `by` more (or fewer) of a card. */
 export function change(cards: Cards, card: SetCard, by: number): Cards {
