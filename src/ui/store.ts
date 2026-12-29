@@ -40,6 +40,8 @@ export interface Pending {
   answer(output: PromptOutput): void;
   /** The opponent's spell or ability this asks about. */
   respondTo?: string;
+  /** The whole library, when this is part of searching it. */
+  library?: CardDto[];
 }
 
 export interface State extends Settings {
@@ -167,6 +169,30 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
    * rest of what the player picked waits here and answers those prompts.
    */
   let targets: { source: string; taken: number; rest: TargetRef[] } | undefined;
+  /** A search shows the whole library before asking. It is held for the question. */
+  let searched: CardDto[] | undefined;
+  /** Waits for the player to answer on the screen. */
+  const ask = (prompt: Prompt, extra: Pick<Pending, "respondTo" | "library">) =>
+    new Promise<PromptOutput>((resolve) => {
+      const { input } = prompt;
+      const pending: Pending = {
+        number: ++number,
+        prompt,
+        ...extra,
+        answer(output) {
+          if (state.pending !== pending) return;
+          update({ pending: undefined, notice: undefined, recent: [], guarded: false });
+          const source = prompt.sourceCard?.id;
+          if (source && input.type === "chooseBoardTargets" && input.maxTargets > 1 && output.type === input.type && output.output.type === "boardTargets" && output.output.chosen.length) {
+            targets = { source, taken: input.chosenTargets + 1, rest: output.output.chosen.slice(1) };
+          }
+          resolve(output);
+        },
+      };
+      const { respondTo } = extra;
+      update({ pending, guarded: respondTo !== undefined });
+      if (respondTo) void sleep(timing.responseGuardMs).then(() => state.pending === pending && update({ guarded: false }));
+    });
   try {
     void loadImages([decks.player, decks.opponent].flatMap((deck) => deck.cards.map((card) => ({ name: card.name, set: card.set ?? deck.set, art: card.art }))));
     /** Tokens are only known once something makes them. */
@@ -193,6 +219,20 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
           if (prompt.input.type === "chooseAction" && view.step === "combatDeclareBlockers" && !announced && !blocked.size && visibleCards(view).some((card) => card.isAttacking)) {
             announced = true;
             await announce("No blockers");
+          }
+          const { input: coming } = prompt;
+          const me = view.players.find((p) => p.isHuman)?.id;
+          const librarySize = view.zones.find((z) => z.zone === "library" && z.ownerId === me)?.count;
+          if (coming.type === "revealCards" && coming.zone === "library" && coming.cards[0]?.ownerId === me && coming.cards.length === librarySize) {
+            searched = coming.cards;
+            return { type: coming.type, output: { type: "revealCardsAcknowledged" } };
+          }
+          const library = searched;
+          searched = undefined;
+          // No question followed, so there was nothing to take. Say so before going on.
+          if (library && coming.type !== "chooseCards") {
+            const presentation = { title: "Nothing to take from your library", targets: [] };
+            await ask({ ...prompt, input: { type: "revealCards", presentation, cards: [], zone: "library", ownerPlayerId: me! } }, { library });
           }
           let respondTo: string | undefined;
           const queued = targets;
@@ -230,24 +270,7 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
           if (input.type === "chooseAttackers" && state.endTurn === view.turn && !state.fullControl && !input.error) {
             return noAttack(input);
           }
-          return new Promise<PromptOutput>((resolve) => {
-            const pending: Pending = {
-              number: ++number,
-              prompt,
-              respondTo,
-              answer(output) {
-                if (state.pending !== pending) return;
-                update({ pending: undefined, notice: undefined, recent: [], guarded: false });
-                const source = prompt.sourceCard?.id;
-                if (source && input.type === "chooseBoardTargets" && input.maxTargets > 1 && output.type === input.type && output.output.type === "boardTargets" && output.output.chosen.length) {
-                  targets = { source, taken: input.chosenTargets + 1, rest: output.output.chosen.slice(1) };
-                }
-                resolve(output);
-              },
-            };
-            update({ pending, guarded: respondTo !== undefined });
-            if (respondTo) void sleep(timing.responseGuardMs).then(() => state.pending === pending && update({ guarded: false }));
-          });
+          return ask(prompt, { respondTo, library });
         },
         onRejected(error) {
           targets = undefined;

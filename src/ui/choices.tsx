@@ -179,7 +179,8 @@ export function choiceControls(
       const zoneOf = (id: string) => Number(picks.assigned[id] ?? 0);
       const zones = input.zones.map((_, i) => order.filter((id) => zoneOf(id) === i));
       controls.body = [...about(input.presentation), <p key="help">The leftmost card on top is drawn first.</p>];
-      controls.dialog = input.zones.map((zone, at) => (
+      // A column for each place a card can go, so it is plain where each one is headed.
+      const columns = input.zones.map((zone, at) => (
         <section key={zone}>
           <h3>{ZONES[zone]}</h3>
           {lineUp(
@@ -191,8 +192,10 @@ export function choiceControls(
                 to === at ? null : button(`To ${ZONES[other].toLowerCase()}`, () => pick({ ids: order, assigned: { ...picks.assigned, [id]: String(to) } }), false, other),
               ),
           )}
+          {!zones[at]!.length && <p className="none">Nothing</p>}
         </section>
       ));
+      controls.dialog = <div className="zones">{columns}</div>;
       confirmWith({ type: "scryDecision", zoneCardIds: zones });
       break;
     }

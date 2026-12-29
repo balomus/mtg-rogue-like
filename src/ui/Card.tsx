@@ -1,6 +1,6 @@
 import type { CardDto, CardView } from "@manabrew/protocol";
 import { useState } from "react";
-import { imageKey } from "./images";
+import { imageFor, imageKey } from "./images";
 import { KeywordIcons, shownKeywords } from "./keywords";
 import { Symbols } from "./Symbols";
 import { useMatch } from "./store";
@@ -25,7 +25,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
   if ("visibility" in card && card.visibility === "hidden") return <div className="card back" />;
   const face = card as CardDto;
-  const url = face.isFaceDown || broken ? undefined : images.get(imageKey(face.identity));
+  const url = face.isFaceDown || broken ? undefined : imageFor(images, imageKey(face.identity));
   classes.push(card.tapped && "tapped", card.isAttacking && "attacking");
   const status = statusOf(card);
   // Damage is shown as toughness lost, so it needs no words of its own.

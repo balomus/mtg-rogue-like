@@ -1,5 +1,5 @@
 import type { CardDto, CardView, ZoneDto } from "@manabrew/protocol";
-import { imageKey } from "./images";
+import { imageFor, imageKey } from "./images";
 import { statusOf } from "./Card";
 import { useMatch } from "./store";
 
@@ -9,7 +9,7 @@ export function Pile({ name, zone, wanted, onOpen }: { name: string; zone: ZoneD
   const count = zone?.count ?? 0;
   const newest: CardView | undefined = zone?.cards[zone.cards.length - 1];
   const top = newest?.visibility === "visible" ? (newest as CardDto) : undefined;
-  const image = top && images.get(imageKey(top.identity));
+  const image = top && imageFor(images, imageKey(top.identity));
   return (
     <figure>
       <button

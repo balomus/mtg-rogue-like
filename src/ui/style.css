@@ -135,6 +135,11 @@ aside > .prompt > :first-child { margin-top: auto; }
 .assign output { display: inline-block; width: 2.5em; text-align: center; font-size: 1.6em; font-weight: 700; }
 
 .dialog h3 { margin: 4px 0; font-size: 1em; text-align: center; }
+.zones { display: flex; align-items: stretch; gap: 12px; }
+.zones section { flex: 1; min-width: calc(var(--card) * 1.2 + 24px); padding: 8px; border: 1px dashed #556575; border-radius: 8px; }
+.zones .none { text-align: center; opacity: 0.6; }
+/* The dialog keeps clear of the stack. */
+main:has(> .stack) > .dialog { left: calc(50% - 12em - 20px); max-width: calc(100% - 24em - 48px); }
 .assign p { max-width: calc(var(--card) * 1.6); margin: 0; text-align: center; }
 .assign .card + p { margin-top: 0; }
 .prompt .tally { display: flex; align-items: center; gap: 6px; }

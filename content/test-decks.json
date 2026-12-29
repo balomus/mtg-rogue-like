@@ -34,5 +34,26 @@
   "combat": {
     "player": { "set": "FDN", "cards": [{ "name": "Raging Goblin", "count": 14 }, { "name": "Captain's Tutelage", "count": 12, "set": "TRK" }, { "name": "Mountain", "count": 14 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
+  "search": {
+    "player": {
+      "name": "Library search and surveil",
+      "set": "TRK",
+      "cards": [
+        { "name": "Federation Resupply", "count": 9 },
+        { "name": "Federation Probe", "count": 9 },
+        { "name": "Oberth-Class Starship", "count": 4 },
+        { "name": "Plains", "count": 9 },
+        { "name": "Island", "count": 9 }
+      ]
+    },
+    "opponent": {
+      "name": "Lands from another set",
+      "set": "TDM",
+      "cards": [
+        { "name": "Plains", "count": 20 },
+        { "name": "Island", "count": 20 }
+      ]
+    }
   }
 }

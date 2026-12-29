@@ -4,7 +4,7 @@ import { Card, statusOf } from "./Card";
 import { choiceControls, plain } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
 import { group } from "./group";
-import { imageKey } from "./images";
+import { imageFor, imageKey } from "./images";
 import { Life } from "./Life";
 import { PhaseBar } from "./PhaseBar";
 import { Library, Pile } from "./Piles";
@@ -301,7 +301,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
 
 /** What just happened, over the middle of the board. */
 function Banner({ events, images }: { events: State["banner"]; images: State["images"] }) {
-  const image = events.map((e) => e.card && images.get(e.card)).find(Boolean);
+  const image = events.map((e) => e.card && imageFor(images, e.card)).find(Boolean);
   return (
     <div className="banner">
       {image && <img src={image} crossOrigin="anonymous" alt="" />}
@@ -354,6 +354,9 @@ function nameOf(view: GameViewDto, target: Pick<TargetRef, "kind" | "id">): stri
   const spell = view.stack.find((s) => s.id === target.id || s.sourceId === target.id);
   return spell?.identity?.name || spell?.sourceCard?.identity.name || target.id;
 }
+
+/** A library is shown by name, so as not to give away its order. */
+const byName = (cards: CardDto[]) => [...cards].sort((a, b) => a.identity.name.localeCompare(b.identity.name));
 
 const toggle = (ids: string[], id: string, max = Infinity) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids;
@@ -426,7 +429,11 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       const spell = view.stack.find((s) => s.id === pending.respondTo);
       if (spell) controls.title = `Respond to ${spell.identity?.name || spell.sourceCard?.identity.name}?`;
       if (!guarded) controls.primary = () => send({ type: "pass", exhaustStack: false });
-      const shown = picks.focus ? input.actions.filter((a) => a.cardId === picks.focus) : input.actions;
+      // Tapping a land for mana goes without saying, so it is only listed once the land is clicked.
+      const lands = new Set(visibleCards(view).flatMap((c) => (c.types.includes("Land") ? [c.id] : [])));
+      const shown = input.actions.filter((a) =>
+        picks.focus ? a.cardId === picks.focus : !(a.type === "activateAbility" && a.isManaAbility && lands.has(a.cardId)),
+      );
       controls.body = [
         spell && <p key="spell"><Symbols text={spell.text} /></p>,
         spell && spell.targets.length > 0 && <p key="targets" className="error">Targets: {spell.targets.map((t) => nameOf(view, t)).join(", ")}</p>,
@@ -601,25 +608,46 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       ];
       controls.main = button(input.confirmLabel || "Yes", () => send({ type: "decision", value: true }), false, "yes");
       break;
-    case "chooseCards":
+    case "chooseCards": {
       if (picks.ids.length && picks.ids.length >= input.min && picks.ids.length <= input.max) {
         controls.primary = () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids });
       }
+      // A search offers only what can be taken. The rest of the library is there on request.
+      const rest = (pending.library?.length ?? 0) > input.cards.length;
+      const all = rest && picks.focus === "library";
       controls.body = [
         ...describe(input.presentation),
         <p key="help">Choose {input.min === input.max ? input.min : `${input.min} to ${input.max}`}.</p>,
+        rest && button(all ? "Show only what you can take" : "View whole library", () => pick({ focus: all ? undefined : "library" })),
       ];
-      controls.dialog = chooser(input.cards, input.max);
+      if (all) {
+        const valid = new Set(input.cards.map((c) => c.id));
+        controls.dialog = (
+          <div className="choices">
+            {byName(pending.library!).map((c) => (
+              <Card key={c.id} card={c} selected={picks.ids.includes(c.id)} onClick={valid.has(c.id) ? () => pick({ ids: toggle(picks.ids, c.id, input.max) }) : undefined} />
+            ))}
+          </div>
+        );
+      } else controls.dialog = chooser(input.cards, input.max);
       controls.main = button("Confirm", () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids }), picks.ids.length < input.min || picks.ids.length > input.max);
       break;
-    case "revealCards":
+    }
+    case "revealCards": {
       controls.primary = () => send({ type: "revealCardsAcknowledged" });
-      controls.body = [
-        ...describe(input.presentation),
-      ];
-      controls.dialog = <div className="choices">{input.cards.map((c) => <Card key={c.id} card={c} />)}</div>;
+      controls.body = [...describe(input.presentation)];
+      // A search that found nothing.
+      if (pending.library) {
+        const all = picks.focus === "library";
+        controls.body = [
+          ...controls.body as ReactNode[],
+          button(all ? "Hide library" : "View whole library", () => pick({ focus: all ? undefined : "library" })),
+        ];
+        if (all) controls.dialog = <div className="choices">{byName(pending.library).map((c) => <Card key={c.id} card={c} />)}</div>;
+      } else controls.dialog = <div className="choices">{input.cards.map((c) => <Card key={c.id} card={c} />)}</div>;
       controls.main = button("OK", controls.primary);
       break;
+    }
     default:
       choiceControls(controls, input, picks, pick, send, button);
   }
