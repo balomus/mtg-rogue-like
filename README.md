@@ -2,7 +2,7 @@
 
 A free, single-player web game: open booster packs, build a 40-card deck, and fight your way through a run of computer opponents in real games of Magic: The Gathering.
 
-**Status:** early development. Locally, you can pick a character, open six packs, build a deck and play one match against a fixed deck, set in [content/decks.json](content/decks.json). Nothing is saved yet. See [docs/discovery.md](docs/discovery.md).
+**Status:** early development. Locally, you can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. There is no shop or bosses yet. Lives, coins and opponent strength are set in [content/run.json](content/run.json). See [docs/discovery.md](docs/discovery.md).
 
 ## Development
 
@@ -15,7 +15,7 @@ npm test
 npm run typecheck
 ```
 
-The card lists and booster odds in [content/sets/](content/sets/) are generated: `node scripts/build-sets.mjs` rebuilds them.
+The card lists and booster odds in [content/sets/](content/sets/) are generated: `node scripts/build-sets.mjs` rebuilds them, and `node scripts/build-rankings.mjs` rebuilds the card rankings in [content/rankings/](content/rankings/).
 
 To change the engine build, edit [engine/modify.py](engine/modify.py) or the workflow, and raise the number in [engine/VERSION](engine/VERSION). Pushing that builds it and publishes a new release.
 
@@ -24,6 +24,8 @@ To change the engine build, edit [engine/modify.py](engine/modify.py) or the wor
 Card lists and booster odds come from [MTGJSON](https://mtgjson.com/) (MIT). Pack pictures load from [TCGplayer](https://www.tcgplayer.com/) and are not part of this project.
 
 The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to WebAssembly by [Manabrew](https://github.com/witchesofthehill/manabrew).
+
+The card rankings are Forge's draft rankings, and the opponent deck builder is a simpler version of Forge's `LimitedDeckBuilder`, both GPL-3.0.
 
 Keyword icons, mana and tap symbols are from the [Mana font](https://github.com/andrewgioia/mana) by Andrew Gioia. The symbol designs are property of Wizards of the Coast, and the font's open license does not cover them. [content/keyword-icons.game-icons.json](content/keyword-icons.game-icons.json) is a replacement set from [game-icons.net](https://game-icons.net) by Lorc, Delapouite, Zeromancer and Skoll, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): copy it over `keyword-icons.json` to use it.
 

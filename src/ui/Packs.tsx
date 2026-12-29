@@ -8,8 +8,17 @@ import { Printed } from "./Printed";
 /** Matches the tearing animation in style.css. */
 const TEAR_MS = 1100;
 
-export function Packs({ set, packs, onDone }: { set: CardSet; packs: SetCard[][]; onDone(): void }) {
-  const [at, setAt] = useState(0);
+interface Props {
+  set: CardSet;
+  packs: SetCard[][];
+  /** The pack to start at, after a reload. */
+  from: number;
+  onNext(at: number): void;
+  onDone(): void;
+}
+
+export function Packs({ set, packs, from, onNext, onDone }: Props) {
+  const [at, setAt] = useState(from);
   const [stage, setStage] = useState<"sealed" | "tearing" | "open">("sealed");
   const own = (pictures.sets as Record<string, string>)[set.code];
   const picture = usePackPicture(own ?? (set.pack && pictures.address.replace("{product}", set.pack)));
@@ -26,7 +35,7 @@ export function Packs({ set, packs, onDone }: { set: CardSet; packs: SetCard[][]
     return () => clearTimeout(timer);
   }, [stage]);
 
-  const next = () => (setAt(at + 1), setStage("sealed"));
+  const next = () => (setAt(at + 1), setStage("sealed"), onNext(at + 1));
   const wrapper = picture ? <img src={picture} alt="" /> : <span className="plain">{set.name}</span>;
   return (
     <main className="run packs">

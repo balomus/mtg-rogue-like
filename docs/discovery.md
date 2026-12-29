@@ -65,6 +65,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **The player can always see a response window in combat:** "No blockers" is said as soon as blocks are settled, and the prompt says which chance this is (before blocks, before damage, after first-strike damage).
 - **Pack pictures are the official ones, from TCGplayer's image host.** The user accepted the risk on 2026-12-28 and is not asking TCGplayer for permission.
   `content/pack-pictures.json` changes the address, for all sets or one.
+- **Opponent strength** (2026-12-28): built from 3, 4, 4, 5, 5, 6, 6 and 7 packs in matches 1 to 8, a gentle curve while there is no shop. Set in `content/run.json`.
+- **Until bosses are built** (slice 4), matches 4 and 8 have ordinary opponents but pay the boss reward.
+- **A match counts as soon as it ends,** so reloading cannot undo a loss. Reloading mid-match returns to the deck builder.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Run loop
@@ -191,14 +194,15 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Agreed:** build run loop slice 2 (the run), see "Run loop". The shop is slice 3.
+**Not yet agreed:** play-test slice 2, then build slice 3, the shop, see "Run loop".
 
-Slice 1 (packs to match) was built and played by hand on 2026-12-28. The feedback from that was acted on:
-pack opening, the Draftmancer-style deck builder with automatic lands, combat response windows, attached cards and blocker layout.
+Slice 1 (packs to match) was built and played by hand on 2026-12-28.
 
-- `scripts/build-sets.mjs` writes `content/sets/` from MTGJSON. Characters are in `content/characters.json`.
-- `src/run/` holds pack opening, deck rules, automatic lands and column sorting; `src/ui/Run.tsx`, `Packs.tsx` and `Builder.tsx` the screens.
-- The run is not saved: reloading the page starts over. `Run.tsx` keeps it in React state.
+Slice 2 (the run) was built on 2026-12-28. Checked with tests, a bot game with built decks from each of the 14 sets, and headless Chrome. Not yet played by hand.
+
+- `src/run/run.ts` has the run rules, `opponent.ts` builds decks from simulated packs, `save.ts` reads and writes the save; `src/ui/Run.tsx` has the screens.
+- `scripts/build-rankings.mjs` writes `content/rankings/` from Forge's draft rankings.
+- The opponent builder leaves out nonbasic lands and Forge's card-synergy hints. With few packs it takes a third color or more.
 - `?test=` addresses go straight to a match; `?test=combat` has an aura and creatures to block with.
 - Pack pictures use the product number MTGJSON gives, see "Decisions". Without a picture the pack is drawn with the set's name.
   No clause allowing reuse was found in TCGplayer's terms, which could not be read automatically.

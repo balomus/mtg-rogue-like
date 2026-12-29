@@ -1,5 +1,5 @@
 // The deck builder: the deck above, the rest of the cards below, both in stacked columns.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { loadSet, SETS } from "../run/content";
 import { autoBasics, BASICS, cardKey, change, deckProblems, isBasic, isLand, MIN_DECK, size, withBasics, type Basics, type Cards } from "../run/deck";
 import { group, LAYOUTS, TYPES, typeOf, type Layout } from "../run/group";
@@ -30,9 +30,13 @@ interface Props {
   build: Build;
   setBuild(build: Build): void;
   onPlay(): void;
+  /** Where the run stands, above the rest of the side column. */
+  status?: ReactNode;
+  /** False while there is no one to play yet. */
+  ready?: boolean;
 }
 
-export function Builder({ pool, build, setBuild, onPlay }: Props) {
+export function Builder({ pool, build, setBuild, onPlay, status, ready = true }: Props) {
   const [colors, setColors] = useState<string[]>([]);
   const [type, setType] = useState("");
   const [search, setSearch] = useState("");
@@ -99,13 +103,14 @@ export function Builder({ pool, build, setBuild, onPlay }: Props) {
         <Columns cards={left} layout={build.layout} onClick={(card) => setBuild({ ...build, picks: change(build.picks, card, 1) })} />
       </section>
       <aside>
+        {status}
         <h2>
           Deck: {size(deck)} / {MIN_DECK}
         </h2>
         <p>
           {inDeck.filter((card) => typeOf(card) === "Creature").length} creatures, {inDeck.filter((card) => !isLand(card)).length} spells, {inDeck.filter(isLand).length} lands
         </p>
-        <button type="button" className="done" disabled={problems.length > 0} onClick={onPlay}>
+        <button type="button" className="done" disabled={problems.length > 0 || !ready} onClick={onPlay}>
           Start the match
         </button>
         <p>{problems.join(". ")}</p>

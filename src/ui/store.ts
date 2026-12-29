@@ -120,7 +120,8 @@ export interface Decks {
   opponent: Deck;
 }
 
-export async function startMatch(decks: Decks) {
+/** Resolves to how the match ended, or to nothing if it could not be run. */
+export async function startMatch(decks: Decks): Promise<MatchResult | undefined> {
   // Images already found are still good, and "Full control" is the player's choice.
   state = { ...blank(), images: state.images, fullControl: state.fullControl };
   listeners.forEach((listener) => listener());
@@ -257,6 +258,7 @@ export async function startMatch(decks: Decks) {
     await shown;
     console.log("Match result", result);
     update({ result, pending: undefined });
+    return result;
   } catch (error) {
     update({ error: error instanceof Error ? error.message : String(error) });
   }
