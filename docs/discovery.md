@@ -68,6 +68,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Opponent strength** (2026-12-28): built from 3, 4, 4, 5, 5, 6, 6 and 7 packs in matches 1 to 8, a gentle curve while there is no shop. Set in `content/run.json`.
 - **Until bosses are built** (slice 4), matches 4 and 8 have ordinary opponents but pay the boss reward.
 - **A match counts as soon as it ends,** so reloading cannot undo a loss. Reloading mid-match returns to the deck builder.
+- **Scry, surveil and the like** (2026-12-29) show each destination as its own column.
+- **Searching your library** shows only the cards that can be taken. The whole library is there behind a button, listed by name.
+- **Tapping lands for mana is not listed** among the actions; click the land.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Run loop
