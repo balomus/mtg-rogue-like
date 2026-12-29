@@ -40,8 +40,8 @@ export interface Pending {
   answer(output: PromptOutput): void;
   /** The opponent's spell or ability this asks about. */
   respondTo?: string;
-  /** The whole library, when this is part of searching it. */
-  library?: CardDto[];
+  /** Everything looked through, when this asks to take some of it. */
+  looked?: CardDto[];
 }
 
 export interface State extends Settings {
@@ -169,10 +169,10 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
    * rest of what the player picked waits here and answers those prompts.
    */
   let targets: { source: string; taken: number; rest: TargetRef[] } | undefined;
-  /** A search shows the whole library before asking. It is held for the question. */
-  let searched: CardDto[] | undefined;
+  /** A search, of a library or a hand, shows its cards before asking. They are held for the question. */
+  let held: { prompt: Prompt; cards: CardDto[] } | undefined;
   /** Waits for the player to answer on the screen. */
-  const ask = (prompt: Prompt, extra: Pick<Pending, "respondTo" | "library">) =>
+  const ask = (prompt: Prompt, extra: Pick<Pending, "respondTo" | "looked">) =>
     new Promise<PromptOutput>((resolve) => {
       const { input } = prompt;
       const pending: Pending = {
@@ -221,18 +221,26 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
             await announce("No blockers");
           }
           const { input: coming } = prompt;
-          const me = view.players.find((p) => p.isHuman)?.id;
-          const librarySize = view.zones.find((z) => z.zone === "library" && z.ownerId === me)?.count;
-          if (coming.type === "revealCards" && coming.zone === "library" && coming.cards[0]?.ownerId === me && coming.cards.length === librarySize) {
-            searched = coming.cards;
-            return { type: coming.type, output: { type: "revealCardsAcknowledged" } };
+          const earlier = held;
+          held = undefined;
+          let looked: CardDto[] | undefined;
+          if (earlier?.prompt.input.type === "revealCards") {
+            const ids = new Set(earlier.cards.map((c) => c.id));
+            if (coming.type === "chooseCards" && coming.cards.every((c) => ids.has(c.id))) {
+              looked = earlier.cards;
+            } else {
+              // No question about these cards followed, so they are shown by themselves first.
+              const me = view.players.find((p) => p.isHuman)?.id;
+              const library = view.zones.find((z) => z.zone === "library" && z.ownerId === me)?.count;
+              const { input } = earlier.prompt;
+              const nothing = input.zone === "library" && input.cards[0]?.ownerId === me && input.cards.length === library;
+              const presentation = nothing ? { title: "Nothing to take from your library", targets: [] } : input.presentation;
+              await ask({ ...earlier.prompt, input: { ...input, presentation } }, {});
+            }
           }
-          const library = searched;
-          searched = undefined;
-          // No question followed, so there was nothing to take. Say so before going on.
-          if (library && coming.type !== "chooseCards") {
-            const presentation = { title: "Nothing to take from your library", targets: [] };
-            await ask({ ...prompt, input: { type: "revealCards", presentation, cards: [], zone: "library", ownerPlayerId: me! } }, { library });
+          if (coming.type === "revealCards" && (coming.zone === "library" || coming.zone === "hand")) {
+            held = { prompt, cards: coming.cards };
+            return { type: coming.type, output: { type: "revealCardsAcknowledged" } };
           }
           let respondTo: string | undefined;
           const queued = targets;
@@ -270,7 +278,7 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
           if (input.type === "chooseAttackers" && state.endTurn === view.turn && !state.fullControl && !input.error) {
             return noAttack(input);
           }
-          return ask(prompt, { respondTo, library });
+          return ask(prompt, { respondTo, looked });
         },
         onRejected(error) {
           targets = undefined;

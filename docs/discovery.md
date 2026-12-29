@@ -69,7 +69,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Until bosses are built** (slice 4), matches 4 and 8 have ordinary opponents but pay the boss reward.
 - **A match counts as soon as it ends,** so reloading cannot undo a loss. Reloading mid-match returns to the deck builder.
 - **Scry, surveil and the like** (2026-12-29) show each destination as its own column.
-- **Searching your library** shows only the cards that can be taken. The whole library is there behind a button, listed by name.
+- **Searching** a library, hand or graveyard is one prompt showing every card: those that can be taken first and lit, the rest visible but not selectable.
+- **Battlefield** (2026-12-29): creatures in front; behind them the lands and, apart from those, other permanents, as in Arena. Attached cards stay with their host.
 - **Tapping lands for mana is not listed** among the actions; click the land.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 

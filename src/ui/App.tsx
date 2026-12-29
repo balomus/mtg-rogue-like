@@ -1,5 +1,5 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
 import { choiceControls, plain } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
@@ -148,26 +148,37 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
   const battlefield = (player: PlayerDto) => {
     // An attached card sits under its host, whoever controls it.
     const mine = onBattlefield.filter((c) => c.controllerId === player.id && !hosted.has(c.id));
-    const lands = mine.filter((c) => c.types.includes("Land") && !c.types.includes("Creature"));
-    const rows = [mine.filter((c) => !lands.includes(c)), lands];
+    // Creatures stand in front. Behind them are the lands and, apart from those, everything else.
+    const creatures = mine.filter((c) => c.types.includes("Creature"));
+    const lands = mine.filter((c) => !creatures.includes(c) && c.types.includes("Land"));
+    const others = mine.filter((c) => !creatures.includes(c) && !lands.includes(c));
+    const rows = [[creatures], [lands, others]];
     if (player === them) rows.reverse();
     return (
       <section className={`side ${player === me ? "mine" : "theirs"}`}>
-        {rows.map((row, i) => {
-          const stacks = group(row, alike);
+        {rows.map((parts, i) => {
+          const filled = parts.map((part) => group(part, alike)).filter((stacks) => stacks.length);
+          const back = parts.length > 1;
+          // The space between two parts takes about a card's room.
+          const n = filled.flat().length + filled.length - 1;
           return (
-            <div key={i} className={`row ${row.length && row.every((c) => lands.includes(c)) ? "lands" : ""}`} style={{ "--n": stacks.length } as CSSProperties}>
-              {stacks.map((same) =>
-                same.length === 1 ? (
-                  withAttachments(same[0]!)
-                ) : (
-                  <div key={same[0]!.id} className={`group ${same[0]!.tapped ? "turned" : ""}`}>
-                    {/* The newest is on top, so it is seen landing on the stack. */}
-                    {card(same[same.length - 1]!)}
-                    <b>x{same.length}</b>
-                  </div>
-                ),
-              )}
+            <div key={back ? "back" : i} className={`row ${back ? "lands" : ""} ${back && others.length ? "support" : ""}`} style={{ "--n": n } as CSSProperties}>
+              {filled.map((stacks, at) => (
+                <Fragment key={stacks[0]![0]!.types.includes("Land") ? "lands" : "others"}>
+                  {at > 0 && <span className="apart" />}
+                  {stacks.map((same) =>
+                    same.length === 1 ? (
+                      withAttachments(same[0]!)
+                    ) : (
+                      <div key={same[0]!.id} className={`group ${same[0]!.tapped ? "turned" : ""}`}>
+                        {/* The newest is on top, so it is seen landing on the stack. */}
+                        {card(same[same.length - 1]!)}
+                        <b>x{same.length}</b>
+                      </div>
+                    ),
+                  )}
+                </Fragment>
+              ))}
             </div>
           );
         })}
@@ -355,7 +366,7 @@ function nameOf(view: GameViewDto, target: Pick<TargetRef, "kind" | "id">): stri
   return spell?.identity?.name || spell?.sourceCard?.identity.name || target.id;
 }
 
-/** A library is shown by name, so as not to give away its order. */
+/** By name, so as not to give away the order of a library. */
 const byName = (cards: CardDto[]) => [...cards].sort((a, b) => a.identity.name.localeCompare(b.identity.name));
 
 const toggle = (ids: string[], id: string, max = Infinity) =>
@@ -370,11 +381,13 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
     <button type="button" key={key} disabled={disabled} onClick={onClick}><Symbols text={label} /></button>
   );
   const name = (id: string) => nameOf(view, { kind: "card", id });
-  const chooser = (cards: CardDto[], max: number) => (
+  /** `others` are there to be seen, and cannot be picked. */
+  const chooser = (cards: CardDto[], max: number, others: CardDto[] = []) => (
     <div className="choices">
       {cards.map((c) => (
         <Card key={c.id} card={c} selected={picks.ids.includes(c.id)} onClick={() => pick({ ids: toggle(picks.ids, c.id, max) })} />
       ))}
+      {others.map((c) => <Card key={c.id} card={c} />)}
     </div>
   );
   const describe = (p: { title: string; description?: string; text?: string }) => {
@@ -612,42 +625,30 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       if (picks.ids.length && picks.ids.length >= input.min && picks.ids.length <= input.max) {
         controls.primary = () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids });
       }
-      // A search offers only what can be taken. The rest of the library is there on request.
-      const rest = (pending.library?.length ?? 0) > input.cards.length;
-      const all = rest && picks.focus === "library";
+      // Everything being looked through is shown, with what can be taken first and lit up.
+      // Without a reveal to go by, that is the pile the cards are in.
+      const ids = new Set(input.cards.map((c) => c.id));
+      const pile = view.zones
+        .filter((z) => z.zone === "hand" || z.zone === "graveyard" || z.zone === "exile")
+        .map((z) => z.cards.filter((c) => c.visibility === "visible") as CardDto[])
+        .find((cards) => input.cards.every((c) => cards.some((other) => other.id === c.id)));
+      const others = (pending.looked ?? pile ?? []).filter((c) => !ids.has(c.id));
       controls.body = [
         ...describe(input.presentation),
         <p key="help">Choose {input.min === input.max ? input.min : `${input.min} to ${input.max}`}.</p>,
-        rest && button(all ? "Show only what you can take" : "View whole library", () => pick({ focus: all ? undefined : "library" })),
       ];
-      if (all) {
-        const valid = new Set(input.cards.map((c) => c.id));
-        controls.dialog = (
-          <div className="choices">
-            {byName(pending.library!).map((c) => (
-              <Card key={c.id} card={c} selected={picks.ids.includes(c.id)} onClick={valid.has(c.id) ? () => pick({ ids: toggle(picks.ids, c.id, input.max) }) : undefined} />
-            ))}
-          </div>
-        );
-      } else controls.dialog = chooser(input.cards, input.max);
+      controls.dialog = chooser(byName(input.cards), input.max, byName(others));
       controls.main = button("Confirm", () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids }), picks.ids.length < input.min || picks.ids.length > input.max);
       break;
     }
-    case "revealCards": {
+    case "revealCards":
       controls.primary = () => send({ type: "revealCardsAcknowledged" });
-      controls.body = [...describe(input.presentation)];
-      // A search that found nothing.
-      if (pending.library) {
-        const all = picks.focus === "library";
-        controls.body = [
-          ...controls.body as ReactNode[],
-          button(all ? "Hide library" : "View whole library", () => pick({ focus: all ? undefined : "library" })),
-        ];
-        if (all) controls.dialog = <div className="choices">{byName(pending.library).map((c) => <Card key={c.id} card={c} />)}</div>;
-      } else controls.dialog = <div className="choices">{input.cards.map((c) => <Card key={c.id} card={c} />)}</div>;
+      controls.body = [
+        ...describe(input.presentation),
+      ];
+      controls.dialog = <div className="choices">{input.cards.map((c) => <Card key={c.id} card={c} />)}</div>;
       controls.main = button("OK", controls.primary);
       break;
-    }
     default:
       choiceControls(controls, input, picks, pick, send, button);
   }

@@ -55,5 +55,28 @@
         { "name": "Island", "count": 20 }
       ]
     }
+  },
+  "hand": {
+    "player": {
+      "name": "Hand search and a mixed battlefield",
+      "set": "FDN",
+      "cards": [
+        { "name": "Duress", "count": 10 },
+        { "name": "Pacifism", "count": 4 },
+        { "name": "Banishing Light", "count": 4 },
+        { "name": "Savannah Lions", "count": 6 },
+        { "name": "Swamp", "count": 8 },
+        { "name": "Plains", "count": 8 }
+      ]
+    },
+    "opponent": {
+      "name": "Spells and creatures",
+      "set": "FDN",
+      "cards": [
+        { "name": "Giant Growth", "count": 8 },
+        { "name": "Bear Cub", "count": 12 },
+        { "name": "Forest", "count": 20 }
+      ]
+    }
   }
 }
