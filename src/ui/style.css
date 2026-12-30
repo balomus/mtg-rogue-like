@@ -26,6 +26,11 @@ button, select { font: inherit; }
 .attached { position: relative; padding-top: calc(var(--under) * var(--size) * 0.18); }
 .attached .under { position: absolute; top: calc(var(--i) * var(--size) * 0.18); left: 0; }
 .row .attached .under .card { margin: 0; }
+.under.yours::after, .under.opponents::after { position: absolute; z-index: 1; top: -4px; right: -6px; padding: 0 6px; border-radius: 8px; font-size: 0.9em; font-weight: 700; color: #000; pointer-events: none; }
+.under.yours::after { content: "Yours"; background: #4fa3ff; }
+.under.opponents::after { content: "Opponent's"; background: #ff8a80; }
+.under.yours .card { border-color: #4fa3ff; }
+.under.opponents .card { border-color: #ff8a80; }
 .side.mine .attached:has(> .card.attacking, > .card.lunging) .card { translate: 0 -16%; }
 .side.theirs .attached:has(> .card.attacking) .card { translate: 0 16%; }
 
@@ -95,16 +100,18 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .group.turned .card { box-shadow: -6px -6px 0 #0c0f12, -8px -8px 0 #6b747d, -13px -13px 0 #0c0f12; }
 .group .card.clickable { box-shadow: 0 0 0 3px #3fe0ff, -6px -6px 0 3px #0c0f12, -8px -8px 0 3px #9aa4ae, 0 0 14px 6px #1fb6ffaa; }
 .group > b { position: absolute; z-index: 1; top: -16px; left: -16px; padding: 0 6px; background: #000; border: 1px solid #aaa; border-radius: 4px; font-size: 1.1em; }
-.status, .badge { position: absolute; background: #000d; border-radius: 4px; font-size: 0.9em; }
+.status, .badge { position: absolute; z-index: 1; background: #000d; border-radius: 4px; font-size: 0.9em; }
 .badge { left: 2px; right: 2px; }
 /* Under the card, so that all of the card can be seen. */
-.status { top: calc(100% + 3px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; width: max-content; padding: 1px 6px; white-space: nowrap; }
+.status { top: calc(100% + 3px); left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; width: max-content; max-width: 100%; box-sizing: border-box; padding: 1px 6px; white-space: nowrap; }
 .status svg { width: 1.25em; height: 1.25em; fill: currentColor; }
 .row:not(.lands):not(:empty), .assign .card, .source-ability .card { margin-bottom: 1.7em; }
 .raised { color: #5ab4ff; font-weight: 700; }
 .lowered { color: #ff6b6b; font-weight: 700; }
 /* Counters on the card's right edge, over the art. */
-.discs { position: absolute; right: -0.7em; top: 30%; display: flex; flex-direction: column; gap: 3px; }
+/* Past four kinds, a second column starts, further onto the card. */
+.discs { position: absolute; right: -0.7em; top: 24%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, min-content); justify-items: end; gap: 3px; direction: rtl; }
+.disc { direction: ltr; white-space: nowrap; }
 .disc { display: flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; border: 1px solid #fff9; box-shadow: 0 0 6px #000; font-weight: 700; }
 /* Damage from a spell or ability: a bolt, then an impact. */
 .bolt, .impact { position: fixed; z-index: 6; translate: 0 0; transform: translate(-50%, -50%); pointer-events: none; }
