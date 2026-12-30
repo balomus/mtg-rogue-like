@@ -67,7 +67,7 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
   `content/pack-pictures.json` changes the address, for all sets or one.
 - **Opponent strength** (2026-12-29): built from 4, 5 and 6 packs in matches 1 to 3, and 7, 8 and 9 in matches 5 to 7. Set in `content/run.json`; the numbers for matches 4 and 8 are used only if a match has no boss.
 - **Bosses** (2026-12-29): ready-made 40-card themed decks in `content/bosses.json`, two for match 4 and two for match 8, one picked by the run's seed. The builder names the boss and theme beforehand.
-- **A match counts as soon as it ends,** so reloading cannot undo a loss. Reloading mid-match returns to the deck builder.
+- **A match counts as soon as it ends,** so reloading cannot undo a loss. Reloading mid-match returns to the start screen (2026-12-30).
 - **Scry, surveil and the like** (2026-12-29) show each destination as its own column.
 - **Searching** a library, hand or graveyard is one prompt showing every card: those that can be taken first and lit, the rest visible but not selectable.
 - **Battlefield** (2026-12-29): creatures in front; behind them the lands and, apart from those, other permanents, as in Arena. Attached cards stay with their host.
@@ -76,6 +76,13 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Selling** is one copy at a time, or all extras beyond 4 of a name. The extras button never sells a copy that is in the deck.
 - **Shop sets' rotation:** the two other sets never repeat from one win to the next.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
+- **Start screen** (2026-12-30): shown every time. With a saved run it offers Continue and New run; saves and content packs are handled there.
+- **Content packs** (2026-12-30): one JSON file, one loaded at a time, format in `docs/content-packs.md`. Meant to be easy to extend, including by people who are only comfortable editing JSON.
+  Characters, sets and bosses are added to the built-in ones, and one with the same name replaces the original; a line in the file can leave the built-in characters or bosses out.
+  Run settings override only what is given. Changing the pack abandons the run.
+- **Characters with several sets** (2026-12-30): starting packs are dealt across the sets in turn, the shop sells all of them plus the two changing ones, and basic lands start from the first.
+- **Rankings are optional in a pack:** without one, cards keep their place on the built-in lists, and others are judged by rarity.
+- **Character portraits from packs** are for later.
 
 ## Run loop
 
@@ -201,19 +208,11 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Next in the agreed build order:** slice 5, content packs loaded from a file, and save export and import. Give a short plan before building.
+The agreed build order is finished. What comes next has not been decided.
 
-**Proposed plan for slice 5** (given to the user on 2026-12-30, not yet agreed):
-
-- **Pack format:** one JSON file with a name and any of: characters, sets, bosses, run settings. What is left out stays as built in.
-  A set is added or replaced, in the format of `content/sets/`.
-- **Loading:** from a file on the start screen, kept in the browser until removed, one pack at a time.
-  The whole pack is checked first, with errors a player can understand. A misspelled card name in a set only shows as a blank card.
-- **Runs:** changing or removing the pack abandons the current run, after a warning.
-- **Saves:** export from the deck builder, import on the start screen. A damaged file is refused and the current run stays.
-  A save records its pack's name, and importing asks for that pack first.
-- **Code:** route the built-in content, now imported directly in several places, through one place that applies the pack.
-- **Also:** a small example pack, a short page on the format, and tests for good and bad packs and an export-import round trip.
+Slice 5 (content packs, save export and import, the start screen) was built on 2026-12-30 and checked in headless Chrome; it has not been played by hand.
+`src/run/content.ts` is the one place content comes from, `pack.ts` checks and applies packs, `src/ui/Menu.tsx` is the start screen, and `examples/example-pack.json` is a sample.
+A boss's cards must all come from its one set.
 
 Slice 4 (bosses) was built on 2026-12-29. Claude wrote the four decks; how hard they are has not been judged.
 `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.

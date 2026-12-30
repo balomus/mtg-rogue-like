@@ -45,7 +45,7 @@ describe("opening a pack", () => {
 
 describe("the content", () => {
   it("has a set for each character", () => {
-    for (const character of CHARACTERS) expect(SETS.map((s) => s.code)).toContain(character.set);
+    for (const character of CHARACTERS) for (const code of character.sets) expect(SETS.map((s) => s.code)).toContain(code);
   });
 
   // The engine's card file is downloaded by `npm run engine`.

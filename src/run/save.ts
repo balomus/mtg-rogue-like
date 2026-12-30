@@ -5,8 +5,8 @@ export const SAVE_KEY = "mtg-roguelike-run";
 
 export const serialize = (run: Run) => JSON.stringify(run);
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-const isCard = (value: unknown) => isObject(value) && ["set", "number", "name", "art", "rarity", "colors", "cost", "type"].every((key) => typeof value[key] === "string") && typeof value.mv === "number";
+export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+export const isCard = (value: unknown) => isObject(value) && ["set", "number", "name", "art", "rarity", "colors", "cost", "type"].every((key) => typeof value[key] === "string") && typeof value.mv === "number";
 const isCards = (value: unknown) => Array.isArray(value) && value.every(isCard);
 const isEntries = (value: unknown) => Array.isArray(value) && value.every((entry) => isObject(entry) && typeof entry.count === "number" && isCard(entry.card));
 
@@ -23,5 +23,19 @@ export function parse(text: string): Run | undefined {
   const cards = Array.isArray(run.packs) && run.packs.every(isCards) && isEntries(run.pool) && isEntries(run.picks);
   const opponent = run.opponent === undefined || (isObject(run.opponent) && typeof run.opponent.set === "string" && isEntries(run.opponent.deck));
   const bought = run.bought === undefined || (Array.isArray(run.bought) && run.bought.every((code) => typeof code === "string"));
-  if (numbers && words && cards && opponent && bought && ["playing", "won", "lost"].includes(run.status as string)) return run as unknown as Run;
+  const own = run.sets === undefined || (Array.isArray(run.sets) && run.sets.length > 0 && run.sets.every((code) => typeof code === "string"));
+  const pack = run.pack === undefined || typeof run.pack === "string";
+  if (numbers && words && cards && opponent && bought && own && pack && ["playing", "won", "lost"].includes(run.status as string)) return run as unknown as Run;
+}
+
+/** A saved run from a file, if it can be played with the content in use now. */
+export function importSave(text: string, pack: string | undefined, codes: string[]): { run: Run } | { problem: string } {
+  const run = parse(text);
+  if (!run) return { problem: "This file is not a saved run, or it is damaged." };
+  if (run.pack !== pack) {
+    return { problem: run.pack ? `This save needs the content pack "${run.pack}". Load that pack first, then import the save.` : `This save was made without a content pack. Remove "${pack}" first, then import the save.` };
+  }
+  const used = [run.set, run.lands, ...(run.sets ?? []), ...(run.bought ?? []), ...(run.opponent ? [run.opponent.set] : [])];
+  const missing = used.find((code) => !codes.includes(code));
+  return missing ? { problem: `This save uses a set the game does not have (${missing}).` } : { run };
 }

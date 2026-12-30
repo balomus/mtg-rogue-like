@@ -1,8 +1,8 @@
-// The screens of a run around its matches: pick a character, open the starting packs, then
+// The screens of a run around its matches: the start screen, open the starting packs, then
 // build a deck and play, until the run is won or lost. The run is saved after every change.
 import { useEffect, useState } from "react";
 import { bossOpponent, chooseBoss } from "../run/boss";
-import { CHARACTERS, loadRanking, loadSet, SETS, STARTING_PACKS } from "../run/content";
+import { CHARACTERS, loadRanking, loadSet, PACK, SETS } from "../run/content";
 import { collect, fromEntries, toDeck } from "../run/deck";
 import { buildOpponent } from "../run/opponent";
 import { openPack, type CardSet } from "../run/packs";
@@ -12,6 +12,7 @@ import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, shopOpen, shopSets } from "../run/shop";
 import { App } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
+import { Menu } from "./Menu";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
 import { Shop } from "./Shop";
@@ -35,7 +36,7 @@ export function Run() {
   const [playing, setPlaying] = useState(false);
   const [match, setMatch] = useState(0);
   const [error, setError] = useState<string>();
-  const [screen, setScreen] = useState<"deck" | "shop">("deck");
+  const [screen, setScreen] = useState<"menu" | "deck" | "shop">("menu");
   /** The first of the bought packs being opened now. */
   const [opening, setOpening] = useState<number>();
   const set = useSet(run && packSet(run, run.opened), setError);
@@ -56,7 +57,7 @@ export function Run() {
     if (!run || needed === undefined) return;
     // The same run and match always bring the same opponent.
     const random = seeded(run.seed + needed * 0x9e3779b9);
-    const boss = chooseBoss(needed, random);
+    const boss = isBoss(needed) ? chooseBoss(needed, random) : undefined;
     const code = boss?.set ?? SETS[Math.floor(random() * SETS.length)]!.code;
     const built = boss
       ? loadSet(code).then((set) => bossOpponent(boss, set))
@@ -69,12 +70,14 @@ export function Run() {
 
   async function begin(character: (typeof CHARACTERS)[number]) {
     try {
-      const starting = await loadSet(character.set);
+      const own = await Promise.all(character.sets.map(loadSet));
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       const random = seeded(seed);
-      const packs = Array.from({ length: STARTING_PACKS }, () => openPack(starting, random));
+      const packs = Array.from({ length: RULES.startingPacks }, (_, i) => openPack(own[i % own.length]!, random));
+      const sets = character.sets.length > 1 ? character.sets : undefined;
       setError(undefined);
-      setRun(startRun({ seed, character: character.id, set: character.set, packs, pool: [...collect(packs.flat()).values()] }));
+      setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool: [...collect(packs.flat()).values()] }));
+      setScreen("deck");
     } catch (cause) {
       setError(`Could not load the set: ${(cause as Error).message}`);
     }
@@ -88,26 +91,22 @@ export function Run() {
     }
     setRun(undefined);
     setPlaying(false);
-    setScreen("deck");
+    setScreen("menu");
     setOpening(undefined);
     setError(undefined);
   }
 
-  if (!run) {
+  if (!run || screen === "menu") {
     return (
-      <main className="run start">
-        <h1>Choose your character</h1>
-        <div className="characters">
-          {CHARACTERS.map((character) => (
-            <button key={character.id} type="button" onClick={() => void begin(character)}>
-              <b>{character.name}</b>
-              <span>{SETS.find((s) => s.code === character.set)?.name}</span>
-            </button>
-          ))}
-        </div>
-        {saved.broken && <p className="error">The saved run could not be read. Choosing a character replaces it.</p>}
-        {error && <p className="error">{error}</p>}
-      </main>
+      <Menu
+        run={run}
+        broken={saved.broken}
+        error={error}
+        onContinue={() => setScreen("deck")}
+        onBegin={(character) => void begin(character)}
+        onAbandon={end}
+        onImport={(imported) => (end(), setRun(imported))}
+      />
     );
   }
 
@@ -151,9 +150,14 @@ export function Run() {
         Match {run.match} of {RULES.matches}
         {isBoss(run.match) && " (boss)"}
       </h2>
-      <button type="button" onClick={() => window.confirm("Abandon this run? It cannot be brought back.") && end()}>
-        Abandon run
-      </button>
+      <span>
+        <button type="button" onClick={() => setScreen("menu")}>
+          Main menu
+        </button>{" "}
+        <button type="button" onClick={() => window.confirm("Abandon this run? It cannot be brought back.") && end()}>
+          Abandon run
+        </button>
+      </span>
       <p>
         Lives: {run.lives} · Coins: {run.coins}
       </p>

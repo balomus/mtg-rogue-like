@@ -179,6 +179,13 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
 .characters button:hover { border-color: #ffb35c; }
 .characters b { font-size: 1.3em; }
+.menu-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 2rem; }
+.menu-actions button:not(.done), .file { padding: 0.5em 1.2em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 8px; cursor: pointer; }
+.menu-actions button:not(.done):hover, .file:hover { border-color: #ffb35c; }
+/* The input stays reachable by keyboard, under its label. */
+.file { position: relative; }
+.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 2px solid #4fa3ff; }
 .run-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid #3a4652; }
 .run-status h2, .run-status p { margin: 0; }
 .run-status p { width: 100%; }
