@@ -9,6 +9,7 @@ import { createCardIndex, runMatch, type CardIndex, type Deck, type MatchResult 
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
 import { rankFor, type Rank } from "./likely";
+import { trackMarks, unmarked, type Marked } from "./marked";
 import { findImages, imageFor, imageKey, type Printing } from "./images";
 import { createPacer, type Settings } from "./pacing";
 import { pairPrepared, type Prepared } from "./prepared";
@@ -63,13 +64,15 @@ export interface State extends Settings {
   rank: Rank;
   /** Creatures that may cast their spell. */
   prepared: Prepared;
+  /** Saddled and warped permanents. */
+  marked: Marked;
   log: string[];
   /** Something the player should not miss: an automatic or refused answer. */
   notice?: string;
   error?: string;
 }
 
-const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
+const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), marked: unmarked(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
 let state: State = blank();
 const listeners = new Set<() => void>();
 
@@ -172,7 +175,7 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
       const image = imageFor(state.images, imageKey(creature.identity));
       if (image && !state.images.has(imageKey(spell.identity))) update({ images: new Map(state.images).set(imageKey(spell.identity), image) });
     }
-    update({ view, prepared, pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
+    update({ view, prepared, marked: trackMarks(state.marked, before, view), pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
     addLog(...found.map((event) => event.text));
     // The player's own attacks and blocks need only long enough to be seen moving.
     const moved =

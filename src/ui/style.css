@@ -119,6 +119,13 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .mark { padding: 0 8px; border: 1px solid #fff9; border-radius: 10px; background: #000d; font-size: 0.95em; font-weight: 700; white-space: nowrap; box-shadow: 0 0 6px #000; }
 .mark.prepared { background: #5b2d91; }
 .mark.level { background: #8a5a12; }
+.mark.leaving { background: #8c2f2f; }
+/* A long mark wraps within the card. */
+.marks .mark { max-width: 100%; box-sizing: border-box; white-space: normal; text-align: center; line-height: 1.15; }
+/* Pushed aside, as in paper. The picture itself is left as it is. */
+.side .card.phased { translate: 0 18%; outline: 3px dashed #9aa6b2; outline-offset: 5px; }
+.disc { gap: 2px; padding-inline: 2px; }
+.disc svg { width: 1.2em; height: 1.2em; fill: currentColor; }
 
 .stack { position: absolute; z-index: 3; right: 12px; top: 50%; transform: translateY(-50%); width: 24em; max-height: 70%; overflow: auto; margin: 0; padding: 8px; list-style: none; background: #10151be6; border: 1px solid #e8a13a; border-radius: 10px; }
 .stack li { display: flex; gap: 8px; padding-block: 4px; }

@@ -21,13 +21,13 @@ interface Props {
 }
 
 export function Card({ card, onClick, selected, badge, source, lunging, quiet }: Props) {
-  const { images, prepared } = useMatch();
+  const { images, prepared, marked } = useMatch();
   const [broken, setBroken] = useState(false);
   const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
   if ("visibility" in card && card.visibility === "hidden") return <div className="card back" />;
   const face = card as CardDto;
   const url = face.isFaceDown || broken ? undefined : imageFor(images, imageKey(face.identity));
-  classes.push(card.tapped && "tapped", card.isAttacking && "attacking");
+  classes.push(card.tapped && "tapped", card.isAttacking && "attacking", face.phasedOut && "phased");
   const status = statusOf(card);
   // Damage is shown as toughness lost, so it needs no words of its own.
   const words = rest(hasPower(face) ? { ...face, damage: 0 } : face).join(" · ");
@@ -36,7 +36,9 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const sick = face.summoningSick && face.types?.includes("Creature") && !face.keywords.includes("Haste");
   const keywords = face.zone === "battlefield" ? shownKeywords(sick ? [...face.keywords, "Summoning Sickness"] : face.keywords) : [];
   const spell = face.zone === "battlefield" ? prepared.get(card.id) : undefined;
-  const marks: Mark[] = face.zone === "battlefield" ? [...(spell ? [["Prepared", "prepared"] as Mark] : []), ...marksOf(face)] : [];
+  const marks: Mark[] = face.zone === "battlefield" ? [...(spell ? [["Prepared", "prepared"] as Mark] : []), ...marksOf(face)] : marksElsewhere(face);
+  if (face.zone === "battlefield" && marked.saddled.has(card.id)) marks.push(["Saddled", "level"]);
+  if (face.zone === "battlefield" && marked.warped.has(card.id)) marks.push(["Warped: leaves at end step", "leaving"]);
   return (
     <button
       type="button"
@@ -45,7 +47,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
       // Read by the large preview.
       data-image={url}
       data-text={`${card.identity.name} ${card.manaCost}\n${card.text}`}
-      data-status={[keywords.map(([name]) => name).join(", "), status, spell && `Prepared: may cast ${spell.identity.name}`].filter(Boolean).join("\n")}
+      data-status={[keywords.map(([name]) => name).join(", "), status, ...marks.map(([text]) => text).filter((text) => !status.includes(text)), spell && `May cast ${spell.identity.name}`].filter(Boolean).join("\n")}
       onClick={onClick}
     >
       {url ? (
@@ -82,10 +84,13 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
       )}
       <span className="discs">
         {Object.entries(face.counters).map(([kind, count]) => {
-          const { color } = counterKind(kind);
+          const { color, icon } = counterKind(kind);
+          // A keyword counter shows the keyword's icon, and a few others have a symbol of their own.
+          const [keyword] = shownKeywords([kind]);
           return (
             <span key={kind} className="disc" style={{ background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${color}, white 25%), ${color} 75%)`, color: inkOn(color) }} aria-label={counterWords(kind, count)}>
-              {count}
+              {keyword ? <KeywordIcons keywords={[keyword]} /> : icon && <i className={`ms ms-counter-${icon}`} />}
+              {(count > 1 || (!keyword && !icon)) && count}
             </span>
           );
         })}
@@ -138,9 +143,17 @@ function choicesOf(card: CardDto, color: (code: keyof typeof COLOR_NAMES) => str
 /** What it says, and the kind of thing it is, which colours it. */
 type Mark = [text: string, kind: string];
 
+/** Why a card off the battlefield is worth remembering. */
+function marksElsewhere(card: CardDto): Mark[] {
+  if (card.zone !== "exile") return [];
+  const why = card.isWarpExiled ? "Warped: cast later" : card.isPlotted ? "Plotted" : card.isOnAdventure ? "On an adventure" : card.isSuspended ? "Suspended" : undefined;
+  return why ? [[why, "level"]] : [];
+}
+
 /** The markers a card on the battlefield would have beside it in paper. */
 function marksOf(card: CardDto): Mark[] {
   const marks: Mark[] = [];
+  if (card.phasedOut) marks.push(["Phased out", "leaving"]);
   if (card.subtypes?.includes("Class")) marks.push([`Level ${card.classLevel ?? 1}`, "level"]);
   if (card.subtypes?.includes("Room")) {
     const doors = card.unlockedDoors ?? [];
