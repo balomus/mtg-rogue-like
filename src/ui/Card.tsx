@@ -1,3 +1,4 @@
+import { counterKind, counterWords, inkOn } from "./counters";
 import type { CardDto, CardView } from "@manabrew/protocol";
 import { useState } from "react";
 import { imageFor, imageKey } from "./images";
@@ -77,29 +78,21 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
           {chosen && <span><Symbols text={chosen} /></span>}
         </span>
       )}
-      {face.zone === "battlefield" && (
-        <span className="discs">
-          {Object.entries(face.counters).map(
-            ([name, count]) =>
-              DISCS[name] && (
-                <span key={name} className={`disc ${DISCS[name].kind}`} aria-label={`${count} ${DISCS[name].label} counters`}>
-                  {count}
-                </span>
-              ),
-          )}
-        </span>
-      )}
+      <span className="discs">
+        {Object.entries(face.counters).map(([kind, count]) => {
+          const { color } = counterKind(kind);
+          return (
+            <span key={kind} className="disc" style={{ background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${color}, white 25%), ${color} 75%)`, color: inkOn(color) }} aria-label={counterWords(kind, count)}>
+              {count}
+            </span>
+          );
+        })}
+      </span>
       {card.tapped && <i className="ms ms-tap turned-mark" aria-hidden />}
       {badge && <span className="badge">{badge}</span>}
     </button>
   );
 }
-
-/** Shown as a disc on the card, not as words under it. */
-const DISCS: Record<string, { label: string; kind: string }> = {
-  P1P1: { label: "+1/+1", kind: "plus" },
-  M1M1: { label: "-1/-1", kind: "minus" },
-};
 
 const hasPower = (card: CardDto) => card.power != null && card.zone === "battlefield";
 
@@ -113,7 +106,6 @@ function Stat({ now, base }: { now: string | null; base?: number }) {
 function rest(card: CardDto): string[] {
   const parts: string[] = [];
   if (card.damage) parts.push(`${card.damage} dmg`);
-  for (const [name, count] of Object.entries(card.counters)) if (!DISCS[name]) parts.push(`${count} ${name}`);
   return parts;
 }
 
@@ -136,7 +128,7 @@ function choicesOf(card: CardDto, color: (code: keyof typeof COLOR_NAMES) => str
 
 /** All of it in words, for the large preview. */
 export function statusOf(card: CardDto): string {
-  const discs = Object.entries(card.counters).flatMap(([name, count]) => (DISCS[name] ? [`${count} ${DISCS[name].label} counter${count === 1 ? "" : "s"}`] : []));
+  const counters = Object.entries(card.counters).map(([kind, count]) => counterWords(kind, count));
   const chosen = card.zone === "battlefield" ? choicesOf(card, (code) => COLOR_NAMES[code]) : "";
-  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...rest(card), ...discs, ...(chosen ? [`Chosen: ${chosen}`] : [])].join(" · ");
+  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...rest(card), ...counters, ...(chosen ? [`Chosen: ${chosen}`] : [])].join(" · ");
 }

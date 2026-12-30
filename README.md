@@ -27,6 +27,8 @@ Card lists and booster odds come from [MTGJSON](https://mtgjson.com/) (MIT). Pac
 
 The rules engine is [Forge](https://github.com/Card-Forge/forge), compiled to WebAssembly by [Manabrew](https://github.com/witchesofthehill/manabrew).
 
+The counter names and colours in [content/counters.json](content/counters.json) are Forge's, GPL-3.0.
+
 The card rankings are Forge's draft rankings, and the opponent deck builder is a simpler version of Forge's `LimitedDeckBuilder`, both GPL-3.0.
 
 Keyword icons, mana and tap symbols are from the [Mana font](https://github.com/andrewgioia/mana) by Andrew Gioia. The symbol designs are property of Wizards of the Coast, and the font's open license does not cover them. [content/keyword-icons.game-icons.json](content/keyword-icons.game-icons.json) is a replacement set from [game-icons.net](https://game-icons.net) by Lorc, Delapouite, Zeromancer and Skoll, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): copy it over `keyword-icons.json` to use it.

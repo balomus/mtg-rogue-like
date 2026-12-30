@@ -54,7 +54,7 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Triggers and what they do** are held briefly, with a small pulse on the card, so they can be followed (`triggerMs` in `content/pacing.json`).
 - **Choices made for a card,** such as a colour, show under it and in the large view.
 - **Damage on a creature** shows as lower toughness under the card, in red, until it wears off. The large view still gives the real toughness and the damage.
-- **Proposed, not agreed:** colored labels for other counter types, using Forge's `CounterEnumType` list in a JSON file, with credit.
+- **Every kind of counter** (2026-12-30) is a coloured disc with its number on the card, one for each kind; the large view names them. Names and colours are in `content/counters.json`, from Forge's `CounterEnumType`.
 - **Token art** is the official token from the set of the card that made it, for example Bloomburrow's Food from a Bloomburrow card.
 - **Paying mana:** auto-pay, with the option to tap chosen sources by hand.
 - **Opening packs feels like a real one:** the sealed pack's picture, a tearing animation, then the cards turning over, rare ones last.

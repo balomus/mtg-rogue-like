@@ -1,4 +1,5 @@
 // What changed between two boards, and how long each change should stay up to be followed.
+import { counterKind } from "./counters";
 import type { CardDto, GameViewDto } from "@manabrew/protocol";
 import { imageKey } from "./images";
 import timing from "../../content/pacing.json";
@@ -15,7 +16,6 @@ export interface GameEvent {
   pulse?: string;
 }
 
-export const COUNTERS: Record<string, string> = { P1P1: "+1/+1", M1M1: "-1/-1" };
 
 export function events(before: GameViewDto | undefined, after: GameViewDto): GameEvent[] {
   if (!before) return [];
@@ -57,7 +57,7 @@ export function events(before: GameViewDto | undefined, after: GameViewDto): Gam
     if (card.at === "battlefield" && old?.at === "battlefield") {
       const counters = [...new Set([...Object.keys(card.counters ?? {}), ...Object.keys(old.counters ?? {})])].flatMap((kind) => {
         const change = (card.counters?.[kind] ?? 0) - (old.counters?.[kind] ?? 0);
-        return change ? [`${change > 0 ? "+" : ""}${change} ${COUNTERS[kind] ?? kind} counter`] : [];
+        return change ? [`${change > 0 ? "+" : ""}${change} ${counterKind(kind).name} counter`] : [];
       });
       // Effects wearing off at the end of a turn need no stop.
       const resized = (card.power !== old.power || card.toughness !== old.toughness) && after.turn === before.turn && after.step !== "cleanup";
