@@ -26,7 +26,8 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
   if ("visibility" in card && card.visibility === "hidden") return <div className="card back" />;
   const face = card as CardDto;
-  const url = face.isFaceDown || broken ? undefined : imageFor(images, imageKey(face.identity));
+  // A token copying a card has no token picture of its own, so it takes the card's.
+  const url = face.isFaceDown || broken ? undefined : imageFor(images, imageKey(face.identity)) ?? (face.isCopy ? images.get(face.identity.name) : undefined);
   classes.push(card.tapped && "tapped", card.isAttacking && "attacking", face.phasedOut && "phased");
   const status = statusOf(card);
   // Damage is shown as toughness lost, so it needs no words of its own.
@@ -39,6 +40,8 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const marks: Mark[] = face.zone === "battlefield" ? [...(spell ? [["Prepared", "prepared"] as Mark] : []), ...marksOf(face)] : marksElsewhere(face);
   if (face.zone === "battlefield" && marked.saddled.has(card.id)) marks.push(["Saddled", "level"]);
   if (face.zone === "battlefield" && marked.warped.has(card.id)) marks.push(["Warped: leaves at end step", "leaving"]);
+  const goes = face.zone === "battlefield" ? marked.temporary.get(card.id) : undefined;
+  if (goes) marks.push([goes, "leaving"]);
   return (
     <button
       type="button"
@@ -90,7 +93,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
           return (
             <span key={kind} className="disc" style={{ background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${color}, white 25%), ${color} 75%)`, color: inkOn(color) }} aria-label={counterWords(kind, count)}>
               {keyword ? <KeywordIcons keywords={[keyword]} /> : icon && <i className={`ms ms-counter-${icon}`} />}
-              {(count > 1 || (!keyword && !icon)) && count}
+              {discText(face, kind, count, Boolean(keyword || icon))}
             </span>
           );
         })}
@@ -106,6 +109,15 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
       {badge && <span className="badge">{badge}</span>}
     </button>
   );
+}
+
+/** +1/+1 counters say what they add up to, and station counters how many are wanted. */
+function discText(card: CardDto, kind: string, count: number, hasIcon: boolean) {
+  const sign = { P1P1: "+", M1M1: "-" }[kind.toUpperCase().replace(/[^A-Z0-9]/g, "")];
+  if (sign) return `${sign}${count}/${sign}${count}`;
+  const goal = kind.toUpperCase() === "CHARGE" ? card.stationLevels?.find((level) => level.threshold > count)?.threshold : undefined;
+  if (goal) return `${count}/${goal}`;
+  return (count > 1 || !hasIcon) && count;
 }
 
 const hasPower = (card: CardDto) => card.power != null && card.zone === "battlefield";

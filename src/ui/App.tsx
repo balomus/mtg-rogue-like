@@ -145,7 +145,7 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
     // A card doing something of its own, or carrying something, stands alone.
     if (c.isAttacking || c.attachedTo || c.attachmentIds.length || busy.has(c.id) || controls.lunging?.has(c.id)) return;
     return JSON.stringify([
-      imageKey(c.identity), match.prepared.has(c.id), match.marked.warped.has(c.id), match.marked.saddled.has(c.id), c.phasedOut, c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
+      imageKey(c.identity), match.prepared.has(c.id), match.marked.warped.has(c.id), match.marked.saddled.has(c.id), match.marked.temporary.get(c.id), c.phasedOut, c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
       controls.cards.has(c.id), controls.selected.has(c.id), controls.badges.get(c.id), controls.source === c.id,
     ]);
   };
@@ -160,7 +160,8 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
     return (
       <div key={host.id} className="attached" style={{ "--under": under.length } as CSSProperties}>
         {under.map((c, i) => (
-          <div key={c.id} className="under" style={{ "--i": i } as CSSProperties}>
+          // One that someone else controls says whose it is.
+          <div key={c.id} className={`under ${c.controllerId === host.controllerId ? "" : c.controllerId === me.id ? "yours" : "opponents"}`} style={{ "--i": i } as CSSProperties}>
             {card(c)}
           </div>
         ))}
@@ -818,7 +819,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         .find((cards) => input.cards.every((c) => cards.some((other) => other.id === c.id)));
       const others = (pending.looked ?? pile ?? []).filter((c) => !ids.has(c.id));
       controls.body = [...describe(input.presentation)];
-      const station = input.presentation.title === "Tap for cost" && /station/i.test(pending.prompt.sourceAbilityText ?? "");
+      const station = `${input.presentation.title} ${input.presentation.description ?? ""}`.includes("Tap for cost") && /station/i.test(pending.prompt.sourceAbilityText ?? "");
       if (station) controls.title = "Tap a creature to station: its power is added";
       controls.body = [
         controls.body,
@@ -832,7 +833,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         const power = chosenIds.reduce((sum, id) => sum + Math.max(0, Number(byId.get(id)?.power ?? 0)), 0);
         const short = need > 0 && power < need;
         // Where power is what counts, how many to choose is beside the point.
-        controls.body = need > 0 ? [describe(input.presentation), <p key="board">Click them on the board.</p>, <p key="power" className="power">Power {power} of {need} needed</p>] : [controls.body, <p key="board">Click them on the board.</p>];
+        controls.body = station ? [<p key="help">Choose 1.</p>, <p key="board">Click it on the board.</p>] : need > 0 ? [describe(input.presentation), <p key="board">Click them on the board.</p>, <p key="power" className="power">Power {power} of {need} needed</p>] : [controls.body, <p key="board">Click them on the board.</p>];
         const answer = () => send({ type: "chooseCardsDecision", chosenCardIds: chosenIds });
         // Choosing none turns the cost down, so the button says that.
         const turnDown = !chosenIds.length && input.min === 0 ? decline() ?? (station || need > 0 ? "Cancel" : undefined) : undefined;
