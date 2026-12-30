@@ -198,16 +198,19 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Not yet agreed:** play-test slice 2, then build slice 3, the shop, see "Run loop".
+**Next in the agreed build order:** slice 3, the shop, see "Run loop", "Coin values" and "Card pool". Give a short plan before building.
 
 Slice 1 (packs to match) was built and played by hand on 2026-12-28.
 
-Slice 2 (the run) was built on 2026-12-28. Checked with tests, a bot game with built decks from each of the 14 sets, and headless Chrome. Not yet played by hand.
+Slice 2 (the run) was built on 2026-12-28 and has been played by hand in part. The match screen feedback from that was acted on
+on 2026-12-29: each set's own land art, one prompt for searches, a column per destination for scry and surveil,
+a shorter action list, and creatures apart from other permanents. A whole run has not been played.
 
 - `src/run/run.ts` has the run rules, `opponent.ts` builds decks from simulated packs, `save.ts` reads and writes the save; `src/ui/Run.tsx` has the screens.
 - `scripts/build-rankings.mjs` writes `content/rankings/` from Forge's draft rankings.
 - The opponent builder leaves out nonbasic lands and Forge's card-synergy hints. With few packs it takes a third color or more.
 - `?test=` addresses go straight to a match; `?test=combat` has an aura and creatures to block with.
+- `?test=search` has a library search and surveil; `?test=hand` has a hand search, auras and other permanents.
 - Pack pictures use the product number MTGJSON gives, see "Decisions". Without a picture the pack is drawn with the set's name.
   No clause allowing reuse was found in TCGplayer's terms, which could not be read automatically.
 - The opening animation plays even when the system asks for reduced motion (the user's Windows does).
@@ -219,6 +222,7 @@ Not yet checked by hand since the last fixes:
   did stop after blocks, so the likely cause was that the prompt did not say so. If it recurs, record what the prompt said.
 - Two blockers on one attacker, seen only with blockers placed by a test script.
 - First strike: two damage steps are correct by the rules.
+- A search of a graveyard, and an aura on a creature since the battlefield was split (2026-12-29).
 
 ## How Rogue Duelist works
 
