@@ -541,6 +541,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
     case "chooseAttackers": {
       controls.title = "Choose attackers";
       const fallback = input.attackTargets.find((t) => t.kind === "player") ?? input.attackTargets[0];
+      const targetName = (t: (typeof input.attackTargets)[number]) => (t.kind === "player" ? "Opponent" : name(t.id));
       const targetOf = (id: string) => {
         const option = input.attackers.find((a) => a.attackerId === id)!;
         const wanted = picks.assigned[id] ?? option.suggestedTargetId ?? fallback?.id;
@@ -549,22 +550,35 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       const ids = [...new Set([...input.attackers.filter((a) => a.mustAttack).map((a) => a.attackerId), ...picks.ids])];
       controls.selected = new Set(ids);
       controls.lunging = controls.selected;
-      for (const { attackerId } of input.attackers) controls.cards.set(attackerId, () => pick({ ids: toggle(picks.ids, attackerId) }));
+      const drop = (id: string) => {
+        const { [id]: _, ...assigned } = picks.assigned;
+        pick({ ids: toggle(picks.ids, id), assigned });
+      };
+      for (const { attackerId } of input.attackers) controls.cards.set(attackerId, () => drop(attackerId));
+      const several = input.attackTargets.length > 1;
+      /** Sends the attackers picked since the last time, or if there are none, all of them. */
+      const aim = (target: string) => {
+        const fresh = ids.filter((id) => !picks.assigned[id]);
+        pick({ assigned: { ...picks.assigned, ...Object.fromEntries((fresh.length ? fresh : ids).map((id) => [id, target])) } });
+      };
+      if (several && ids.length) {
+        for (const t of input.attackTargets) (t.kind === "player" ? controls.players : controls.cards).set(t.id, () => aim(t.id));
+        for (const id of ids) {
+          const at = input.attackTargets.find((t) => t.id === targetOf(id));
+          if (at && at !== fallback) controls.badges.set(id, `at ${targetName(at)}`);
+        }
+      }
       controls.primary = () =>
         send({ type: "declareAttackers", assignments: ids.map((attackerId) => ({ attackerId, targetId: targetOf(attackerId) })) });
+      const all = input.attackers.map((a) => a.attackerId);
       controls.body = [
         input.error && <p key="error" className="error">{input.error}</p>,
-        <p key="help">Click your creatures to attack with them.</p>,
-        input.attackTargets.length > 1 &&
-          ids.map((id) => (
-            <label key={id}>
-              {name(id)} attacks{" "}
-              <select value={targetOf(id)} onChange={(e) => pick({ assigned: { ...picks.assigned, [id]: e.target.value } })}>
-                {input.attackTargets.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-            </label>
-          )),
-        button("Attack with all", () => pick({ ids: input.attackers.map((a) => a.attackerId) })),
+        <p key="help">Click your creatures to attack with them.{several && " To attack something else, pick them, then click it."}</p>,
+        ...(several
+          ? input.attackTargets.map((t) =>
+              button(`All attack ${targetName(t)} (${ids.filter((id) => targetOf(id) === t.id).length} now)`, () => pick({ ids: all, assigned: Object.fromEntries(all.map((id) => [id, t.id])) }), false, t.id),
+            )
+          : [button("Attack with all", () => pick({ ids: all }))]),
       ];
       controls.main = button(ids.length ? `Attack with ${ids.length}` : "No attack", controls.primary, false, "confirm");
       break;
@@ -698,7 +712,25 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         input.cancellable && button("Cancel", () => send({ type: "cancel" })),
       ];
       // Having picked some already, picking no more is not a slip.
-      controls.main = button("Confirm", unlessMistaken(!chosen.length && !input.chosenTargets && input.candidates.length > 0, () => send({ type: "boardTargets", chosen })), !complete);
+      const confirm = () => button("Confirm", unlessMistaken(!chosen.length && !input.chosenTargets && input.candidates.length > 0, () => send({ type: "boardTargets", chosen })), !complete);
+      controls.main = confirm();
+      const heaped = input.candidates.flatMap((c) => {
+        const card = c.kind === "player" ? undefined : byId.get(c.id);
+        return card && (card.zone === "graveyard" || card.zone === "exile") ? [card] : [];
+      });
+      if (heaped.length && heaped.length === input.candidates.length) {
+        controls.dialog = (
+          <>
+            <h2>
+              {pending.prompt.sourceCard?.identity.name}: choose {input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`} from a {heaped[0]!.zone}
+            </h2>
+            <div className="choices">
+              {heaped.map((c) => <Card key={c.id} card={c} selected={picks.ids.includes(c.id)} onClick={controls.cards.get(c.id)} badge={view.players.find((p) => p.id === c.ownerId)?.isHuman ? undefined : "opponent's"} />)}
+            </div>
+            <div className="confirm">{confirm()}</div>
+          </>
+        );
+      }
       break;
     }
     case "chooseBoolean":
@@ -725,8 +757,23 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       if (station) controls.title = "Tap a creature to station: its power is added";
       controls.body = [
         controls.body,
-        <p key="help">{station ? "Choose 1, or confirm with none to cancel." : `Choose ${input.min === input.max ? input.min : `${input.min} to ${input.max}`}.`}</p>,
+        <p key="help">{station ? "Choose 1." : `Choose ${input.min === input.max ? input.min : `${input.min} to ${input.max}`}.`}</p>,
       ];
+      const chosenIds = picks.ids.filter((id) => ids.has(id));
+      if (input.cards.every((c) => byId.get(c.id)?.zone === "battlefield")) {
+        for (const c of input.cards) controls.cards.set(c.id, () => pick({ ids: toggle(picks.ids, c.id, input.max) }));
+        // Crew, saddle and the like ask for an amount of power.
+        const need = Number(`${input.presentation.title} ${input.presentation.description ?? ""}`.match(/total power (\d+)/)?.[1] ?? 0);
+        const power = chosenIds.reduce((sum, id) => sum + Math.max(0, Number(byId.get(id)?.power ?? 0)), 0);
+        const short = need > 0 && power < need;
+        // Where power is what counts, how many to choose is beside the point.
+        controls.body = need > 0 ? [describe(input.presentation), <p key="board">Click them on the board.</p>, <p key="power" className="power">Power {power} of {need} needed</p>] : [controls.body, <p key="board">Click them on the board.</p>];
+        const answer = () => send({ type: "chooseCardsDecision", chosenCardIds: chosenIds });
+        const cancel = !chosenIds.length && input.min === 0 && (station || need > 0);
+        controls.main = button(cancel ? "Cancel" : "Confirm", cancel ? answer : unlessMistaken(!chosenIds.length, answer), !cancel && (short || chosenIds.length < input.min), "confirm");
+        controls.primary = !short && chosenIds.length && chosenIds.length >= input.min ? answer : undefined;
+        break;
+      }
       controls.dialog = chooser(byName(input.cards), input.max, byName(others));
       controls.main = button("Confirm", unlessMistaken(!picks.ids.length && input.cards.length > 0, () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids })), picks.ids.length < input.min || picks.ids.length > input.max);
       break;
