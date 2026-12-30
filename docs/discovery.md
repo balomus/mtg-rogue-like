@@ -92,7 +92,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Choosing a creature type** (2026-12-30): search over every type, with the types in the player's deck offered first.
 - **Cards playable from a graveyard or exile** (2026-12-30) are in a second hand to the right, with a purple glow when they can be played. Picks that are only from the hand are made in the hand.
 - **Summoning sickness** (2026-12-30) shows on every creature, whoever's turn it is.
-- **Bought packs** (2026-12-30) go straight to opening after purchase, with the option to skip the animation kept. Not built yet.
+- **Bought packs** (2026-12-30) go straight to opening after purchase, with the option to skip the animation kept.
 - **Saving mid-match** (2026-12-30) matters more than replays. A replay may be re-run from the same saved data, with its limits accepted.
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 
