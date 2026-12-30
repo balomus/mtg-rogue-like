@@ -51,7 +51,7 @@ Close the tab on turn 4, reopen, choose to continue, and be exactly where you we
   Six matches with `forgeAiPolicy: "deterministic-v1"` and six without, 11 to 19 turns. Catch-up took 7 to 13 s, about 45 ms per answer.
 - Use that setting anyway: without it the AI has a time limit per decision, so a slower or busy computer could play differently. It was not seen here.
 - A saved match will not survive an engine update: the engine's notes (manabrew `docs/DECISION_REPLAY.md`) say replay needs the same build.
-- Not tried: a person's answers (undoing mana, cancelling, ordering), a slow computer, Firefox. Not designed yet.
+- Not tried: a person's answers (undoing mana, cancelling, ordering), a slow computer, Firefox. Design: [match-saving.md](match-saving.md).
 
 ## 4. Replays
 

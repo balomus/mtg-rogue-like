@@ -95,6 +95,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Bought packs** (2026-12-30) go straight to opening after purchase, with the option to skip the animation kept.
 - **Saving mid-match** (2026-12-30) matters more than replays. A replay may be re-run from the same saved data, with its limits accepted.
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
+- **Resuming a match** (2026-12-30): by replaying it from the seed and answers. A wait of about 10 seconds is fine. Design: [match-saving.md](match-saving.md).
 
 ## Run loop
 
