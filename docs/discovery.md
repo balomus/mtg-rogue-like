@@ -104,7 +104,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Run shape:** 8 matches, bosses at 4 and 8, best of one, 20 life, 3 lives.
 - **After a win:** collect coins (see "Coin values"), visit the shop, face the next opponent.
 - **After a loss:** collect coins, visit the shop, face the same opponent with the same deck. The payout is kept low, so that winning is what pays.
-- **Closing the tab mid-match** restarts the match with no penalty. This is a casual mode, so abuse is not a concern.
+- **Closing the tab mid-match** loses nothing: Continue resumes it. See [match-saving.md](match-saving.md).
 - **Engine failure:** replay the match, with no life lost and no coins.
 - **Shop packs:** the character's set, plus two other sets that change after each win.
 - **Deck editing:** between any two matches the player can change the deck or build a new one from their whole collection.
@@ -224,8 +224,10 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 Agreed on 2026-12-30, in this order:
 
 1. **Finish playtest finding L16** (odd or even not shown), on the open `engine-choices` pull request. It waits on the engine build.
-2. **Open bought packs straight away.**
-3. **Test whether mid-match saving can work** (ideas 3 and 4 in [ideas.md](ideas.md)): a throwaway experiment, replaying a match from the shuffle seed and recorded decisions. Design comes after.
+   A new engine build also restarts any saved match.
+2. **Play match saving by hand** ([match-saving.md](match-saving.md)), then merge its pull request.
+
+Opening bought packs straight away is done, and the replay experiment led to match saving.
 
 The other Low and Feel findings are fixed and merged (pull requests #33 to #36). None of it has been played by hand.
 

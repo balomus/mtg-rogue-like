@@ -1,11 +1,11 @@
 # Saving a match in progress
 
-**Status:** proposed on 2026-12-30, not built.
+**Status:** built on 2026-12-30, not yet played by hand. The record and replay are in `src/engine/match.ts`, the saved entry in `src/run/resume.ts`.
 
 ## What the player sees
 
 - Close or reload the tab mid-match, open the game, press **Continue**: a progress bar, then the match as it was, at the same decision.
-- The wait grows with the match. About 10 s for a 15 to 19 turn game on a fast desktop.
+- The wait grows with the match. On a fast desktop: 6 s at turn 10, and about 10 s for a 15 to 19 turn game (engine time).
 - If the match cannot be restored, a message says so and it starts again with no penalty, as today.
 
 ## How it works
@@ -26,7 +26,7 @@ A second `localStorage` entry, beside the run, rewritten after each answer:
 | Shuffle seed | Today the engine takes one from the clock; we will choose it |
 | Each answer, in order, with the engine's check of the game at that point | To replay, and to notice any difference |
 
-The answers took 11 to 14 KB in the experiment. The size with the checks has not been measured.
+The whole entry is about 30 KB for a game of 180 answers.
 
 ### Engine settings
 
@@ -55,15 +55,19 @@ If writing it fails (storage full), the match goes on and only resuming is lost.
 
 ## Not restored
 
+- The brief damage number beside a life total.
 - "End turn" and targets picked but not yet sent: the game asks again. "Full control" resets on reload, as it does today.
 - Exported saves do not include a match in progress.
 - Watching replays and undo. The same data could serve both later.
 
-## Before it ships
+## Checked
 
-1. A test on the real engine: record a match, replay it, and compare. The test bot also undoes mana, cancels a payment, orders triggers and picks several targets.
-2. The same in headless Chrome across a reload, with the computer kept busy.
-3. Played by hand: reload during mana payment, combat, a search and the opponent's turn.
+- On the real engine (`tests/resume.test.ts`): a record replayed to the end gives the same boards and result, a replay from halfway
+  carries on, and a changed check is refused. The player there also taps by hand, undoes mana and cancels payments.
+- In headless Chrome across reloads, up to turn 10, once with the computer kept busy: same board. Also an old engine version,
+  a changed check and conceding.
+- **Not yet:** ordering triggers, picking several targets, reloading in the middle of a payment or a search, a game played by
+  hand, Firefox.
 
 ## Decided
 
