@@ -92,6 +92,8 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Choosing a creature type** (2026-12-30): search over every type, with the types in the player's deck offered first.
 - **Cards playable from a graveyard or exile** (2026-12-30) are in a second hand to the right, with a purple glow when they can be played. Picks that are only from the hand are made in the hand.
 - **Summoning sickness** (2026-12-30) shows on every creature, whoever's turn it is.
+- **Bought packs** (2026-12-30) go straight to opening after purchase, with the option to skip the animation kept. Not built yet.
+- **Saving mid-match** (2026-12-30) matters more than replays. A replay may be re-run from the same saved data, with its limits accepted.
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 
 ## Run loop
@@ -218,8 +220,13 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-The match screen was playtested on 2026-12-30. The fixes chosen under "Fix plan" in `docs/playtest.md` are done; its Low and Feel findings are not chosen.
-Agreed next: go through the Low and Feel findings with the user, who picks which to fix, then fix those.
+Agreed on 2026-12-30, in this order:
+
+1. **Finish playtest finding L16** (odd or even not shown), on the open `engine-choices` pull request. It waits on the engine build.
+2. **Open bought packs straight away.**
+3. **Test whether mid-match saving can work** (ideas 3 and 4 in [ideas.md](ideas.md)): a throwaway experiment, replaying a match from the shuffle seed and recorded decisions. Design comes after.
+
+The other Low and Feel findings are fixed and merged (pull requests #33 to #36). None of it has been played by hand.
 
 Slice 5 (content packs, save export and import, the start screen) was built on 2026-12-30 and checked in headless Chrome; it has not been played by hand.
 `src/run/content.ts` is the one place content comes from, `pack.ts` checks and applies packs, `src/ui/Menu.tsx` is the start screen, and `examples/example-pack.json` is a sample.
