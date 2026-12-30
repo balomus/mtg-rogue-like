@@ -23,7 +23,7 @@ Chosen by the user on 2026-12-30. Fix in this order. "Best shot" means the fixer
 | 3 | H2 speed | Best shot | Done |
 | 4 | H5 class level | Best shot | Done |
 | 5 | H1 scry | Show which end is "top" and which is "bottom" of the library, and reorder horizontally. Must be easy to understand at a glance | Done |
-| 6 | M1, M3, M6, M17: unreadable lists and prompts | Best shot (the user was not sure what this group meant, so show before and after) | |
+| 6 | M1, M3, M6, M17: unreadable lists and prompts | Best shot (the user was not sure what this group meant, so show before and after) | Done |
 | 7 | M9, M11, M13, M16: state you cannot see | Best shot | |
 | 8 | M7, M10, M15: picking away from the board | Best shot | |
 | 9 | M14: match result | A clear result that shows what was earned (coins and any other rewards) and stays until the player clicks | |

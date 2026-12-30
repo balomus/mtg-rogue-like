@@ -1,7 +1,7 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
-import { choiceControls, plain, unlessMistaken } from "./choices";
+import { choiceControls, unlessMistaken } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
 import { group } from "./group";
 import { imageFor, imageKey } from "./images";
@@ -12,6 +12,7 @@ import { Library, Pile } from "./Piles";
 import { Preview } from "./Preview";
 import type { Prepared } from "./prepared";
 import { Symbols } from "./Symbols";
+import { letters, plain } from "./words";
 import { noAttack, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
 
 /** What the player has picked so far for the current prompt. */
@@ -27,6 +28,7 @@ interface Picks {
 interface Controls {
   title: string;
   body?: ReactNode;
+  self?: string;
   /** The big button. */
   main?: ReactNode;
   /** Cards to choose from or look at, shown over the board. */
@@ -269,7 +271,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
                 {spell.sourceCard && card(spell.sourceCard)}
                 <div>
                   <b>{spell.identity?.name || spell.sourceCard?.identity.name}</b> ({spell.controllerId === me.id ? "yours" : "opponent's"})
-                  <p><Symbols text={plain(spell.text)} /></p>
+                  <p><Symbols text={plain(spell.text, spell.sourceCard?.identity.name)} /></p>
                   {spell.targets.length > 0 && <p>Targets: {spell.targets.map((t) => nameOf(view, t)).join(", ")}</p>}
                   {controls.cards.has(spell.id) && <button type="button" onClick={controls.cards.get(spell.id)}>Target this</button>}
                 </div>
@@ -403,6 +405,9 @@ function nameOf(view: GameViewDto, target: Pick<TargetRef, "kind" | "id">): stri
 /** By name, so as not to give away the order of a library. */
 const byName = (cards: CardDto[]) => [...cards].sort((a, b) => a.identity.name.localeCompare(b.identity.name));
 
+/** The first of each set of choices that come to the same thing. */
+const distinct = <T,>(items: T[], key: (item: T) => string) => [...new Map(items.map((item) => [key(item), item] as const).reverse()).values()].reverse();
+
 const toggle = (ids: string[], id: string, max = Infinity) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids;
 
@@ -415,6 +420,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
     <button type="button" key={key} disabled={disabled} onClick={onClick}><Symbols text={label} /></button>
   );
   const name = (id: string) => nameOf(view, { kind: "card", id });
+  const byId = new Map(visibleCards(view).map((c) => [c.id, c]));
   /** `others` are there to be seen, and cannot be picked. */
   const chooser = (cards: CardDto[], max: number, others: CardDto[] = []) => (
     <div className="choices">
@@ -426,7 +432,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
   );
   const describe = (p: { title: string; description?: string; text?: string }) => {
     controls.title = p.title;
-    return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={t!} /></p>);
+    return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={plain(t!, pending.prompt.sourceCard?.identity.name)} /></p>);
   };
 
   switch (input.type) {
@@ -467,7 +473,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       const creatureOf = new Map([...prepared].map(([creature, spell]) => [spell.id, creature]));
       const on = (a: (typeof input.actions)[number]) => creatureOf.get(a.cardId) ?? a.cardId;
       const label = (a: (typeof input.actions)[number]) =>
-        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${a.description}` : `Undo mana: ${name(a.cardId)}`;
+        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}` : `Undo: tap ${name(a.cardId)}`;
       const act = (actionId: string) => send({ type: "act", actionId });
       // Every untapped land can make mana; lighting them all up would hide what else can be done.
       const mana = (a: (typeof input.actions)[number]) => a.type === "undoMana" || (a.type === "activateAbility" && a.isManaAbility);
@@ -485,9 +491,15 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         picks.focus ? on(a) === picks.focus : !(a.type === "activateAbility" && a.isManaAbility && lands.has(a.cardId)),
       );
       controls.body = [
-        spell && <p key="spell"><Symbols text={spell.text} /></p>,
+        spell && <p key="spell"><Symbols text={plain(spell.text, spell.sourceCard?.identity.name)} /></p>,
         spell && spell.targets.length > 0 && <p key="targets" className="error">Targets: {spell.targets.map((t) => nameOf(view, t)).join(", ")}</p>,
-        ...shown.map((a) => button(label(a), () => act(a.id), false, a.id)),
+        ...distinct(shown, (a) => {
+          const c = byId.get(a.cardId);
+          return JSON.stringify([label(a), c && [c.zone, c.tapped, c.summoningSick, c.attachedTo, c.attachmentIds.length, statusOf(c)]]);
+        }).map((a) => {
+          const host = byId.get(a.cardId)?.attachedTo;
+          return button(host ? `${label(a)} (on ${name(host)})` : label(a), () => act(a.id), false, a.id);
+        }),
         picks.focus && button("Show all actions", () => pick({ focus: undefined })),
       ];
       controls.main = button(spell ? "Don't respond (Space)" : (window?.pass ?? "Pass (Space)"), () => controls.primary?.(), guarded, "pass");
@@ -496,16 +508,26 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
     case "payManaCost": {
       const body = describe(input.presentation);
       controls.title = `Pay ${input.manaCost} for ${input.cardName}`;
+      type Way = (typeof input.actions)[number];
+      const text = (a: Way) =>
+        a.type === "payLife" ? `Pay ${a.amount} life`
+        : a.type === "undoMana" ? `Undo: tap ${name(a.cardId)}`
+        : a.type === "activateManaAbility" && a.description !== name(a.cardId) ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}`
+        : `Tap ${name(a.cardId)}`;
+      const act = (a: Way) => send({ type: "act", actionId: a.id });
       for (const a of input.actions) {
-        if (a.type !== "payLife") controls.cards.set(a.cardId, () => send({ type: "act", actionId: a.id }));
+        if (a.type === "payLife") continue;
+        const own = input.actions.filter((b) => b.type !== "payLife" && b.cardId === a.cardId);
+        controls.cards.set(a.cardId, () => (own.length === 1 ? act(a) : pick({ focus: a.cardId })));
       }
       controls.primary = () => send({ type: "pay", auto: !input.canConfirmFromPool });
+      // A land with one thing to do is clicked on the board. A land with a choice lists it once clicked.
+      const listed = input.actions.filter((a) => a.type === "payLife" || (picks.focus ? a.cardId === picks.focus : !byId.get(a.cardId)?.types.includes("Land")));
       controls.body = [
         ...body,
-        ...input.actions.map((a) => {
-          const text = a.type === "payLife" ? `Pay ${a.amount} life` : a.type === "activateManaAbility" ? `${name(a.cardId)}: ${a.description}` : `${a.type}: ${name(a.cardId)}`;
-          return button(text, () => send({ type: "act", actionId: a.id }), false, a.id);
-        }),
+        <p key="help">Click your lands to pay, or a tapped one to take it back.</p>,
+        ...distinct(listed, text).map((a) => button(text(a), () => act(a), false, a.id)),
+        picks.focus && button("Back", () => pick({ focus: undefined })),
         input.cancellable && button("Cancel", () => send({ type: "cancel" })),
       ];
       controls.main = button(input.canConfirmFromPool ? "Confirm payment" : "Auto-pay", controls.primary);
@@ -559,17 +581,20 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         }
       }
       controls.selected = new Set(focus ? [focus] : []);
-      for (const [blocker, attacker] of Object.entries(picks.assigned)) controls.badges.set(blocker, `blocks ${name(attacker)}`);
+      const marked = letters(input.attackers.map((a) => a.attackerId), name);
+      for (const [id, letter] of marked) controls.badges.set(id, letter);
+      for (const [blocker, attacker] of Object.entries(picks.assigned)) controls.badges.set(blocker, `blocks ${name(attacker)} ${marked.get(attacker) ?? ""}`);
       const assignments = Object.entries(picks.assigned).map(([blockerId, attackerId]) => ({ blockerId, attackerId }));
       controls.blocks = assignments;
       controls.primary = () => send({ type: "declareBlockers", assignments });
       controls.body = [
         input.error && <p key="error" className="error">{input.error}</p>,
         <p key="help">{focus ? `Now click the attacker ${name(focus)} should block.` : "Click your creature, then the attacker it blocks."}</p>,
+        // Only what the board cannot show.
         <ul key="attackers">
-          {input.attackers.map((a) => (
+          {input.attackers.filter((a) => a.mustBeBlocked || a.minBlockers > 1).map((a) => (
             <li key={a.attackerId}>
-              {name(a.attackerId)} is attacking{a.mustBeBlocked && " (must be blocked)"}{a.minBlockers > 1 && ` (needs ${a.minBlockers} blockers)`}
+              {name(a.attackerId)} {marked.get(a.attackerId)}{a.mustBeBlocked && " must be blocked"}{a.minBlockers > 1 && ` needs ${a.minBlockers} blockers`}
             </li>
           ))}
         </ul>,
@@ -638,14 +663,33 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         const click = () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) });
         (c.kind === "player" ? controls.players : controls.cards).set(c.id, click);
       }
+      const state = (c: (typeof input.candidates)[number]) => {
+        const card = c.kind === "player" ? undefined : byId.get(c.id);
+        if (!card) return nameOf(view, c);
+        const facts = [
+          view.players.find((p) => p.id === card.controllerId)?.isHuman ? "yours" : "opponent's",
+          card.zone !== "battlefield" && card.zone,
+          card.tapped && "tapped",
+          card.zone === "battlefield" && card.power != null && `${card.power}/${Number(card.toughness) - card.damage}`,
+          card.attachedTo && `on ${name(card.attachedTo)}`,
+        ];
+        return `${card.identity.name} (${facts.filter(Boolean).join(", ")})`;
+      };
+      // With one to pick, those that read the same are one choice. With more, they are lettered to tell them apart.
+      const single = input.maxTargets === 1;
+      const marked = single ? new Map<(typeof input.candidates)[number], string>() : letters(input.candidates, state);
+      for (const [c, letter] of marked) controls.badges.set(c.id, letter);
+      const described = (c: (typeof input.candidates)[number]) => (marked.has(c) ? `${marked.get(c)}: ${state(c)}` : state(c));
+      const rows = group(input.candidates, (c) => (single ? state(c) : c.id));
       const complete = chosen.length >= input.minTargets && chosen.length <= input.maxTargets;
       if (complete && chosen.length) controls.primary = () => send({ type: "boardTargets", chosen });
       controls.body = [
         ...body,
         <p key="help">Choose {input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`}.</p>,
-        ...input.candidates.map((c) =>
-          button(`${picks.ids.includes(c.id) ? "✓ " : ""}${nameOf(view, c)}`, () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) }), false, `${c.kind}-${c.id}`),
-        ),
+        ...rows.map((same) => {
+          const c = same.find((x) => picks.ids.includes(x.id)) ?? same[0]!;
+          return button(`${picks.ids.includes(c.id) ? "✓ " : ""}${described(c)}`, () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) }), false, `${c.kind}-${c.id}`);
+        }),
         input.cancellable && button("Cancel", () => send({ type: "cancel" })),
       ];
       // Having picked some already, picking no more is not a slip.
@@ -671,9 +715,12 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         .map((z) => z.cards.filter((c) => c.visibility === "visible") as CardDto[])
         .find((cards) => input.cards.every((c) => cards.some((other) => other.id === c.id)));
       const others = (pending.looked ?? pile ?? []).filter((c) => !ids.has(c.id));
+      controls.body = [...describe(input.presentation)];
+      const station = input.presentation.title === "Tap for cost" && /station/i.test(pending.prompt.sourceAbilityText ?? "");
+      if (station) controls.title = "Tap a creature to station: its power is added";
       controls.body = [
-        ...describe(input.presentation),
-        <p key="help">Choose {input.min === input.max ? input.min : `${input.min} to ${input.max}`}.</p>,
+        controls.body,
+        <p key="help">{station ? "Choose 1, or confirm with none to cancel." : `Choose ${input.min === input.max ? input.min : `${input.min} to ${input.max}`}.`}</p>,
       ];
       controls.dialog = chooser(byName(input.cards), input.max, byName(others));
       controls.main = button("Confirm", unlessMistaken(!picks.ids.length && input.cards.length > 0, () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids })), picks.ids.length < input.min || picks.ids.length > input.max);
@@ -688,6 +735,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       controls.main = button("OK", controls.primary);
       break;
     default:
+      controls.self = pending.prompt.sourceCard?.identity.name;
       choiceControls(controls, input, picks, pick, send, button, rank);
   }
   // Say who is asking: a triggered ability is not on the stack while its targets are chosen.

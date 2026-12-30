@@ -3,6 +3,7 @@ import type { CardDto, Prompt, ScryDestination } from "@manabrew/protocol";
 import type { ReactNode } from "react";
 import { Card } from "./Card";
 import type { Rank } from "./likely";
+import { optionalCost, plain } from "./words";
 import { Symbols } from "./Symbols";
 
 export interface ChoicePicks {
@@ -16,6 +17,8 @@ export interface ChoiceControls {
   main?: ReactNode;
   dialog?: ReactNode;
   primary?: () => void;
+  /** The card asking, which the engine's text may only call "CARDNAME". */
+  self?: string;
 }
 
 /** Sends, after asking first when nothing was chosen though something could have been. */
@@ -52,9 +55,6 @@ const Library = ({ children }: { children: ReactNode }) => (
 
 const COUNTERS: Record<string, string> = { P1P1: "+1/+1 counter", M1M1: "-1/-1 counter" };
 
-/** The engine's ability text, without its internal notes. */
-export const plain = (text: string) => text.replace(/\s*(\[(Zone Changer|Attacker|Blocker)[^\]]*\]|\(Targeting: [^)]*\))/g, "");
-
 const move = <T,>(list: T[], from: number, to: number) => {
   const next = [...list];
   next.splice(to, 0, ...next.splice(from, 1));
@@ -72,17 +72,24 @@ export function choiceControls(
 ) {
   const about = (p: { title: string; description?: string; text?: string }) => {
     controls.title = p.title;
-    return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={t!} /></p>);
+    return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={plain(t!, controls.self)} /></p>);
   };
 
   /** Picks worth between `min` and `max`, answered with the index of each, repeats and all. */
   const choose = (options: Option[], min: number, max: number, answer: (chosen: number[]) => void) => {
     // Too many to read: a box to search them, with what the deck is about first.
     if (max === 1 && min === 1 && options.length > 20) return search(options, (i) => answer([i]));
+    // A cost that may be paid or left is a yes or no.
+    const cost = options.length === 1 && min === 0 && max === 1 ? optionalCost(options[0]!.label) : undefined;
+    if (cost) {
+      controls.title = `${cost.use}?`;
+      controls.main = button("Don't", () => answer([]), false, "none");
+      return [cost.detail && <p key="cost"><Symbols text={plain(cost.detail, controls.self)} /></p>, button(cost.use, () => answer([0]), false, "use")];
+    }
     // With one pick to make, clicking it is the answer.
     if (max === 1 && options.every((o) => o.weight <= 1)) {
       if (min === 0) controls.main = button("None", unlessMistaken(options.length > 0, () => answer([])), false, "none");
-      return options.map((o, i) => button(o.label, () => answer([i]), false, `option-${i}`));
+      return options.map((o, i) => button(plain(o.label, controls.self), () => answer([i]), false, `option-${i}`));
     }
     const counts = options.map((_, i) => Number(picks.assigned[i] ?? 0));
     const total = options.reduce((sum, o, i) => sum + counts[i]! * (o.weight || 1), 0);
@@ -95,7 +102,7 @@ export function choiceControls(
       <p key="help">Choose {min === max ? min : `${min} to ${max}`}. Chosen: {total}.</p>,
       ...options.map((o, i) => (
         <div key={i} className="tally">
-          <span><Symbols text={o.label} /></span>
+          <span><Symbols text={plain(o.label, controls.self)} /></span>
           {button("−", () => set(i, counts[i]! - 1), counts[i] === 0, "less")}
           <output>{counts[i]}</output>
           {button("+", () => set(i, counts[i]! + 1), total + (o.weight || 1) > max || (!o.canRepeat && counts[i]! > 0), "more")}
