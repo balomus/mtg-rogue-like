@@ -87,6 +87,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Undo** beyond that is left for later. The engine's rewind feature may be looked at then; it is untested.
 - **Build a deck for me** (2026-12-30) is in the deck builder, ranking cards from every set.
 - **Concede** (2026-12-30): a match can be given up, which counts as a loss.
+- **Scry** (2026-12-30): label the top and bottom of the library, and reorder the cards horizontally.
+- **Choosing a creature type** (2026-12-30): search over every type, with the types in the player's deck offered first.
+- **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 
 ## Run loop
 
@@ -212,7 +215,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-The agreed build order is finished. What comes next has not been decided.
+The match screen was playtested on 2026-12-30. Next: the fixes chosen under "Fix plan" in `docs/playtest.md`.
 
 Slice 5 (content packs, save export and import, the start screen) was built on 2026-12-30 and checked in headless Chrome; it has not been played by hand.
 `src/run/content.ts` is the one place content comes from, `pack.ts` checks and applies packs, `src/ui/Menu.tsx` is the start screen, and `examples/example-pack.json` is a sample.
