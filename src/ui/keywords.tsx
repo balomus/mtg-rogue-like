@@ -5,7 +5,10 @@ const icons = Object.entries(content.keywords);
 
 /** The engine's keywords may carry a value, as in "Ward:2". Ones without an icon are left out. */
 export const shownKeywords = (keywords: string[]) =>
-  icons.filter(([name]) => keywords.some((k) => k.split(":")[0]!.toLowerCase() === name.toLowerCase()));
+  icons.filter(([name]) => keywords.some((k) => plain(k.split(":")[0]!) === plain(name)));
+
+/** Counters may be named without the space, as in "FIRSTSTRIKE". */
+const plain = (name: string) => name.toLowerCase().replace(/[ _]/g, "");
 
 export function KeywordIcons({ keywords }: { keywords: ReturnType<typeof shownKeywords> }) {
   return keywords.map(([name, icon]) => (

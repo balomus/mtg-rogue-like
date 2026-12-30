@@ -133,7 +133,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
     // A card doing something of its own, or carrying something, stands alone.
     if (c.isAttacking || c.attachedTo || c.attachmentIds.length || busy.has(c.id) || controls.lunging?.has(c.id)) return;
     return JSON.stringify([
-      imageKey(c.identity), match.prepared.has(c.id), c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
+      imageKey(c.identity), match.prepared.has(c.id), match.marked.warped.has(c.id), match.marked.saddled.has(c.id), c.phasedOut, c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
       controls.cards.has(c.id), controls.selected.has(c.id), controls.badges.get(c.id), controls.source === c.id,
     ]);
   };
@@ -472,8 +472,13 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       // A prepared creature's spell is offered on the creature.
       const creatureOf = new Map([...prepared].map(([creature, spell]) => [spell.id, creature]));
       const on = (a: (typeof input.actions)[number]) => creatureOf.get(a.cardId) ?? a.cardId;
+      /** A card cast from somewhere other than the hand says so. */
+      const elsewhere = (id: string) => {
+        const zone = creatureOf.has(id) ? undefined : byId.get(id)?.zone;
+        return zone === "exile" || zone === "graveyard" ? ` (from ${zone})` : "";
+      };
       const label = (a: (typeof input.actions)[number]) =>
-        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}` : `Undo: tap ${name(a.cardId)}`;
+        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}${elsewhere(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}` : `Undo: tap ${name(a.cardId)}`;
       const act = (actionId: string) => send({ type: "act", actionId });
       // Every untapped land can make mana; lighting them all up would hide what else can be done.
       const mana = (a: (typeof input.actions)[number]) => a.type === "undoMana" || (a.type === "activateAbility" && a.isManaAbility);

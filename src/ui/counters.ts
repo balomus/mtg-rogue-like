@@ -2,8 +2,10 @@
 import content from "../../content/counters.json";
 
 /** A kind that is not listed, such as a keyword counter, goes by its own name. */
-export function counterKind(kind: string): { name: string; color: string } {
-  return (content.counters as Record<string, { name: string; color: string }>)[kind] ?? { name: kind.toLowerCase(), color: content.other };
+export function counterKind(kind: string): { name: string; color: string; icon?: string } {
+  // The engine's spelling varies, as in "Shield" for SHIELD.
+  const listed = content.counters as Record<string, { name: string; color: string; icon?: string }>;
+  return listed[kind] ?? listed[kind.toUpperCase().replace(/[^A-Z0-9]/g, "")] ?? { name: kind.toLowerCase(), color: content.other };
 }
 
 /** Such as "3 charge counters". */
