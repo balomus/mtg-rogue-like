@@ -39,10 +39,10 @@ Tick = exercised in a match (or marked mock).
 
 ### Batch 3: TDM, ECL, SOS, FRA
 
-- [ ] TDM: omen cards, sagas, sieges (choose on entry), harmonize, mobilize, finality counters
-- [ ] ECL: transforming double-faced cards, -1/-1 counters, convoke, evoke, changeling, choose a type
-- [ ] SOS: prepare cards, paradigm and lessons, spree, increment, storm
-- [ ] FRA: prepare cards, planeswalkers, modal, type cycling
+- [x] TDM: omen cards, sagas, sieges (choose on entry), harmonize, mobilize, finality counters (partly; see "Not reached" below)
+- [x] ECL: transforming double-faced cards, -1/-1 counters, convoke, evoke, changeling, choose a type (partly; see "Not reached" below)
+- [x] SOS: prepare cards, paradigm and lessons, spree, increment, storm (partly; see "Not reached" below)
+- [x] FRA: prepare cards, planeswalkers, modal, type cycling (partly; see "Not reached" below)
 
 ### Batch 4: FIN, SPM, TLA
 
@@ -249,4 +249,32 @@ Tick = exercised in a match (or marked mock).
 - Crewed vehicles and charged spacecraft move to the creature row and show power/toughness (real).
 - Saga lore counters show and chapters ask their targets; Clue tokens work; warp is offered as its own action (real).
 - Not reached: beam me up, lander tokens, affinity, type cycling.
+
+## Batch 3: Tarkir, Lorwyn, Strixhaven, Reality Fracture
+
+### H4. A prepared creature shows as a mystery card in exile (High, real)
+- **Did:** cast Studious First-Year (enters prepared).
+- **Saw:** the creature has no mark. An "Exile 1" heap appears with a blank card reading "Rampant Growth", and the action "Cast Rampant Growth". Affects 57 cards across Strixhaven and Reality Fracture.
+- **Paper:** the creature has a "prepared" marker and you cast its spell from it; nothing is in exile.
+- **Fix:** a prepared mark on the creature, offer the spell when the creature is clicked, and leave the copy out of the exile heap. Draw it with the creature's card image.
+
+### L15. Omen (second-name) actions do not say which card they are (Low, real)
+- **Saw:** "Cast Roost Seek" three times for three Sagu Wildlings; nothing ties it to the card until clicked.
+- **Fix:** "Sagu Wildling: cast Roost Seek".
+
+### M15. Attacking a planeswalker means a dropdown per creature (Medium, real)
+- **Did:** five attackers against an opponent with Chandra.
+- **Saw:** five "X attacks [Brewy bot ▾]" dropdowns, all defaulting to the player, and a horizontal scrollbar in the panel. The opponent is called "Brewy bot" here and "Opponent" everywhere else.
+- **Paper:** "these two go at Chandra, the rest at you".
+- **Fix:** click the planeswalker to send the selected attackers to it (keep "Attack with all" per target); call the player "Opponent".
+
+### M16. Phased-out permanents would look normal (Medium, code)
+- **Saw:** the engine sends `phasedOut`, and `Card.tsx` does not use it (Robe of Stars, Teferi's Protection and others).
+- **Paper:** you push them aside; they do not count.
+- **Fix:** fade them and label them "Phased out".
+
+### Checked and fine (batch 3)
+- Siege asks Abzan or Mardu and keeps the answer under the card; -1/-1 counters are purple discs; trigger ordering shows each card with its ability; back faces of double-faced cards load the right image (real, and mock for the faces).
+- Omen cards are offered under the omen's name (see L15).
+- Not reached: transforming a card in a match, convoke payment, harmonize, mobilize tokens, spree, paradigm.
 
