@@ -20,7 +20,7 @@ Chosen by the user on 2026-12-30. Fix in this order. "Best shot" means the fixer
 | --- | --- | --- | --- |
 | 1 | H4 prepare cards | Best shot | Done |
 | 2 | H3 creature type | A search over every type. Surface the likely ones first, from type words in the player's deck | Done |
-| 3 | H2 speed | Best shot | |
+| 3 | H2 speed | Best shot | Done |
 | 4 | H5 class level | Best shot | |
 | 5 | H1 scry | Show which end is "top" and which is "bottom" of the library, and reorder horizontally. Must be easy to understand at a glance | |
 | 6 | M1, M3, M6, M17: unreadable lists and prompts | Best shot (the user was not sure what this group meant, so show before and after) | |

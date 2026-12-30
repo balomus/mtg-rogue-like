@@ -10,6 +10,11 @@ button, select { font: inherit; }
 /* Life totals sit at the middle of each hand's edge. */
 .life-row { display: flex; justify-content: center; flex: none; position: relative; z-index: 1; padding-block: 3px; }
 .life { position: relative; font-size: 1.15em; padding: 2px 18px; border: 2px solid #555; border-radius: 30px; background: #252d37; color: inherit; }
+.total { position: relative; }
+/* Beside the life total, on the side the changes do not float off. */
+.states { position: absolute; right: calc(100% + 8px); top: 50%; translate: 0 -50%; display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; white-space: nowrap; }
+.states li { padding: 2px 10px; border: 1px solid #7d8791; border-radius: 12px; background: #252d37; font-weight: 600; }
+.states li.strong { background: #c8701c; border-color: #ffd34f; }
 .life b { font-size: 1.5em; margin-left: 8px; vertical-align: middle; }
 .life.active { background: #2e4a2e; }
 .delta { position: absolute; left: 100%; top: 0; margin-left: 8px; font-size: 2em; font-weight: 700; text-shadow: 0 0 6px #000; pointer-events: none; animation: float 1.6s ease-out forwards; }
