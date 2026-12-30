@@ -46,9 +46,9 @@ Tick = exercised in a match (or marked mock).
 
 ### Batch 4: FIN, SPM, TLA
 
-- [ ] FIN: saga creatures, job select, transform, adventure, tiered, meld
-- [ ] SPM: modal double-faced cards, web-slinging, mayhem, connive
-- [ ] TLA: earthbend, airbend, firebending, waterbending, lessons, transforming sagas
+- [x] FIN: saga creatures, job select, transform, adventure, tiered, meld (partly; see "Not reached" below)
+- [x] SPM: modal double-faced cards, web-slinging, mayhem, connive (partly; see "Not reached" below)
+- [x] TLA: earthbend, airbend, firebending, waterbending, lessons, transforming sagas (partly; see "Not reached" below)
 
 ### Batch 5: TMT, MSH, HOB
 
@@ -277,4 +277,12 @@ Tick = exercised in a match (or marked mock).
 - Siege asks Abzan or Mardu and keeps the answer under the card; -1/-1 counters are purple discs; trigger ordering shows each card with its ability; back faces of double-faced cards load the right image (real, and mock for the faces).
 - Omen cards are offered under the omen's name (see L15).
 - Not reached: transforming a card in a match, convoke payment, harmonize, mobilize tokens, spree, paradigm.
+
+## Batch 4: Final Fantasy, Spider-Man, Avatar
+
+No new problems of their own; earlier findings show up again (identical "Forest" target buttons, M3).
+
+### Checked and fine (batch 4)
+- Job select: the Hero token appears with the equipment tucked under it. Earthbend: the land moves to the creature row with its counters, haste and 4/4 (real).
+- Not reached: adventure lands, transforming sagas and summons, meld, tiered, web-slinging, mayhem, a modal double-faced card's back side, airbend, firebending, paying a waterbend cost. Airbend's "cast it from exile" has the same gap as M13.
 
