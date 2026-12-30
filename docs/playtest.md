@@ -52,9 +52,9 @@ Tick = exercised in a match (or marked mock).
 
 ### Batch 5: TMT, MSH, HOB
 
-- [ ] TMT: sneak, classes and levels, disguise-like tricks, equipment
-- [ ] MSH: teamwork, modal double-faced cards, keyword counters, plan counters, sagas
-- [ ] HOB: adventure, amass, storied, sagas
+- [x] TMT: sneak, classes and levels, disguise-like tricks, equipment (partly; see "Not reached" below)
+- [x] MSH: teamwork, modal double-faced cards, keyword counters, plan counters, sagas (partly; see "Not reached" below)
+- [x] HOB: adventure, amass, storied, sagas (partly; see "Not reached" below)
 
 ## Findings
 
@@ -285,4 +285,31 @@ No new problems of their own; earlier findings show up again (identical "Forest"
 ### Checked and fine (batch 4)
 - Job select: the Hero token appears with the equipment tucked under it. Earthbend: the land moves to the creature row with its counters, haste and 4/4 (real).
 - Not reached: adventure lands, transforming sagas and summons, meld, tiered, web-slinging, mayhem, a modal double-faced card's back side, airbend, firebending, paying a waterbend cost. Airbend's "cast it from exile" has the same gap as M13.
+
+## Batch 5: Turtles, Marvel Super Heroes, The Hobbit
+
+### H5. A Class's level is not shown (High, real)
+- **Did:** levelled Leader's Talent.
+- **Saw:** the enchantment looks the same at level 1 and 2; only the next action ("Level 3") hints at it. The engine sends `classLevel`.
+- **Paper:** you keep a marker on the level.
+- **Fix:** a "Level 2" mark on the card. Also check Rooms' unlocked doors and solved cases, which the screen ignores the same way (no such cards in these sets' tests).
+
+### M17. Optional costs are asked with placeholder text and "None" (Medium, real)
+- **Did:** cast HULK SMASH! (teamwork).
+- **Saw:** "Tap any number of untapped creatures you control other than CARDNAME with total power 4 or greater" as one button, "None" as the other. The text above reads "Choose X. If this spell was cast using teamwork...".
+- **Paper:** "Pay teamwork, or not?"
+- **Fix:** replace CARDNAME with the card's name; label the buttons "Use teamwork" and "Don't". Check kicker and other optional costs for the same.
+
+### L16. Some choices made as a card enters are not shown (Low, real)
+- **Did:** Gollum, Riddle Master: chose Odds.
+- **Saw:** nothing on the card or in its preview says which. (Siege modes do show.)
+- **Fix:** keep the answer under the card.
+
+### Checked and fine (batch 5)
+- Amass: the Army token gets its counter, and equipment tucks under it (real).
+- Not reached: sneak, Turtles equipment, keyword counters and plan counters in a match (see M9 for the mock), Marvel modal double-faced cards, Hobbit adventures and storied, sagas in these sets (sagas were checked in Star Trek).
+
+## Where to pick up
+
+All five batches have had a pass. The "Not reached" lines above are what is left, plus: blockers chosen by the engine against several of your attackers with first strike in the same combat, a graveyard search asked through a card chooser, and the pacing of a long opponent turn, which was not judged.
 
