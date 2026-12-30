@@ -100,9 +100,7 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .lowered { color: #ff6b6b; font-weight: 700; }
 /* Counters on the card's right edge, over the art. */
 .discs { position: absolute; right: -0.7em; top: 30%; display: flex; flex-direction: column; gap: 3px; }
-.disc { display: flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; border: 1px solid #fff9; box-shadow: 0 0 6px #000; font-weight: 700; color: #fff; }
-.disc.plus { background: radial-gradient(circle at 35% 30%, #4f9dff, #0b2f7a); }
-.disc.minus { background: radial-gradient(circle at 35% 30%, #c45ad9, #4a0f5c); }
+.disc { display: flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; border: 1px solid #fff9; box-shadow: 0 0 6px #000; font-weight: 700; }
 /* Damage from a spell or ability: a bolt, then an impact. */
 .bolt, .impact { position: fixed; z-index: 6; translate: 0 0; transform: translate(-50%, -50%); pointer-events: none; }
 .bolt { width: 2.6em; height: 2.6em; border-radius: 50%; background: radial-gradient(circle, #fff 15%, #ffc14f 40%, #ff4a1f 62%, #ff4a1f00 72%); filter: drop-shadow(0 0 10px #ff7a1f); }
