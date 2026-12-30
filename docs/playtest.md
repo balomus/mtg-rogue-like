@@ -311,5 +311,5 @@ No new problems of their own; earlier findings show up again (identical "Forest"
 
 ## Where to pick up
 
-All five batches have had a pass. The "Not reached" lines above are what is left, plus: blockers chosen by the engine against several of your attackers with first strike in the same combat, a graveyard search asked through a card chooser, and the pacing of a long opponent turn, which was not judged.
+All five batches have had a pass. The "Not reached" lines above are what is left, plus: the two damage steps of first strike (a first striker attacked, but was never blocked), a graveyard search asked through a card chooser (only graveyard targeting was seen), and the pacing of a long opponent turn, which was not judged.
 
