@@ -186,16 +186,22 @@ export function Run() {
   );
   const buy = (code: string) =>
     void loadSet(code).then(
-      (bought) => setRun((now) => now && buyPack(now, bought)),
+      (bought) => {
+        setRun((now) => now && buyPack(now, bought));
+        // Straight to opening it.
+        setOpening(run.opened);
+      },
       (cause: Error) => setError(`Could not load the set: ${cause.message}`),
     );
   const leavePacks = () => {
     setOpening(undefined);
     change({ opened: run.packs.length });
   };
+  // Waits for the pack's own set, so another set's wrapper never shows.
+  const openingBought = opening !== undefined && unopened > 0 && set.code === packSet(run, run.opened);
   return (
     <>
-      {starting || (opening !== undefined && unopened > 0) ? (
+      {starting || openingBought ? (
         <Packs
           set={set}
           packs={run.packs}
