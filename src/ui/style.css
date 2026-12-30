@@ -61,9 +61,19 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .row .apart { width: calc(var(--size) * 0.8); }
 .row.support .card { margin-bottom: 1.7em; }
 
-.hand { --size: calc(var(--card) * 1.15); --step: min(var(--size) * 0.82, (90cqw - var(--size)) / max(var(--n) - 1, 1)); display: flex; justify-content: center; flex: none; }
+.hand { --size: calc(var(--card) * 1.15); --step: min(var(--size) * 0.82, (var(--room, 90cqw) - var(--size)) / max(var(--n) - 1, 1)); display: flex; justify-content: center; flex: none; }
 .fan { width: var(--step); display: flex; justify-content: center; transform: translateY(calc(var(--at) * var(--at) * 0.3vh)) rotate(calc(var(--at) * 3deg)); transition: transform 0.1s; }
 .hand .card { width: var(--size); }
+.hand.mine .card.selected { translate: 0 -5%; }
+/* The second hand, to the right. The first makes room for it. */
+.hands { position: relative; flex: none; }
+.hands:has(.elsewhere) .hand { --room: 60cqw; }
+.elsewhere { position: absolute; right: 12px; top: 0; display: flex; justify-content: flex-end; max-width: 18cqw; }
+.elsewhere figure { margin: 0; flex: 0 1 auto; min-width: 0; width: var(--card); }
+.elsewhere figure:last-child { flex-shrink: 0; }
+.elsewhere figcaption { text-align: center; font-size: 0.85em; font-weight: 700; color: #c9a6ff; }
+.elsewhere .card { width: var(--card); border-color: #6b4a9e; }
+.elsewhere .card.clickable { border-color: #b57bff; box-shadow: 0 0 0 3px #a259ff, 0 0 18px 8px #7b2fe0cc; }
 .hand.mine { height: calc(var(--size) * 1.18); align-items: flex-start; padding-top: 8px; box-sizing: border-box; }
 /* The opponent's hand hangs from the top edge. */
 .hand.theirs { --size: calc(var(--card) * 0.8); height: calc(var(--size) * 0.5); align-items: flex-end; }
