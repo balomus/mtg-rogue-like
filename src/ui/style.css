@@ -147,6 +147,11 @@ aside > .prompt > :first-child { margin-top: auto; }
 
 .dialog { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 90%; max-height: 80%; overflow: auto; padding: 12px; background: #000e; border: 1px solid #4fa3ff; border-radius: 10px; }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dialog h2 { margin: 0 0 8px; font-size: 1.2em; text-align: center; }
+.confirm { display: flex; justify-content: center; margin-top: 10px; }
+.confirm button { padding: 0.6em 4em; font-size: 1.25em; font-weight: 600; background: #c8701c; color: #fff; border: 1px solid #ffb35c; border-radius: 30px; cursor: pointer; }
+.confirm button:disabled { opacity: 0.5; cursor: default; }
+.power { font-size: 1.4em; font-weight: 700; }
 .dialog .card { width: calc(var(--card) * 1.2); }
 .assign { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
 .assign div button { width: 2.2em; font-size: 1.3em; cursor: pointer; }
