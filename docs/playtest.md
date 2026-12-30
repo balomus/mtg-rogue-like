@@ -27,7 +27,7 @@ Chosen by the user on 2026-12-30. Fix in this order. "Best shot" means the fixer
 | 7 | M9, M11, M13, M16: state you cannot see | Best shot | Done |
 | 8 | M7, M10, M15: picking away from the board | Best shot | Done |
 | 9 | M14: match result | A clear result that shows what was earned (coins and any other rewards) and stays until the player clicks | Done |
-| 10 | M2, M4, M5: things covered up | Best shot | |
+| 10 | M2, M4, M5: things covered up | Best shot | Done |
 
 M8 and M12 (two vague prompts) were not in the groups the user answered. They are small, so fix them with group 6.
 Low and Feel findings are not chosen.
