@@ -105,6 +105,7 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .bolt, .impact { position: fixed; z-index: 6; translate: 0 0; transform: translate(-50%, -50%); pointer-events: none; }
 .bolt { width: 2.6em; height: 2.6em; border-radius: 50%; background: radial-gradient(circle, #fff 15%, #ffc14f 40%, #ff4a1f 62%, #ff4a1f00 72%); filter: drop-shadow(0 0 10px #ff7a1f); }
 .impact { display: flex; align-items: center; justify-content: center; width: 5em; height: 5em; border-radius: 50%; background: radial-gradient(circle, #ff3b1fee 30%, #ff8a1f99 55%, #ff8a1f00 70%); font-size: 1.6em; font-weight: 800; color: #fff; text-shadow: 0 0 4px #000, 0 0 8px #000; }
+.concede { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
 .credit { color: #7f8b97; }
 .credit a { color: inherit; }
 .badge { top: 2px; color: #ffd34f; }

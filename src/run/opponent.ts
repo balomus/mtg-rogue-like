@@ -15,6 +15,12 @@ export function buildOpponent(set: CardSet, ranking: string[], match: number, ra
 
 /** A 40-card deck, mostly of two colors, from these cards. */
 export function buildDeck(pool: SetCard[], ranking: string[], basics: SetCard[]) {
+  const picks = chooseSpells(pool, ranking);
+  return withBasics(picks, autoBasics(picks), basics);
+}
+
+/** The cards of that deck other than its lands. */
+export function chooseSpells(pool: SetCard[], ranking: string[]) {
   const { spells, creatureCurve } = RULES.opponent;
   const places = new Map(ranking.map((name, i) => [name, i]));
   /** From 1 for the best card down to 0 for one that is not ranked. */
@@ -45,6 +51,5 @@ export function buildDeck(pool: SetCard[], ranking: string[], basics: SetCard[])
   // Then other spells, then whatever is left.
   cards.forEach((card, i) => !card.type.includes("Creature") && chosen.size < spells && chosen.add(i));
   cards.forEach((_, i) => chosen.size < spells && chosen.add(i));
-  const picks = collect([...chosen].map((i) => cards[i]!));
-  return withBasics(picks, autoBasics(picks), basics);
+  return collect([...chosen].map((i) => cards[i]!));
 }

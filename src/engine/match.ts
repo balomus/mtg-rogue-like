@@ -31,6 +31,8 @@ export interface MatchOptions {
   seed?: number;
   /** Abandons the match, for example when the player leaves it. */
   signal?: AbortSignal;
+  /** Aborted when the player gives the match up, which counts as a loss. */
+  concede?: AbortSignal;
   /** How long the first message may take; a first visit downloads the engine here. */
   startTimeoutMs?: number;
   /** How long the engine may then stay silent while it is its turn to speak. */
@@ -61,7 +63,7 @@ const createBrowserEngine = async (options: ForgeEngineOptions) => (await import
  * out of memory. Never rejects; anything that goes wrong is a "failed" result.
  */
 export async function runMatch(options: MatchOptions): Promise<MatchResult> {
-  const { deck, opponent, player, cards, signal } = options;
+  const { deck, opponent, player, cards, signal, concede } = options;
   const unsupported = new Set<string>();
   const log: string[] = [];
   let view: GameViewDto | undefined;
@@ -191,7 +193,11 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
 
   const abort = () => fail("aborted");
   signal?.addEventListener("abort", abort);
+  // Decided here, so that it works even with an engine that has stopped answering.
+  const give = () => finish({ outcome: "lost", turns: view?.turn ?? 0, unsupportedCards: [...unsupported] });
+  concede?.addEventListener("abort", give);
   watch();
+  if (concede?.aborted) give();
 
   // Not awaited: a dead engine never answers, and the timer has to be able to end the match.
   void (async () => {
@@ -217,6 +223,7 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
     return await result;
   } finally {
     signal?.removeEventListener("abort", abort);
+    concede?.removeEventListener("abort", give);
     engine?.dispose();
   }
 }

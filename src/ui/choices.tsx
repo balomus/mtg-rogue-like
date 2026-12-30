@@ -17,6 +17,11 @@ export interface ChoiceControls {
   primary?: () => void;
 }
 
+/** Sends, after asking first when nothing was chosen though something could have been. */
+export const unlessMistaken = (empty: boolean, send: () => void) => () => {
+  if (!empty || window.confirm("Choose none?")) send();
+};
+
 export type Button = (label: string, onClick: () => void, disabled?: boolean, key?: string) => ReactNode;
 
 interface Option {
@@ -61,7 +66,7 @@ export function choiceControls(
   const choose = (options: Option[], min: number, max: number, answer: (chosen: number[]) => void) => {
     // With one pick to make, clicking it is the answer.
     if (max === 1 && options.every((o) => o.weight <= 1)) {
-      if (min === 0) controls.main = button("None", () => answer([]), false, "none");
+      if (min === 0) controls.main = button("None", unlessMistaken(options.length > 0, () => answer([])), false, "none");
       return options.map((o, i) => button(o.label, () => answer([i]), false, `option-${i}`));
     }
     const counts = options.map((_, i) => Number(picks.assigned[i] ?? 0));
@@ -70,7 +75,7 @@ export function choiceControls(
     const confirm = () => answer(counts.flatMap((count, i) => Array<number>(count).fill(i)));
     const complete = total >= min && total <= max;
     if (complete && total) controls.primary = confirm;
-    controls.main = button("Confirm", confirm, !complete, "confirm");
+    controls.main = button("Confirm", unlessMistaken(!total && options.length > 0, confirm), !complete, "confirm");
     return [
       <p key="help">Choose {min === max ? min : `${min} to ${max}`}. Chosen: {total}.</p>,
       ...options.map((o, i) => (

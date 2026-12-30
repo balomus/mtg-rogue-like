@@ -69,7 +69,7 @@ const BY_RARITY: Record<string, number> = { mythic: 0.8, rare: 0.65, uncommon: 0
  * A ranking for a set that has none. A card on a built-in list keeps its place there,
  * as a share of the list; any other goes by its rarity.
  */
-export function rankSet(set: CardSet, own: string[][], others: string[][]): string[] {
+export function rankSet(set: Pick<CardSet, "cards">, own: string[][], others: string[][]): string[] {
   const scores = (lists: string[][]) => {
     const found = new Map<string, number[]>();
     for (const list of lists) list.forEach((name, i) => found.set(name, [...(found.get(name) ?? []), 1 - i / list.length]));

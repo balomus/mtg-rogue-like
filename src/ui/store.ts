@@ -122,11 +122,17 @@ export interface Decks {
   opponent: Deck;
 }
 
+let conceding = new AbortController();
+
+/** Gives up the match being played. */
+export const concede = () => conceding.abort();
+
 /** Resolves to how the match ended, or to nothing if it could not be run. */
 export async function startMatch(decks: Decks): Promise<MatchResult | undefined> {
   // Images already found are still good, and "Full control" is the player's choice.
   state = { ...blank(), images: state.images, fullControl: state.fullControl };
   listeners.forEach((listener) => listener());
+  const given = (conceding = new AbortController());
   const bot = createBot();
   const pacer = createPacer();
   let number = 0;
@@ -203,6 +209,7 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
       deck: decks.player,
       opponent: decks.opponent,
       cards,
+      concede: given.signal,
       player: {
         onState(view) {
           pacer.see(view);

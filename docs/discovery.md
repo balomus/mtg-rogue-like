@@ -83,6 +83,10 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Characters with several sets** (2026-12-30): starting packs are dealt across the sets in turn, the shop sells all of them plus the two changing ones, and basic lands start from the first.
 - **Rankings are optional in a pack:** without one, cards keep their place on the built-in lists, and others are judged by rarity.
 - **Character portraits from packs** are for later.
+- **Confirming an empty choice** (2026-12-30) asks "Choose none?" first, when there was something to choose.
+- **Undo** beyond that is left for later. The engine's rewind feature may be looked at then; it is untested.
+- **Build a deck for me** (2026-12-30) is in the deck builder, ranking cards from every set.
+- **Concede** (2026-12-30): a match can be given up, which counts as a loss.
 
 ## Run loop
 
