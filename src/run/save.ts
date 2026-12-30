@@ -22,5 +22,6 @@ export function parse(text: string): Run | undefined {
   const words = ["character", "set", "lands", "layout"].every((key) => typeof run[key] === "string");
   const cards = Array.isArray(run.packs) && run.packs.every(isCards) && isEntries(run.pool) && isEntries(run.picks);
   const opponent = run.opponent === undefined || (isObject(run.opponent) && typeof run.opponent.set === "string" && isEntries(run.opponent.deck));
-  if (numbers && words && cards && opponent && ["playing", "won", "lost"].includes(run.status as string)) return run as unknown as Run;
+  const bought = run.bought === undefined || (Array.isArray(run.bought) && run.bought.every((code) => typeof code === "string"));
+  if (numbers && words && cards && opponent && bought && ["playing", "won", "lost"].includes(run.status as string)) return run as unknown as Run;
 }

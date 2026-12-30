@@ -1,0 +1,77 @@
+// The shop between matches: packs for coins, and coins for cards. A bought pack's cards
+// are the player's at once, but cannot be sold until the pack has been opened.
+import { cardKey, change, collect, fromEntries, isBasic, type Cards } from "./deck";
+import { openPack, type CardSet, type SetCard } from "./packs";
+import { seeded } from "./random";
+import { RULES, type Run } from "./run";
+
+/** How many copies of a card "sell extras" keeps. */
+export const KEEP = 4;
+
+/** Open once a match has been won or lost, and until the run is over. */
+export const shopOpen = (run: Run) => run.status === "playing" && (run.match > 1 || run.lives < RULES.lives);
+
+/** The character's set, then other sets that change with each win. */
+export function shopSets(run: Run, codes: string[]): string[] {
+  const others = codes.filter((code) => code !== run.set);
+  const random = seeded(run.seed ^ 0x5409);
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [others[i], others[j]] = [others[j]!, others[i]!];
+  }
+  const count = Math.min(RULES.shop.otherSets, others.length);
+  // Taken in turn, so that a win brings different ones.
+  return [run.set, ...Array.from({ length: count }, (_, i) => others[((run.match - 1) * count + i) % others.length]!)];
+}
+
+/** The set a pack of the run came from: the starting packs first, then the bought ones. */
+export const packSet = (run: Run, at: number) => run.bought?.[at - (run.packs.length - run.bought.length)] ?? run.set;
+
+/** The run with one more pack. Unchanged without the coins for it. */
+export function buyPack(run: Run, set: CardSet): Run {
+  if (!shopOpen(run) || run.coins < RULES.shop.packPrice) return run;
+  const bought = run.bought ?? [];
+  // Seeded by how many came before, so reloading brings the same cards.
+  const pack = openPack(set, seeded((run.seed ^ 0x9ac4) + (bought.length + 1) * 0x85ebca6b));
+  const pool = pack.reduce((cards, card) => change(cards, card, 1), fromEntries(run.pool));
+  return { ...run, coins: run.coins - RULES.shop.packPrice, packs: [...run.packs, pack], bought: [...bought, set.code], pool: [...pool.values()] };
+}
+
+export const sellPrice = (card: SetCard): number => (isBasic(card) ? 0 : ((RULES.shop.sell as Record<string, number>)[card.rarity] ?? 0));
+
+/** The cards that may be sold: all but the basic lands and those still in a sealed pack. */
+export function sellable(run: Run): Cards {
+  const sealed = collect(run.packs.slice(run.opened).flat());
+  let cards: Cards = new Map();
+  for (const [key, { card, count }] of fromEntries(run.pool)) {
+    if (!isBasic(card)) cards = change(cards, card, count - (sealed.get(key)?.count ?? 0));
+  }
+  return cards;
+}
+
+/** Sells up to `count` of a card. Copies that were in the deck leave it too. */
+export function sell(run: Run, card: SetCard, count = 1): Run {
+  const sold = Math.min(count, sellable(run).get(cardKey(card))?.count ?? 0);
+  if (!shopOpen(run) || sold <= 0) return run;
+  const pool = change(fromEntries(run.pool), card, -sold);
+  const picks = fromEntries(run.picks);
+  const over = (picks.get(cardKey(card))?.count ?? 0) - (pool.get(cardKey(card))?.count ?? 0);
+  return { ...run, coins: run.coins + sold * sellPrice(card), pool: [...pool.values()], picks: [...(over > 0 ? change(picks, card, -over) : picks).values()] };
+}
+
+/** Copies beyond the fourth of a name, cheapest first. The deck's copies are never among them. */
+export function extras(run: Run): { card: SetCard; count: number }[] {
+  const picks = fromEntries(run.picks);
+  const excess = new Map<string, number>();
+  for (const { card, count } of run.pool) excess.set(card.name, (excess.get(card.name) ?? -KEEP) + count);
+  return [...sellable(run)]
+    .sort(([, a], [, b]) => sellPrice(a.card) - sellPrice(b.card))
+    .flatMap(([key, { card, count }]) => {
+      const spare = Math.min(count, excess.get(card.name)!, count - (picks.get(key)?.count ?? 0));
+      if (spare <= 0) return [];
+      excess.set(card.name, excess.get(card.name)! - spare);
+      return [{ card, count: spare }];
+    });
+}
+
+export const sellExtras = (run: Run) => extras(run).reduce((now, { card, count }) => sell(now, card, count), run);

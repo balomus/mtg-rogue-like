@@ -185,6 +185,16 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .card.printed { display: block; width: var(--printed); cursor: pointer; }
 
+/* The shop: packs on sale, then the cards that can be sold. */
+.run.shop h2 { margin: 24px 0 12px; font-size: 1.2em; }
+.run.shop header h2 { margin: 0; }
+.offers { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+.offers button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; width: 15em; padding: 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
+.offers button:not(:disabled):hover { border-color: #ffb35c; }
+.offers img, .offers .plain { height: 14em; }
+.offers .plain { display: flex; align-items: center; font-size: 1.2em; }
+.selling { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
 /* Opening a pack. The strip and the body are the same picture, each showing its part. */
 .run.packs { min-height: 100vh; box-sizing: border-box; overflow: clip; }
 .stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 2vh; }

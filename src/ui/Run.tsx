@@ -8,10 +8,12 @@ import { openPack, type CardSet } from "../run/packs";
 import { seeded } from "../run/random";
 import { finishMatch, isBoss, RULES, startRun, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
+import { buyPack, packSet, sell, sellExtras, shopOpen, shopSets } from "../run/shop";
 import { App } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
+import { Shop } from "./Shop";
 import { startMatch } from "./store";
 
 /** The saved run, and whether there was one that could not be read. */
@@ -32,7 +34,10 @@ export function Run() {
   const [playing, setPlaying] = useState(false);
   const [match, setMatch] = useState(0);
   const [error, setError] = useState<string>();
-  const set = useSet(run?.set, setError);
+  const [screen, setScreen] = useState<"deck" | "shop">("deck");
+  /** The first of the bought packs being opened now. */
+  const [opening, setOpening] = useState<number>();
+  const set = useSet(run && packSet(run, run.opened), setError);
   const lands = useSet(run?.lands, setError);
 
   useEffect(() => {
@@ -81,6 +86,8 @@ export function Run() {
     }
     setRun(undefined);
     setPlaying(false);
+    setScreen("deck");
+    setOpening(undefined);
     setError(undefined);
   }
 
@@ -115,7 +122,7 @@ export function Run() {
   }
 
   // A new key for each match, so nothing of the last one's board is left.
-  if (playing) return <App key={match} onAgain={play} onDeck={() => setPlaying(false)} onContinue={() => setPlaying(false)} />;
+  if (playing) return <App key={match} onAgain={play} onDeck={() => setPlaying(false)} onContinue={() => (setPlaying(false), setScreen("shop"))} />;
 
   if (run.status !== "playing") {
     return (
@@ -130,8 +137,11 @@ export function Run() {
       </main>
     );
   }
+  // The starting packs come before everything else. Bought ones are opened from the shop.
+  const starting = run.opened < run.packs.length - (run.bought?.length ?? 0);
   if (!set || !build) return <p className="loading">{error ?? "Loading your run…"}</p>;
 
+  const unopened = run.packs.length - run.opened;
   const change = (changes: Partial<RunState>) => setRun({ ...run, ...changes });
   const status = (
     <section className="run-status">
@@ -145,14 +155,48 @@ export function Run() {
       <p>
         Lives: {run.lives} · Coins: {run.coins}
       </p>
+      {shopOpen(run) && (
+        <button type="button" onClick={() => setScreen("shop")}>
+          Shop{unopened > 0 && ` (${unopened} unopened)`}
+        </button>
+      )}
       <p>{opponent ? `Opponent plays ${SETS.find((s) => s.code === opponent.set)?.name}` : "Finding an opponent…"}</p>
       {error && <p className="error">{error}</p>}
     </section>
   );
+  const buy = (code: string) =>
+    void loadSet(code).then(
+      (bought) => setRun((now) => now && buyPack(now, bought)),
+      (cause: Error) => setError(`Could not load the set: ${cause.message}`),
+    );
+  const leavePacks = () => {
+    setOpening(undefined);
+    change({ opened: run.packs.length });
+  };
   return (
     <>
-      {run.opened < run.packs.length ? (
-        <Packs set={set} packs={run.packs} from={run.opened} onNext={(opened) => change({ opened })} onDone={() => change({ opened: run.packs.length })} />
+      {starting || (opening !== undefined && unopened > 0) ? (
+        <Packs
+          set={set}
+          packs={run.packs}
+          from={run.opened}
+          first={starting ? 0 : opening}
+          doneLabel={starting ? "Build your deck" : "Back to the shop"}
+          skipLabel={starting ? "Skip to deck building" : "Skip to the shop"}
+          onNext={(opened) => change({ opened })}
+          onDone={leavePacks}
+        />
+      ) : screen === "shop" && shopOpen(run) ? (
+        <Shop
+          run={run}
+          codes={shopSets(run, SETS.map((s) => s.code))}
+          error={error}
+          onBuy={buy}
+          onOpen={() => setOpening(run.opened)}
+          onSell={(card) => setRun((now) => now && sell(now, card))}
+          onSellExtras={() => setRun((now) => now && sellExtras(now))}
+          onDone={() => setScreen("deck")}
+        />
       ) : (
         <Builder
           pool={fromEntries(run.pool)}
