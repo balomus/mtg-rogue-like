@@ -5,7 +5,7 @@ import characterFile from "../../content/characters.json";
 import rules from "../../content/run.json";
 import setList from "../../content/sets/index.json";
 import { applyPack, PACK_KEY, rankSet, type Content, type ContentPack } from "./pack";
-import type { CardSet } from "./packs";
+import type { CardSet, SetCard } from "./packs";
 
 export const BUILT_IN: Content = {
   characters: characterFile.characters,
@@ -53,4 +53,9 @@ export async function loadRanking(code: string): Promise<string[]> {
   // The replaced set's list comes first, so that it wins where the lists differ.
   const others = await Promise.all(Object.values(rankings).map((load) => load()));
   return rankSet(own, file ? [await file()] : [], others);
+}
+
+/** These cards' names, best first, judged by the lists of every set. */
+export async function rankCards(cards: SetCard[]): Promise<string[]> {
+  return rankSet({ cards }, [], await Promise.all(SETS.map(({ code }) => loadRanking(code))));
 }

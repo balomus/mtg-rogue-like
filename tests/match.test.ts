@@ -84,6 +84,15 @@ describe("runMatch", () => {
     await result;
   });
 
+  it("counts a conceded match as lost, even if the engine never answers", async () => {
+    const concede = new AbortController();
+    const { result, engine } = setup((e) => e.onState!(board()), { concede: concede.signal });
+    await vi.waitFor(() => expect(engine.startGame).toHaveBeenCalled());
+    concede.abort();
+    expect(await result).toMatchObject({ outcome: "lost" });
+    expect(engine.dispose).toHaveBeenCalled();
+  });
+
   it("ignores a stale game over", async () => {
     const { result } = setup((e) => {
       e.onPrompt!(ask("gameOver"));

@@ -1,8 +1,9 @@
 // The deck builder: the deck above, the rest of the cards below, both in stacked columns.
 import { useState, type ReactNode } from "react";
-import { loadSet, SETS } from "../run/content";
+import { loadSet, rankCards, SETS } from "../run/content";
 import { autoBasics, BASICS, cardKey, change, deckProblems, isBasic, isLand, MIN_DECK, size, withBasics, type Basics, type Cards } from "../run/deck";
 import { group, LAYOUTS, TYPES, typeOf, type Layout } from "../run/group";
+import { chooseSpells } from "../run/opponent";
 import type { CardSet, SetCard } from "../run/packs";
 import { Printed } from "./Printed";
 
@@ -45,6 +46,15 @@ export function Builder({ pool, build, setBuild, onPlay, status, ready = true }:
   const deck = deckOf(build);
   const problems = deckProblems(deck, pool);
   const inDeck = copies(deck);
+
+  function buildForMe() {
+    if (build.picks.size && !window.confirm("Replace the cards in your deck?")) return;
+    const cards = copies(pool);
+    void rankCards(cards).then(
+      (ranking) => (setBuild({ ...build, picks: chooseSpells(cards, ranking), manual: undefined }), setError(undefined)),
+      (cause: Error) => setError(cause.message),
+    );
+  }
 
   const addBasic = (name: keyof Basics, by: number) => setBuild({ ...build, manual: { ...basics, [name]: Math.max(0, (basics[name] ?? 0) + by) } });
   const remove = (card: SetCard) => (isBasic(card) && !build.picks.has(cardKey(card)) ? addBasic(card.name as keyof Basics, -1) : setBuild({ ...build, picks: change(build.picks, card, -1) }));
@@ -114,6 +124,9 @@ export function Builder({ pool, build, setBuild, onPlay, status, ready = true }:
           Start the match
         </button>
         <p>{problems.join(". ")}</p>
+        <button type="button" onClick={buildForMe}>
+          Build a deck for me
+        </button>
         <h3>Basic lands</h3>
         <label>
           <input type="checkbox" checked={!build.manual} onChange={(event) => setBuild({ ...build, manual: event.target.checked ? undefined : basics })} /> Add them for me
@@ -148,7 +161,7 @@ export function Builder({ pool, build, setBuild, onPlay, status, ready = true }:
             ))}
           </select>
         </label>
-        {error && <p className="error">Could not load the set: {error}</p>}
+        {error && <p className="error">Something could not be loaded: {error}</p>}
       </aside>
     </main>
   );

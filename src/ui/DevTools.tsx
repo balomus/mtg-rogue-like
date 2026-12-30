@@ -1,8 +1,6 @@
 // Shortcuts for testing a run, on the dev server only: open the game with ?dev in the address.
 import { bossOpponent } from "../run/boss";
-import { BOSSES, loadRanking, loadSet, RULES } from "../run/content";
-import { fromEntries } from "../run/deck";
-import { buildDeck } from "../run/opponent";
+import { BOSSES, loadSet, RULES } from "../run/content";
 import { finishMatch, type Run } from "../run/run";
 import { shopOpen } from "../run/shop";
 
@@ -35,16 +33,6 @@ export function DevTools({ run, setRun, show, onError }: Props) {
     show("deck");
   }
 
-  /** A deck from the pool, built as an opponent's is. */
-  async function fill() {
-    const [set, ranking] = await Promise.all([loadSet(run.lands), loadRanking(run.set)]);
-    const pool = run.pool.flatMap(({ card, count }) => Array.from({ length: count }, () => card));
-    const basics = new Set(set.basics.map((card) => card.name));
-    // The basic lands are left to be added as usual.
-    const picks = [...fromEntries([...buildDeck(pool, ranking, set.basics).values()]).values()].filter(({ card }) => !basics.has(card.name));
-    setRun((now) => ({ ...now, picks, manual: undefined }));
-  }
-
   return (
     <details className="dev" open>
       <summary>Dev tools</summary>
@@ -59,9 +47,6 @@ export function DevTools({ run, setRun, show, onError }: Props) {
       </button>
       <button type="button" onClick={() => setRun((now) => ({ ...now, lives: now.lives + 1 }))}>
         +1 life
-      </button>
-      <button type="button" onClick={() => void fill().catch(fail)}>
-        Fill my deck
       </button>
       <select aria-label="Go to match" value="" onChange={(event) => setRun((now) => ({ ...now, match: Number(event.target.value), opponent: undefined }))}>
         <option value="">Go to match…</option>

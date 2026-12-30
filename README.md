@@ -6,7 +6,7 @@ A free, single-player web game: open booster packs, build a 40-card deck, and fi
 
 ## Development
 
-To test without playing every match, open the dev server with `?dev` in the address (`http://localhost:5173/?dev`). A panel on the deck and shop screens can win or lose the match, add coins or lives, fill your deck, or jump to a match or boss.
+To test without playing every match, open the dev server with `?dev` in the address (`http://localhost:5173/?dev`). A panel on the deck and shop screens can win or lose the match, add coins or lives, or jump to a match or boss.
 
 Needs Node 24 or newer.
 

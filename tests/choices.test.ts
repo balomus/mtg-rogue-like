@@ -1,6 +1,6 @@
 import type { Prompt } from "@manabrew/protocol";
 import { describe, expect, it, vi } from "vitest";
-import { choiceControls, type ChoiceControls, type ChoicePicks } from "../src/ui/choices";
+import { choiceControls, unlessMistaken, type ChoiceControls, type ChoicePicks } from "../src/ui/choices";
 
 // The card picture reaches the whole match, which a test cannot load.
 vi.mock("../src/ui/Card", () => ({ Card: () => null }));
@@ -37,5 +37,19 @@ describe("choices", () => {
     const option = { label: "Draw", weight: 1, canRepeat: true };
     const modes = { type: "chooseFromSelection", presentation: { title: "" }, options: [option, option], minTotal: 2, maxTotal: 2 };
     expect(confirm(modes, { assigned: { 1: "2" } })).toMatchObject({ chosenIndices: [1, 1] });
+  });
+});
+
+describe("an empty choice", () => {
+  it("is asked about before it is sent, and no other is", () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("window", { confirm });
+    const send = vi.fn();
+    unlessMistaken(true, send)();
+    expect(send).not.toHaveBeenCalled();
+    unlessMistaken(false, send)();
+    expect(send).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });

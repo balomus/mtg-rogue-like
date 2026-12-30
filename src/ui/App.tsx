@@ -1,7 +1,7 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
-import { choiceControls, plain } from "./choices";
+import { choiceControls, plain, unlessMistaken } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
 import { group } from "./group";
 import { imageFor, imageKey } from "./images";
@@ -10,7 +10,7 @@ import { PhaseBar } from "./PhaseBar";
 import { Library, Pile } from "./Piles";
 import { Preview } from "./Preview";
 import { Symbols } from "./Symbols";
-import { noAttack, update, useMatch, visibleCards, type Pending, type State } from "./store";
+import { noAttack, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
 
 /** What the player has picked so far for the current prompt. */
 interface Picks {
@@ -293,6 +293,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
             {controls.main}
           </div>
         )}
+        {!result && <Concede />}
       </aside>
       {open && (
         <div className="zone-view">
@@ -306,6 +307,30 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
         </div>
       )}
       <Preview />
+    </div>
+  );
+}
+
+/** Asks again before giving the match up. Asked on the page, since a dialog would hold up the engine. */
+function Concede() {
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="concede">
+      {asking ? (
+        <>
+          <span>Concede? This counts as a loss.</span>
+          <button type="button" onClick={() => (setAsking(false), concede())}>
+            Yes, concede
+          </button>
+          <button type="button" onClick={() => setAsking(false)}>
+            Keep playing
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={() => setAsking(true)}>
+          Concede
+        </button>
+      )}
     </div>
   );
 }
@@ -611,7 +636,8 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         ),
         input.cancellable && button("Cancel", () => send({ type: "cancel" })),
       ];
-      controls.main = button("Confirm", () => send({ type: "boardTargets", chosen }), !complete);
+      // Having picked some already, picking no more is not a slip.
+      controls.main = button("Confirm", unlessMistaken(!chosen.length && !input.chosenTargets && input.candidates.length > 0, () => send({ type: "boardTargets", chosen })), !complete);
       break;
     }
     case "chooseBoolean":
@@ -638,7 +664,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         <p key="help">Choose {input.min === input.max ? input.min : `${input.min} to ${input.max}`}.</p>,
       ];
       controls.dialog = chooser(byName(input.cards), input.max, byName(others));
-      controls.main = button("Confirm", () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids }), picks.ids.length < input.min || picks.ids.length > input.max);
+      controls.main = button("Confirm", unlessMistaken(!picks.ids.length && input.cards.length > 0, () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids })), picks.ids.length < input.min || picks.ids.length > input.max);
       break;
     }
     case "revealCards":
