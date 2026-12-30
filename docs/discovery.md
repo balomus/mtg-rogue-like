@@ -7,6 +7,7 @@ Status: draft, updated 2026-12-24 with the engine test. "Decisions" is agreed. E
 A single-player, self-contained web app: a roguelike run built on real Magic games against AI opponents.
 [Rogue Duelist](https://github.com/Thronior/ygo-rogue-duelist) is the model for the first version.
 Later possibilities: modes beyond the roguelike, Android and desktop builds.
+The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 
 ## Decisions
 
