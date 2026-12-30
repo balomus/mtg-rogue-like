@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function Card({ card, onClick, selected, badge, source, lunging, quiet }: Props) {
-  const { images } = useMatch();
+  const { images, prepared } = useMatch();
   const [broken, setBroken] = useState(false);
   const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
   if ("visibility" in card && card.visibility === "hidden") return <div className="card back" />;
@@ -35,6 +35,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   // Sickness is not a keyword to the engine, but is shown like one. Haste makes it not matter.
   const sick = face.summoningSick && face.types?.includes("Creature") && !face.keywords.includes("Haste");
   const keywords = face.zone === "battlefield" ? shownKeywords(sick ? [...face.keywords, "Summoning Sickness"] : face.keywords) : [];
+  const spell = face.zone === "battlefield" ? prepared.get(card.id) : undefined;
   return (
     <button
       type="button"
@@ -43,7 +44,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
       // Read by the large preview.
       data-image={url}
       data-text={`${card.identity.name} ${card.manaCost}\n${card.text}`}
-      data-status={[keywords.map(([name]) => name).join(", "), status].filter(Boolean).join("\n")}
+      data-status={[keywords.map(([name]) => name).join(", "), status, spell && `Prepared: may cast ${spell.identity.name}`].filter(Boolean).join("\n")}
       onClick={onClick}
     >
       {url ? (
@@ -88,6 +89,11 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
           );
         })}
       </span>
+      {spell && (
+        <span className="marks">
+          <span className="mark prepared">Prepared</span>
+        </span>
+      )}
       {card.tapped && <i className="ms ms-tap turned-mark" aria-hidden />}
       {badge && <span className="badge">{badge}</span>}
     </button>

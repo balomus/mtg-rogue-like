@@ -9,6 +9,7 @@ import { Life } from "./Life";
 import { PhaseBar } from "./PhaseBar";
 import { Library, Pile } from "./Piles";
 import { Preview } from "./Preview";
+import type { Prepared } from "./prepared";
 import { Symbols } from "./Symbols";
 import { noAttack, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
 
@@ -105,13 +106,20 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
 
   const number = pending?.number ?? 0;
   const picks = stored.number === number ? stored : { number, ids: [], assigned: {} };
-  const controls = buildControls(view, pending, match.guarded, picks, (change) => setPicks({ ...picks, ...change }));
+  const controls = buildControls(view, pending, match.guarded, match.prepared, picks, (change) => setPicks({ ...picks, ...change }));
   const me = view.players.find((p) => p.isHuman)!;
   const endTurn = endTurnOf(view, me.id, pending);
   keys.current = { primary: controls.primary, endTurn };
   blocks.current = controls.blocks ?? view.combatAssignments;
   const them = view.players.find((p) => !p.isHuman)!;
-  const zone = (kind: ZoneKind, owner: PlayerDto) => view.zones.find((z) => z.zone === kind && z.ownerId === owner.id);
+  /** A prepared creature's spell shows on the creature, not as a card in exile. */
+  const spellCopies = new Set([...match.prepared.values()].map((c) => c.id));
+  const zone = (kind: ZoneKind, ownerId: string) => {
+    const found = view.zones.find((z) => z.zone === kind && z.ownerId === ownerId);
+    if (!found || kind !== "exile") return found;
+    const cards = found.cards.filter((c) => !spellCopies.has(c.id));
+    return { ...found, cards, count: found.count - (found.cards.length - cards.length) };
+  };
   const card = (c: CardView | CardDto) => (
     <Card key={c.id} card={c} onClick={controls.cards.get(c.id)} selected={controls.selected.has(c.id)} badge={controls.badges.get(c.id)} source={controls.source === c.id} lunging={controls.lunging?.has(c.id)} quiet={controls.quiet?.has(c.id)} />
   );
@@ -122,7 +130,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
     // A card doing something of its own, or carrying something, stands alone.
     if (c.isAttacking || c.attachedTo || c.attachmentIds.length || busy.has(c.id) || controls.lunging?.has(c.id)) return;
     return JSON.stringify([
-      imageKey(c.identity), c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
+      imageKey(c.identity), match.prepared.has(c.id), c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
       controls.cards.has(c.id), controls.selected.has(c.id), controls.badges.get(c.id), controls.source === c.id,
     ]);
   };
@@ -186,7 +194,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
     );
   };
   const hand = (player: PlayerDto) => {
-    const held = zone("hand", player);
+    const held = zone("hand", player.id);
     // The engine only counts the cards it hides, so the rest are drawn as backs.
     const seen = held?.cards ?? [];
     const cards: CardView[] = [...seen, ...Array.from({ length: (held?.count ?? 0) - seen.length }, (_, i) => ({ visibility: "hidden" as const, id: `hidden-${i}` }))];
@@ -203,21 +211,21 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
     return (
       <div className={`player ${player === me ? "mine" : "theirs"}`}>
         <div className="piles">
-          <Library count={zone("library", player)?.count ?? 0} />
+          <Library count={zone("library", player.id)?.count ?? 0} />
           {(["graveyard", "exile"] as const).map(
             (kind) =>
-              (kind === "graveyard" || (zone(kind, player)?.count ?? 0) > 0) && (
+              (kind === "graveyard" || (zone(kind, player.id)?.count ?? 0) > 0) && (
                 <Pile
                   key={kind}
                   name={kind === "graveyard" ? "Graveyard" : "Exile"}
-                  zone={zone(kind, player)}
-                  wanted={zone(kind, player)?.cards.some((c) => controls.cards.has(c.id)) ?? false}
+                  zone={zone(kind, player.id)}
+                  wanted={zone(kind, player.id)?.cards.some((c) => controls.cards.has(c.id)) ?? false}
                   onOpen={() => setOpen({ owner: player.id, kind })}
                 />
               ),
           )}
         </div>
-        <span>Hand {zone("hand", player)?.count ?? 0}</span>
+        <span>Hand {zone("hand", player.id)?.count ?? 0}</span>
         {pool.length > 0 && <span>Mana <Symbols text={pool.map(([color, n]) => `${n} {${color}}`).join(" ")} /></span>}
         {Object.entries(player.counters).map(([name, n]) => <span key={name}>{n} {name}</span>)}
       </div>
@@ -300,7 +308,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
           <h2>
             {open.owner === me.id ? "Your" : "Opponent's"} {open.kind}
           </h2>
-          <div className="choices">{view.zones.find((z) => z.zone === open.kind && z.ownerId === open.owner)?.cards.map(card)}</div>
+          <div className="choices">{zone(open.kind, open.owner)?.cards.map(card)}</div>
           <button type="button" className="done" onClick={() => setOpen(undefined)}>
             Done
           </button>
@@ -397,7 +405,7 @@ const byName = (cards: CardDto[]) => [...cards].sort((a, b) => a.identity.name.l
 const toggle = (ids: string[], id: string, max = Infinity) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids;
 
-function buildControls(view: GameViewDto, pending: Pending | undefined, guarded: boolean, picks: Picks, pick: (change: Partial<Picks>) => void): Controls {
+function buildControls(view: GameViewDto, pending: Pending | undefined, guarded: boolean, prepared: Prepared, picks: Picks, pick: (change: Partial<Picks>) => void): Controls {
   const controls: Controls = { title: "Waiting for the opponent…", cards: new Map(), players: new Map(), selected: new Set(picks.ids), badges: new Map() };
   if (!pending) return controls;
   const { input } = pending.prompt;
@@ -454,15 +462,18 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
               ? { title: "First-strike damage dealt: respond before the rest?", pass: "To damage (Space)" }
               : undefined;
       if (window) controls.title = window.title;
+      // A prepared creature's spell is offered on the creature.
+      const creatureOf = new Map([...prepared].map(([creature, spell]) => [spell.id, creature]));
+      const on = (a: (typeof input.actions)[number]) => creatureOf.get(a.cardId) ?? a.cardId;
       const label = (a: (typeof input.actions)[number]) =>
-        a.type === "cast" ? a.label || `Cast ${name(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${a.description}` : `Undo mana: ${name(a.cardId)}`;
+        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${a.description}` : `Undo mana: ${name(a.cardId)}`;
       const act = (actionId: string) => send({ type: "act", actionId });
       // Every untapped land can make mana; lighting them all up would hide what else can be done.
       const mana = (a: (typeof input.actions)[number]) => a.type === "undoMana" || (a.type === "activateAbility" && a.isManaAbility);
-      controls.quiet = new Set(input.actions.filter((a) => input.actions.filter((b) => b.cardId === a.cardId).every(mana)).map((a) => a.cardId));
+      controls.quiet = new Set(input.actions.filter((a) => input.actions.filter((b) => on(b) === on(a)).every(mana)).map(on));
       for (const action of input.actions) {
-        const own = input.actions.filter((a) => a.cardId === action.cardId);
-        controls.cards.set(action.cardId, () => (own.length === 1 ? act(action.id) : pick({ focus: action.cardId })));
+        const own = input.actions.filter((a) => on(a) === on(action));
+        controls.cards.set(on(action), () => (own.length === 1 ? act(action.id) : pick({ focus: on(action) })));
       }
       const spell = view.stack.find((s) => s.id === pending.respondTo);
       if (spell) controls.title = `Respond to ${spell.identity?.name || spell.sourceCard?.identity.name}?`;
@@ -470,7 +481,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       // Tapping a land for mana goes without saying, so it is only listed once the land is clicked.
       const lands = new Set(visibleCards(view).flatMap((c) => (c.types.includes("Land") ? [c.id] : [])));
       const shown = input.actions.filter((a) =>
-        picks.focus ? a.cardId === picks.focus : !(a.type === "activateAbility" && a.isManaAbility && lands.has(a.cardId)),
+        picks.focus ? on(a) === picks.focus : !(a.type === "activateAbility" && a.isManaAbility && lands.has(a.cardId)),
       );
       controls.body = [
         spell && <p key="spell"><Symbols text={spell.text} /></p>,

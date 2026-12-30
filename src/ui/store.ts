@@ -8,8 +8,9 @@ import { createBot } from "../../tests/bot";
 import { createCardIndex, runMatch, type CardIndex, type Deck, type MatchResult } from "../engine";
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
-import { findImages, imageKey, type Printing } from "./images";
+import { findImages, imageFor, imageKey, type Printing } from "./images";
 import { createPacer, type Settings } from "./pacing";
+import { pairPrepared, type Prepared } from "./prepared";
 
 /** Prompts with controls of their own. The bot answers the rest. */
 const HANDLED = new Set<Prompt["input"]["type"]>([
@@ -57,13 +58,15 @@ export interface State extends Settings {
   /** A response has just been asked for, so a press meant for something else is ignored. */
   guarded: boolean;
   images: Map<string, string>;
+  /** Creatures that may cast their spell. */
+  prepared: Prepared;
   log: string[];
   /** Something the player should not miss: an automatic or refused answer. */
   notice?: string;
   error?: string;
 }
 
-const blank = (): State => ({ images: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
+const blank = (): State => ({ images: new Map(), prepared: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
 let state: State = blank();
 const listeners = new Set<() => void>();
 
@@ -159,7 +162,14 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
     for (const pair of view.combatAssignments) blocked.add(pair.attackerId);
     if (before) await zap(before, view);
     const held = found.filter((event) => event.ms);
-    update({ view, pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
+    const prepared = pairPrepared(state.prepared, before, view);
+    // The copy has no picture of its own: it is drawn as the card it comes from.
+    for (const [id, spell] of prepared) {
+      const creature = visibleCards(view).find((c) => c.id === id)!;
+      const image = imageFor(state.images, imageKey(creature.identity));
+      if (image && !state.images.has(imageKey(spell.identity))) update({ images: new Map(state.images).set(imageKey(spell.identity), image) });
+    }
+    update({ view, prepared, pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
     addLog(...found.map((event) => event.text));
     // The player's own attacks and blocks need only long enough to be seen moving.
     const moved =
