@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createCardIndex, runMatch, type MatchPlayer } from "../src/engine";
+import { bossOpponent, BOSSES } from "../src/run/boss";
 import { loadSet } from "../src/run/content";
-import { change, collect, toDeck } from "../src/run/deck";
+import { change, collect, fromEntries, toDeck } from "../src/run/deck";
 import { openPack } from "../src/run/packs";
 import { seeded } from "../src/run/random";
 import decks from "../content/decks.json";
@@ -25,6 +26,13 @@ describe("the real engine", () => {
     let mine = collect(spells.filter((card) => card.colors === "R" || card.colors === "G").slice(0, 23));
     for (const name of ["Mountain", "Forest"]) mine = change(mine, set.basics.find((card) => card.name === name)!, 9);
     const result = await runMatch({ deck: toDeck(mine, "Mine"), opponent: decks.opponent, player: createBot(), cards, seed: 2 });
+    expect(result, JSON.stringify(result)).toMatchObject({ outcome: expect.stringMatching(/won|lost/), unsupportedCards: [] });
+  });
+
+  // In pairs, so that every boss deck is played once.
+  it.each([0, 2])("plays the boss decks from %i with no blank cards", { timeout: 180_000 }, async (at) => {
+    const [mine, theirs] = await Promise.all(BOSSES.slice(at, at + 2).map(async (boss) => toDeck(fromEntries(bossOpponent(boss, await loadSet(boss.set)).deck), boss.name)));
+    const result = await runMatch({ deck: mine!, opponent: theirs!, player: createBot(), cards, seed: 3 });
     expect(result, JSON.stringify(result)).toMatchObject({ outcome: expect.stringMatching(/won|lost/), unsupportedCards: [] });
   });
 

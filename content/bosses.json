@@ -1,0 +1,51 @@
+{
+  "about": "Ready-made decks for the boss matches. Each boss is met at the match given; the run picks one where there are several. Cards are named as in content/sets/<set>.json, and a deck needs at least 40.",
+  "bosses": [
+    {
+      "match": 4,
+      "name": "Wing Marshal Iselde",
+      "theme": "Fliers that strengthen each other",
+      "set": "FDN",
+      "cards": {
+        "Healer's Hawk": 3, "Spectral Sailor": 2, "Strix Lookout": 2, "Youthful Valkyrie": 2, "Dazzling Angel": 3, "Empyrean Eagle": 2,
+        "Vanguard Seraph": 2, "Icewind Elemental": 1, "Serra Angel": 2, "Luminous Rebuke": 2, "Banishing Light": 1, "Essence Scatter": 1,
+        "Plains": 9, "Island": 8
+      }
+    },
+    {
+      "match": 4,
+      "name": "Oren of the Long March",
+      "theme": "Many small allies attacking together",
+      "set": "TLA",
+      "cards": {
+        "Invasion Reinforcements": 3, "South Pole Voyager": 2, "Water Tribe Rallier": 2, "Earth Kingdom Protectors": 2, "Momo, Playful Pet": 1,
+        "Suki, Courageous Rescuer": 1, "Jet, Freedom Fighter": 1, "Iroh, Tea Master": 2, "Earth Kingdom Jailer": 2, "Wartime Protestors": 2,
+        "Sun Warriors": 1, "United Front": 1, "Airbender's Reversal": 2, "Iroh's Demonstration": 1,
+        "Plains": 9, "Mountain": 8
+      }
+    },
+    {
+      "match": 8,
+      "name": "Vharzul the Broodkeeper",
+      "theme": "Dragons, and fire to clear their way",
+      "set": "TDM",
+      "cards": {
+        "Sarkhan, Dragon Ascendant": 2, "Runescale Stormbrood": 3, "Bloomvine Regent": 2, "Disruptive Stormbrood": 2, "Magmatic Hellkite": 2,
+        "Stormscale Scion": 2, "Unsparing Boltcaster": 2, "Channeled Dragonfire": 2, "Overwhelming Surge": 2, "Encroaching Dragonstorm": 2,
+        "Dragonbroods' Relic": 1, "Herd Heirloom": 1,
+        "Forest": 9, "Mountain": 8
+      }
+    },
+    {
+      "match": 8,
+      "name": "The Pale Chancellor",
+      "theme": "Life gain that drains you, and plenty of removal",
+      "set": "FDN",
+      "cards": {
+        "Healer's Hawk": 3, "Ajani's Pridemate": 3, "Marauding Blight-Priest": 3, "Vampire Nighthawk": 2, "Dazzling Angel": 2, "Exemplar of Light": 2,
+        "Bloodthirsty Conqueror": 1, "Serra Angel": 1, "Stab": 2, "Hero's Downfall": 2, "Banishing Light": 1, "Bake into a Pie": 1,
+        "Plains": 9, "Swamp": 8
+      }
+    }
+  ]
+}

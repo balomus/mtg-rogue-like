@@ -1,6 +1,7 @@
 // The screens of a run around its matches: pick a character, open the starting packs, then
 // build a deck and play, until the run is won or lost. The run is saved after every change.
 import { useEffect, useState } from "react";
+import { bossOpponent, chooseBoss } from "../run/boss";
 import { CHARACTERS, loadRanking, loadSet, SETS, STARTING_PACKS } from "../run/content";
 import { collect, fromEntries, toDeck } from "../run/deck";
 import { buildOpponent } from "../run/opponent";
@@ -55,12 +56,13 @@ export function Run() {
     if (!run || needed === undefined) return;
     // The same run and match always bring the same opponent.
     const random = seeded(run.seed + needed * 0x9e3779b9);
-    const { code } = SETS[Math.floor(random() * SETS.length)]!;
-    Promise.all([loadSet(code), loadRanking(code)]).then(
-      ([packs, ranking]) => {
-        const opponent = buildOpponent(packs, ranking, needed, random);
-        setRun((now) => (now && now.seed === run.seed && now.match === needed && !now.opponent ? { ...now, opponent } : now));
-      },
+    const boss = chooseBoss(needed, random);
+    const code = boss?.set ?? SETS[Math.floor(random() * SETS.length)]!.code;
+    const built = boss
+      ? loadSet(code).then((set) => bossOpponent(boss, set))
+      : Promise.all([loadSet(code), loadRanking(code)]).then(([set, ranking]) => buildOpponent(set, ranking, needed, random));
+    built.then(
+      (opponent) => setRun((now) => (now && now.seed === run.seed && now.match === needed && !now.opponent ? { ...now, opponent } : now)),
       (cause: Error) => setError(`Could not build the opponent: ${cause.message}`),
     );
   }, [run?.seed, needed]);
@@ -159,6 +161,11 @@ export function Run() {
         <button type="button" onClick={() => setScreen("shop")}>
           Shop{unopened > 0 && ` (${unopened} unopened)`}
         </button>
+      )}
+      {opponent?.name && (
+        <p>
+          <b>{opponent.name}</b>: {opponent.theme}
+        </p>
       )}
       <p>{opponent ? `Opponent plays ${SETS.find((s) => s.code === opponent.set)?.name}` : "Finding an opponent…"}</p>
       {error && <p className="error">{error}</p>}
