@@ -65,7 +65,6 @@ If writing it fails (storage full), the match goes on and only resuming is lost.
 2. The same in headless Chrome across a reload, with the computer kept busy.
 3. Played by hand: reload during mana payment, combat, a search and the opponent's turn.
 
-## To decide
+## Decided
 
-**Should Continue resume the match, with no way to restart it?** Recommended: yes. Reloading would no longer give a fresh shuffle;
-Concede still ends a match.
+Continue always resumes the match, with no way to restart it (2026-12-30). Concede still ends a match.
