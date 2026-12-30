@@ -1,7 +1,7 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
-import { choiceControls, unlessMistaken } from "./choices";
+import { choiceControls, confirmButton } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
 import { group } from "./group";
 import { imageFor, imageKey } from "./images";
@@ -12,7 +12,7 @@ import { Library, Pile } from "./Piles";
 import { Preview } from "./Preview";
 import type { Prepared } from "./prepared";
 import { Symbols } from "./Symbols";
-import { letters, plain } from "./words";
+import { answers, brief, castLabel, declineLabel, letters, plain, stackText } from "./words";
 import { noAttack, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
 
 /** What the player has picked so far for the current prompt. */
@@ -297,7 +297,10 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
                 {spell.sourceCard && card(spell.sourceCard)}
                 <div>
                   <b>{spell.identity?.name || spell.sourceCard?.identity.name}</b> ({spell.controllerId === me.id ? "yours" : "opponent's"})
-                  <p><Symbols text={plain(spell.text, spell.sourceCard?.identity.name)} /></p>
+                  {/* While X is being chosen the text says X is 0. */}
+                  {!(pending?.prompt.input.type === "chooseNumber" && pending.prompt.sourceCard?.id === spell.sourceId) && stackText(spell.text, spell.sourceCard?.identity.name) && (
+                    <p><Symbols text={stackText(spell.text, spell.sourceCard?.identity.name)} /></p>
+                  )}
                   {spell.targets.length > 0 && <p>Targets: {spell.targets.map((t) => nameOf(view, t)).join(", ")}</p>}
                   {controls.cards.has(spell.id) && <button type="button" onClick={controls.cards.get(spell.id)}>Target this</button>}
                 </div>
@@ -480,6 +483,12 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       {others.map((c) => <Card key={c.id} card={c} />)}
     </div>
   );
+  /** Such as "Don't sacrifice", for the optional cost of an ability already on the battlefield. */
+  const decline = () => {
+    const { sourceCard, sourceAbilityText } = pending.prompt;
+    if (!sourceCard || byId.get(sourceCard.id)?.zone !== "battlefield") return;
+    return declineLabel(sourceAbilityText ?? sourceCard.text);
+  };
   const describe = (p: { title: string; description?: string; text?: string }) => {
     controls.title = p.title;
     return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={plain(t!, pending.prompt.sourceCard?.identity.name)} /></p>);
@@ -528,7 +537,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         return zone === "exile" || zone === "graveyard" ? ` (from ${zone})` : "";
       };
       const label = (a: (typeof input.actions)[number]) =>
-        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}${elsewhere(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}` : `Undo: tap ${name(a.cardId)}`;
+        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${castLabel(a.label || `Cast ${name(a.cardId)}`, byId.get(a.cardId)?.identity.name ?? name(a.cardId))}${elsewhere(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${brief(plain(a.description, name(a.cardId)))}` : `Undo: tap ${name(a.cardId)}`;
       const act = (actionId: string) => send({ type: "act", actionId });
       // Every untapped land can make mana; lighting them all up would hide what else can be done.
       const mana = (a: (typeof input.actions)[number]) => a.type === "undoMana" || (a.type === "activateAbility" && a.isManaAbility);
@@ -567,7 +576,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       const text = (a: Way) =>
         a.type === "payLife" ? `Pay ${a.amount} life`
         : a.type === "undoMana" ? `Undo: tap ${name(a.cardId)}`
-        : a.type === "activateManaAbility" && a.description !== name(a.cardId) ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}`
+        : a.type === "activateManaAbility" && a.description !== name(a.cardId) ? `${name(a.cardId)}: ${brief(plain(a.description, name(a.cardId)))}`
         : `Tap ${name(a.cardId)}`;
       const act = (a: Way) => send({ type: "act", actionId: a.id });
       for (const a of input.actions) {
@@ -766,10 +775,10 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
           const c = same.find((x) => picks.ids.includes(x.id)) ?? same[0]!;
           return button(`${picks.ids.includes(c.id) ? "✓ " : ""}${described(c)}`, () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) }), false, `${c.kind}-${c.id}`);
         }),
-        input.cancellable && button("Cancel", () => send({ type: "cancel" })),
+        input.cancellable && button(decline() ?? "Cancel", () => send({ type: "cancel" }), false, "cancel"),
       ];
       // Having picked some already, picking no more is not a slip.
-      const confirm = () => button("Confirm", unlessMistaken(!chosen.length && !input.chosenTargets && input.candidates.length > 0, () => send({ type: "boardTargets", chosen })), !complete);
+      const confirm = () => confirmButton(button, picks, pick, { empty: !chosen.length && !input.chosenTargets && input.candidates.length > 0, send: () => send({ type: "boardTargets", chosen }), disabled: !complete });
       controls.main = confirm();
       const heaped = input.candidates.flatMap((c) => {
         const card = c.kind === "player" ? undefined : byId.get(c.id);
@@ -789,11 +798,12 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       break;
     }
     case "chooseBoolean":
+      const [yes, no] = answers(input.confirmLabel, input.denyLabel, `${input.presentation.title} ${input.presentation.description ?? ""} ${pending.prompt.sourceAbilityText ?? ""}`);
       controls.body = [
         ...describe(input.presentation),
-        button(input.denyLabel || "No", () => send({ type: "decision", value: false }), false, "no"),
+        button(no, () => send({ type: "decision", value: false }), false, "no"),
       ];
-      controls.main = button(input.confirmLabel || "Yes", () => send({ type: "decision", value: true }), false, "yes");
+      controls.main = button(yes, () => send({ type: "decision", value: true }), false, "yes");
       break;
     case "chooseCards": {
       if (picks.ids.length && picks.ids.length >= input.min && picks.ids.length <= input.max) {
@@ -824,15 +834,18 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         // Where power is what counts, how many to choose is beside the point.
         controls.body = need > 0 ? [describe(input.presentation), <p key="board">Click them on the board.</p>, <p key="power" className="power">Power {power} of {need} needed</p>] : [controls.body, <p key="board">Click them on the board.</p>];
         const answer = () => send({ type: "chooseCardsDecision", chosenCardIds: chosenIds });
-        const cancel = !chosenIds.length && input.min === 0 && (station || need > 0);
-        controls.main = button(cancel ? "Cancel" : "Confirm", cancel ? answer : unlessMistaken(!chosenIds.length, answer), !cancel && (short || chosenIds.length < input.min), "confirm");
+        // Choosing none turns the cost down, so the button says that.
+        const turnDown = !chosenIds.length && input.min === 0 ? decline() ?? (station || need > 0 ? "Cancel" : undefined) : undefined;
+        controls.main = turnDown
+          ? button(turnDown, answer, false, "confirm")
+          : confirmButton(button, picks, pick, { empty: !chosenIds.length, send: answer, disabled: short || chosenIds.length < input.min });
         controls.primary = !short && chosenIds.length && chosenIds.length >= input.min ? answer : undefined;
         break;
       }
       const sought = [pending.prompt.sourceAbilityText, pending.prompt.sourceCard?.text].join("\n").match(/search your library for ([^,.]*?cards?)\b/i)?.[1];
       controls.heading = (sought && /library/i.test(input.presentation.description ?? "") ? `Search your library for ${sought}` : plain(input.presentation.description || input.presentation.title));
       controls.dialog = chooser(byName(input.cards), input.max, byName(others));
-      controls.main = button("Confirm", unlessMistaken(!picks.ids.length && input.cards.length > 0, () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids })), picks.ids.length < input.min || picks.ids.length > input.max);
+      controls.main = confirmButton(button, picks, pick, { empty: !picks.ids.length && input.cards.length > 0, send: () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids }), disabled: picks.ids.length < input.min || picks.ids.length > input.max });
       break;
     }
     case "revealCards":
