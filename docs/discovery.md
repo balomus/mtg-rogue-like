@@ -31,6 +31,7 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Hosting:** a free static host, GitHub Pages preferred.
 - **Rules engine:** `forge-wasm`, using our own build of 0.3.0 from a pinned manabrew commit until npm has it. A new engine for every match, given only that match's card scripts. See "Engine test results".
 - **Engine build:** built by CI from `engine/` and kept as a GitHub Release, named in `engine/VERSION`.
+- **Engine differences** (2026-12-30): each one is listed in `engine/README.md` with how to tell that upstream has caught up.
 - **Engine adapter:** `src/engine/`. It passes prompts and board state through in the engine's own types, and reports won, lost or failed.
 - **Match pacing follows MTG Arena:** pass automatically when the player has no real response, stop only at a few key moments, and always allow a response to the opponent's spells and abilities when one is possible.
 - **Match screen look takes cues from Arena** (and the projects under "Other references"): larger cards, with a bigger view on hover.
