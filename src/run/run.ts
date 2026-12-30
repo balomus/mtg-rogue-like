@@ -18,9 +18,11 @@ export interface Run {
   /** A character's id, and the set it starts with. */
   character: string;
   set: string;
-  /** The starting packs, and how many of them have been opened. */
+  /** The starting packs and then the bought ones, and how many have been opened. */
   packs: SetCard[][];
   opened: number;
+  /** The set of each bought pack. */
+  bought?: string[];
   pool: Entry[];
   /** The cards taken from the pool into the deck. */
   picks: Entry[];

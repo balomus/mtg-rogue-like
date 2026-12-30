@@ -13,15 +13,19 @@ interface Props {
   packs: SetCard[][];
   /** The pack to start at, after a reload. */
   from: number;
+  /** Where this batch of packs begins, for counting them. */
+  first?: number;
+  /** The button that leaves, once the last pack is open and before. */
+  doneLabel: string;
+  skipLabel: string;
   onNext(at: number): void;
   onDone(): void;
 }
 
-export function Packs({ set, packs, from, onNext, onDone }: Props) {
+export function Packs({ set, packs, from, first = 0, doneLabel, skipLabel, onNext, onDone }: Props) {
   const [at, setAt] = useState(from);
   const [stage, setStage] = useState<"sealed" | "tearing" | "open">("sealed");
-  const own = (pictures.sets as Record<string, string>)[set.code];
-  const picture = usePackPicture(own ?? (set.pack && pictures.address.replace("{product}", set.pack)));
+  const picture = usePackPicture(set);
   const cards = useMemo(() => [...packs[at]!].sort((a, b) => rarityRank(a) - rarityRank(b)), [packs, at]);
   const last = at === packs.length - 1;
 
@@ -41,7 +45,7 @@ export function Packs({ set, packs, from, onNext, onDone }: Props) {
     <main className="run packs">
       <header>
         <h1>
-          Pack {at + 1} of {packs.length}
+          Pack {at - first + 1} of {packs.length - first}
         </h1>
         {stage === "open" && !last && (
           <button type="button" className="done" onClick={next}>
@@ -49,7 +53,7 @@ export function Packs({ set, packs, from, onNext, onDone }: Props) {
           </button>
         )}
         <button type="button" className={stage === "open" && last ? "done" : undefined} onClick={onDone}>
-          {stage === "open" && last ? "Build your deck" : "Skip to deck building"}
+          {stage === "open" && last ? doneLabel : skipLabel}
         </button>
       </header>
       {stage === "open" ? (
@@ -80,16 +84,19 @@ export function Packs({ set, packs, from, onNext, onDone }: Props) {
  * The sealed pack's picture, with its white margin cut off.
  * Undefined until it has loaded, and if it cannot.
  */
-function usePackPicture(address: string | undefined): string | undefined {
-  const [picture, setPicture] = useState<string>();
+export function usePackPicture(set: CardSet | undefined): string | undefined {
+  const own = set && (pictures.sets as Record<string, string>)[set.code];
+  const address = own ?? (set?.pack && pictures.address.replace("{product}", set.pack));
+  const [picture, setPicture] = useState<{ address: string; data: string }>();
   useEffect(() => {
     if (!address) return;
     const image = new Image();
     image.crossOrigin = "anonymous";
-    image.onload = () => setPicture(trim(image));
+    image.onload = () => setPicture({ address, data: trim(image) });
     image.src = address;
   }, [address]);
-  return picture;
+  // Never the last set's picture while this one's is still loading.
+  return picture && picture.address === address ? picture.data : undefined;
 }
 
 function trim(image: HTMLImageElement): string {

@@ -72,6 +72,9 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Searching** a library, hand or graveyard is one prompt showing every card: those that can be taken first and lit, the rest visible but not selectable.
 - **Battlefield** (2026-12-29): creatures in front; behind them the lands and, apart from those, other permanents, as in Arena. Attached cards stay with their host.
 - **Tapping lands for mana is not listed** among the actions; click the land.
+- **The shop** (2026-12-29) opens after each match, and from the deck builder. Not before the first match, so starting cards cannot be sold early.
+- **Selling** is one copy at a time, or all extras beyond 4 of a name. The extras button never sells a copy that is in the deck.
+- **Shop sets' rotation:** the two other sets never repeat from one win to the next.
 - **Memory is a concern:** up to 5 GB is too much. Look into lowering it early rather than late.
 
 ## Run loop
@@ -198,7 +201,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Next in the agreed build order:** slice 3, the shop, see "Run loop", "Coin values" and "Card pool". Give a short plan before building.
+**Next in the agreed build order:** slice 4, bosses, see "Run loop" and "Opponent decks". Give a short plan before building.
+
+Slice 3 (the shop) was built on 2026-12-29 and checked in headless Chrome; it has not been played by hand.
+`src/run/shop.ts` has its rules, `src/ui/Shop.tsx` the screen, and prices are under `shop` in `content/run.json`.
+A bought pack's cards are in the pool at once, but cannot be sold until it is opened or skipped.
+"Sell extras" has only been exercised by the tests.
 
 Slice 1 (packs to match) was built and played by hand on 2026-12-28.
 
