@@ -90,6 +90,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **Concede** (2026-12-30): a match can be given up, which counts as a loss.
 - **Scry** (2026-12-30): label the top and bottom of the library, and reorder the cards horizontally.
 - **Choosing a creature type** (2026-12-30): search over every type, with the types in the player's deck offered first.
+- **Cards playable from a graveyard or exile** (2026-12-30) are in a second hand to the right, with a purple glow when they can be played. Picks that are only from the hand are made in the hand.
+- **Summoning sickness** (2026-12-30) shows on every creature, whoever's turn it is.
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 
 ## Run loop

@@ -1,6 +1,7 @@
 /* --card is the width of a card on the battlefield: as large as the window's height and width allow. */
-:root { color-scheme: dark; --card: clamp(70px, min((100vh - 240px) / 7.3, 8vw), 240px); }
-body { margin: 0; font: clamp(13px, 0.65vw, 18px) system-ui, sans-serif; background: #14181d; color: #e8e8e8; }
+/* --hand is the size the hands are measured by. A sparse battlefield has room for more, so its cards may be larger. */
+:root { color-scheme: dark; --hand: clamp(70px, min((100vh - 240px) / 7.3, 8vw), 240px); --card: clamp(70px, min((100vh - 240px) / 5.5, 10vw), 300px); }
+body { margin: 0; font: clamp(13px, 0.75vw, 20px) system-ui, sans-serif; background: #14181d; color: #e8e8e8; }
 button, select { font: inherit; }
 .loading { padding: 2rem; }
 .match { display: grid; grid-template-columns: 16em 1fr 22em; grid-template-rows: minmax(0, 1fr); height: 100vh; overflow: clip; }
@@ -26,6 +27,11 @@ button, select { font: inherit; }
 .attached { position: relative; padding-top: calc(var(--under) * var(--size) * 0.18); }
 .attached .under { position: absolute; top: calc(var(--i) * var(--size) * 0.18); left: 0; }
 .row .attached .under .card { margin: 0; }
+.under.yours::after, .under.opponents::after { position: absolute; z-index: 1; top: -4px; right: -6px; padding: 0 6px; border-radius: 8px; font-size: 0.9em; font-weight: 700; color: #000; pointer-events: none; }
+.under.yours::after { content: "Yours"; background: #4fa3ff; }
+.under.opponents::after { content: "Opponent's"; background: #ff8a80; }
+.under.yours .card { border-color: #4fa3ff; }
+.under.opponents .card { border-color: #ff8a80; }
 .side.mine .attached:has(> .card.attacking, > .card.lunging) .card { translate: 0 -16%; }
 .side.theirs .attached:has(> .card.attacking) .card { translate: 0 16%; }
 
@@ -48,24 +54,38 @@ button, select { font: inherit; }
 .logbox { min-height: 0; overflow: auto; margin-block: auto; }
 
 main { position: relative; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: clip; background: radial-gradient(ellipse at center, #26313a, #14181d 75%); }
-.side { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.side { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 /* A full row shrinks its cards rather than wrapping. */
-.row { --size: min(var(--card), 100cqw / max(var(--n), 1) - 12px); display: flex; justify-content: center; align-items: center; gap: 8px; }
-.row.lands { --size: min(var(--card) * 0.8, 100cqw / max(var(--n), 1) - 12px); }
+/* --fit is as tall as the side allows: one row of cards, or two with the back one smaller. */
+.side > .row { --fit: calc((100cqh - 50px) / 1.4); }
+.side:has(> .row:not(:empty) ~ .row:not(:empty)) > .row { --fit: calc((100cqh - 60px) / 2.38); }
+.row { --size: min(var(--card), var(--fit), 100cqw / max(var(--n), 1) - 12px); display: flex; justify-content: center; align-items: center; gap: 8px; }
+.row.lands { --size: min(var(--card) * 0.8, var(--fit) * 0.7, 100cqw / max(var(--n), 1) - 12px); }
 .row .card { width: var(--size); }
 .row .apart { width: calc(var(--size) * 0.8); }
 .row.support .card { margin-bottom: 1.7em; }
 
-.hand { --size: calc(var(--card) * 1.15); --step: min(var(--size) * 0.82, (90cqw - var(--size)) / max(var(--n) - 1, 1)); display: flex; justify-content: center; flex: none; }
+.hand { --size: calc(var(--hand) * 1.15); --step: min(var(--size) * 0.82, (var(--room, 90cqw) - var(--size)) / max(var(--n) - 1, 1)); display: flex; justify-content: center; flex: none; }
 .fan { width: var(--step); display: flex; justify-content: center; transform: translateY(calc(var(--at) * var(--at) * 0.3vh)) rotate(calc(var(--at) * 3deg)); transition: transform 0.1s; }
 .hand .card { width: var(--size); }
-.hand.mine { height: calc(var(--size) * 1.18); align-items: flex-start; padding-top: 8px; box-sizing: border-box; }
+.hand.mine .card.selected { translate: 0 -5%; }
+/* The second hand, to the right. The first makes room for it. */
+.hands { position: relative; flex: none; }
+.hands:has(.elsewhere) .hand { --room: 60cqw; }
+.elsewhere { position: absolute; right: 12px; top: 0; display: flex; justify-content: flex-end; max-width: 18cqw; }
+.elsewhere figure { margin: 0; flex: 0 1 auto; min-width: 0; width: var(--hand); }
+.elsewhere figure:last-child { flex-shrink: 0; }
+.elsewhere figcaption { text-align: center; font-size: 0.85em; font-weight: 700; color: #c9a6ff; }
+.elsewhere .card { width: var(--hand); border-color: #6b4a9e; }
+.elsewhere .card.clickable { border-color: #b57bff; box-shadow: 0 0 0 3px #a259ff, 0 0 18px 8px #7b2fe0cc; }
+.hand.mine { height: calc(var(--size) * 1.02); align-items: flex-start; padding-top: 8px; box-sizing: border-box; }
 /* The opponent's hand hangs from the top edge. */
-.hand.theirs { --size: calc(var(--card) * 0.8); height: calc(var(--size) * 0.5); align-items: flex-end; }
+.hand.theirs { --size: calc(var(--hand) * 0.8); height: calc(var(--size) * 0.35); align-items: flex-end; }
 .hand.theirs .fan { transform: translateY(calc(var(--at) * var(--at) * -0.3vh)) rotate(calc(var(--at) * -3deg)); }
 
 .phases { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding: 4px; border-block: 1px solid #3a4652; background: #0006; }
 .phases ol { display: flex; list-style: none; margin: 0; padding: 0; gap: 2px; }
+.phases { font-size: 1.1em; }
 .phases li { padding: 2px 8px; border-radius: 10px; color: #7f8b97; }
 .phases li.now { background: #e8a13a; color: #111; font-weight: 600; }
 .phases.mine li.now { background: #4fa3ff; }
@@ -95,16 +115,18 @@ main { position: relative; container-type: inline-size; display: flex; flex-dire
 .group.turned .card { box-shadow: -6px -6px 0 #0c0f12, -8px -8px 0 #6b747d, -13px -13px 0 #0c0f12; }
 .group .card.clickable { box-shadow: 0 0 0 3px #3fe0ff, -6px -6px 0 3px #0c0f12, -8px -8px 0 3px #9aa4ae, 0 0 14px 6px #1fb6ffaa; }
 .group > b { position: absolute; z-index: 1; top: -16px; left: -16px; padding: 0 6px; background: #000; border: 1px solid #aaa; border-radius: 4px; font-size: 1.1em; }
-.status, .badge { position: absolute; background: #000d; border-radius: 4px; font-size: 0.9em; }
+.status, .badge { position: absolute; z-index: 1; background: #000d; border-radius: 4px; font-size: 0.9em; }
 .badge { left: 2px; right: 2px; }
 /* Under the card, so that all of the card can be seen. */
-.status { top: calc(100% + 3px); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 4px; width: max-content; padding: 1px 6px; white-space: nowrap; }
+.status { top: calc(100% + 3px); left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; width: max-content; max-width: 100%; box-sizing: border-box; padding: 1px 6px; white-space: nowrap; }
 .status svg { width: 1.25em; height: 1.25em; fill: currentColor; }
 .row:not(.lands):not(:empty), .assign .card, .source-ability .card { margin-bottom: 1.7em; }
 .raised { color: #5ab4ff; font-weight: 700; }
 .lowered { color: #ff6b6b; font-weight: 700; }
 /* Counters on the card's right edge, over the art. */
-.discs { position: absolute; right: -0.7em; top: 30%; display: flex; flex-direction: column; gap: 3px; }
+/* Past four kinds, a second column starts, further onto the card. */
+.discs { position: absolute; right: -0.7em; top: 24%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, min-content); justify-items: end; gap: 3px; direction: rtl; }
+.disc { direction: ltr; white-space: nowrap; }
 .disc { display: flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; border-radius: 1em; border: 1px solid #fff9; box-shadow: 0 0 6px #000; font-weight: 700; }
 /* Damage from a spell or ability: a bolt, then an impact. */
 .bolt, .impact { position: fixed; z-index: 6; translate: 0 0; transform: translate(-50%, -50%); pointer-events: none; }

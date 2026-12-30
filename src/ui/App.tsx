@@ -1,7 +1,7 @@
 import type { CardDto, CardView, GameViewDto, PlayerDto, PromptOutput, TargetRef, ZoneKind } from "@manabrew/protocol";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card, statusOf } from "./Card";
-import { choiceControls, unlessMistaken } from "./choices";
+import { choiceControls, confirmButton } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
 import { group } from "./group";
 import { imageFor, imageKey } from "./images";
@@ -12,7 +12,7 @@ import { Library, Pile } from "./Piles";
 import { Preview } from "./Preview";
 import type { Prepared } from "./prepared";
 import { Symbols } from "./Symbols";
-import { letters, plain } from "./words";
+import { answers, brief, castLabel, declineLabel, letters, plain, stackText } from "./words";
 import { noAttack, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
 
 /** What the player has picked so far for the current prompt. */
@@ -145,7 +145,7 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
     // A card doing something of its own, or carrying something, stands alone.
     if (c.isAttacking || c.attachedTo || c.attachmentIds.length || busy.has(c.id) || controls.lunging?.has(c.id)) return;
     return JSON.stringify([
-      imageKey(c.identity), match.prepared.has(c.id), match.marked.warped.has(c.id), match.marked.saddled.has(c.id), c.phasedOut, c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
+      imageKey(c.identity), match.prepared.has(c.id), match.marked.warped.has(c.id), match.marked.saddled.has(c.id), match.marked.temporary.get(c.id), c.phasedOut, c.types, c.text, c.keywords, c.types.includes("Creature") && c.summoningSick, c.tapped, statusOf(c),
       controls.cards.has(c.id), controls.selected.has(c.id), controls.badges.get(c.id), controls.source === c.id,
     ]);
   };
@@ -160,7 +160,8 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
     return (
       <div key={host.id} className="attached" style={{ "--under": under.length } as CSSProperties}>
         {under.map((c, i) => (
-          <div key={c.id} className="under" style={{ "--i": i } as CSSProperties}>
+          // One that someone else controls says whose it is.
+          <div key={c.id} className={`under ${c.controllerId === host.controllerId ? "" : c.controllerId === me.id ? "yours" : "opponents"}`} style={{ "--i": i } as CSSProperties}>
             {card(c)}
           </div>
         ))}
@@ -221,6 +222,17 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
       </div>
     );
   };
+  /** Cards that may be played from a graveyard or exile, held beside the hand: in reach, but not in it. */
+  const playable = new Set(pending?.prompt.input.type === "chooseAction" ? pending.prompt.input.actions.flatMap((a) => (a.type === "cast" || a.type === "activateAbility" ? [a.cardId] : [])) : []);
+  const elsewhere = view.zones.flatMap((z) =>
+    z.zone !== "graveyard" && z.zone !== "exile"
+      ? []
+      : (z.cards.filter((c) => c.visibility === "visible") as CardDto[])
+          .filter((c) => !spellCopies.has(c.id))
+          // Those with permission to be cast later stay in sight while they cannot be paid for.
+          .filter((c) => playable.has(c.id) || (c.ownerId === me.id && (z.zone === "graveyard" ? Boolean(c.flashbackCost) : c.isWarpExiled || c.isPlotted || c.isOnAdventure)))
+          .map((c) => ({ card: c, from: z.zone })),
+  );
   const playerBar = (player: PlayerDto) => {
     const pool = Object.entries(player.manaPool).filter(([, n]) => n);
     return (
@@ -273,7 +285,19 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
         <PhaseBar turn={view.turn} step={view.step} mine={view.activePlayerId === me.id} />
         {battlefield(me)}
         {life(me)}
-        {hand(me)}
+        <div className="hands">
+          {hand(me)}
+          {elsewhere.length > 0 && (
+            <div className="elsewhere">
+              {elsewhere.map(({ card: c, from }) => (
+                <figure key={c.id}>
+                  <figcaption>{from === "exile" ? "Exile" : "Graveyard"}</figcaption>
+                  {card(c)}
+                </figure>
+              ))}
+            </div>
+          )}
+        </div>
         {match.banner.length > 0 && <Banner events={match.banner} images={match.images} />}
         {controls.dialog && !result && (aside === number ? (
           <button type="button" className="show-again" onClick={() => setAside(undefined)}>
@@ -297,7 +321,10 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
                 {spell.sourceCard && card(spell.sourceCard)}
                 <div>
                   <b>{spell.identity?.name || spell.sourceCard?.identity.name}</b> ({spell.controllerId === me.id ? "yours" : "opponent's"})
-                  <p><Symbols text={plain(spell.text, spell.sourceCard?.identity.name)} /></p>
+                  {/* While X is being chosen the text says X is 0. */}
+                  {!(pending?.prompt.input.type === "chooseNumber" && pending.prompt.sourceCard?.id === spell.sourceId) && stackText(spell.text, spell.sourceCard?.identity.name) && (
+                    <p><Symbols text={stackText(spell.text, spell.sourceCard?.identity.name)} /></p>
+                  )}
                   {spell.targets.length > 0 && <p>Targets: {spell.targets.map((t) => nameOf(view, t)).join(", ")}</p>}
                   {controls.cards.has(spell.id) && <button type="button" onClick={controls.cards.get(spell.id)}>Target this</button>}
                 </div>
@@ -480,6 +507,19 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       {others.map((c) => <Card key={c.id} card={c} />)}
     </div>
   );
+  /** Such as "Don't sacrifice", for the optional cost of an ability already on the battlefield. */
+  const decline = () => {
+    const { sourceCard, sourceAbilityText } = pending.prompt;
+    if (!sourceCard || byId.get(sourceCard.id)?.zone !== "battlefield") return;
+    return declineLabel(sourceAbilityText ?? sourceCard.text);
+  };
+  const held = new Set(view.zones.find((z) => z.zone === "hand" && view.players.some((p) => p.isHuman && p.id === z.ownerId))?.cards.map((c) => c.id));
+  /** Makes cards in the hand clickable, when they are all there is to pick from. */
+  const fromHand = (cards: CardDto[], max: number) => {
+    if (!cards.length || !cards.every((c) => held.has(c.id))) return false;
+    for (const c of cards) controls.cards.set(c.id, () => pick({ ids: toggle(picks.ids, c.id, max) }));
+    return true;
+  };
   const describe = (p: { title: string; description?: string; text?: string }) => {
     controls.title = p.title;
     return [p.description, p.text].filter(Boolean).map((t) => <p key={t}><Symbols text={plain(t!, pending.prompt.sourceCard?.identity.name)} /></p>);
@@ -500,7 +540,8 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
     case "mulliganPutBack":
       controls.title = `Put ${input.count} on the bottom`;
       if (picks.ids.length === input.count) controls.primary = () => send({ type: "mulliganPutBackDecision", cardIds: picks.ids });
-      controls.dialog = chooser(input.cards, input.count);
+      if (fromHand(input.cards, input.count)) controls.body = <p>Click {input.count === 1 ? "it" : "them"} in your hand.</p>;
+      else controls.dialog = chooser(input.cards, input.count);
       controls.main = [
         button("Confirm", () => send({ type: "mulliganPutBackDecision", cardIds: picks.ids }), picks.ids.length !== input.count),
       ];
@@ -528,7 +569,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         return zone === "exile" || zone === "graveyard" ? ` (from ${zone})` : "";
       };
       const label = (a: (typeof input.actions)[number]) =>
-        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${a.label || `Cast ${name(a.cardId)}`}${elsewhere(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}` : `Undo: tap ${name(a.cardId)}`;
+        a.type === "cast" ? `${creatureOf.has(a.cardId) ? `${name(on(a))}: ` : ""}${castLabel(a.label || `Cast ${name(a.cardId)}`, byId.get(a.cardId)?.identity.name ?? name(a.cardId))}${elsewhere(a.cardId)}` : a.type === "activateAbility" ? `${name(a.cardId)}: ${brief(plain(a.description, name(a.cardId)))}` : `Undo: tap ${name(a.cardId)}`;
       const act = (actionId: string) => send({ type: "act", actionId });
       // Every untapped land can make mana; lighting them all up would hide what else can be done.
       const mana = (a: (typeof input.actions)[number]) => a.type === "undoMana" || (a.type === "activateAbility" && a.isManaAbility);
@@ -567,7 +608,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       const text = (a: Way) =>
         a.type === "payLife" ? `Pay ${a.amount} life`
         : a.type === "undoMana" ? `Undo: tap ${name(a.cardId)}`
-        : a.type === "activateManaAbility" && a.description !== name(a.cardId) ? `${name(a.cardId)}: ${plain(a.description, name(a.cardId))}`
+        : a.type === "activateManaAbility" && a.description !== name(a.cardId) ? `${name(a.cardId)}: ${brief(plain(a.description, name(a.cardId)))}`
         : `Tap ${name(a.cardId)}`;
       const act = (a: Way) => send({ type: "act", actionId: a.id });
       for (const a of input.actions) {
@@ -739,6 +780,13 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         const click = () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) });
         (c.kind === "player" ? controls.players : controls.cards).set(c.id, click);
       }
+      // With one legal target for a spell, picking it is enough: paying for the spell can still be cancelled.
+      const source = pending.prompt.sourceCard;
+      const atOnce = input.cancellable && input.candidates.length === 1 && input.minTargets === 1 && input.maxTargets === 1 && Boolean(source?.manaCost) && byId.get(source!.id)?.zone !== "battlefield";
+      if (atOnce) {
+        const only = input.candidates[0]!;
+        (only.kind === "player" ? controls.players : controls.cards).set(only.id, () => send({ type: "boardTargets", chosen: [only] }));
+      }
       const state = (c: (typeof input.candidates)[number]) => {
         const card = c.kind === "player" ? undefined : byId.get(c.id);
         if (!card) return nameOf(view, c);
@@ -764,13 +812,13 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         <p key="help">Choose {input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`}.</p>,
         ...rows.map((same) => {
           const c = same.find((x) => picks.ids.includes(x.id)) ?? same[0]!;
-          return button(`${picks.ids.includes(c.id) ? "✓ " : ""}${described(c)}`, () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) }), false, `${c.kind}-${c.id}`);
+          return button(`${picks.ids.includes(c.id) ? "✓ " : ""}${described(c)}`, () => (atOnce ? send({ type: "boardTargets", chosen: [c] }) : pick({ ids: toggle(picks.ids, c.id, input.maxTargets) })), false, `${c.kind}-${c.id}`);
         }),
-        input.cancellable && button("Cancel", () => send({ type: "cancel" })),
+        input.cancellable && button(decline() ?? "Cancel", () => send({ type: "cancel" }), false, "cancel"),
       ];
       // Having picked some already, picking no more is not a slip.
-      const confirm = () => button("Confirm", unlessMistaken(!chosen.length && !input.chosenTargets && input.candidates.length > 0, () => send({ type: "boardTargets", chosen })), !complete);
-      controls.main = confirm();
+      const confirm = () => confirmButton(button, picks, pick, { empty: !chosen.length && !input.chosenTargets && input.candidates.length > 0, send: () => send({ type: "boardTargets", chosen }), disabled: !complete });
+      controls.main = atOnce ? undefined : confirm();
       const heaped = input.candidates.flatMap((c) => {
         const card = c.kind === "player" ? undefined : byId.get(c.id);
         return card && (card.zone === "graveyard" || card.zone === "exile") ? [card] : [];
@@ -789,11 +837,12 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       break;
     }
     case "chooseBoolean":
+      const [yes, no] = answers(input.confirmLabel, input.denyLabel, `${input.presentation.title} ${input.presentation.description ?? ""} ${pending.prompt.sourceAbilityText ?? ""}`);
       controls.body = [
         ...describe(input.presentation),
-        button(input.denyLabel || "No", () => send({ type: "decision", value: false }), false, "no"),
+        button(no, () => send({ type: "decision", value: false }), false, "no"),
       ];
-      controls.main = button(input.confirmLabel || "Yes", () => send({ type: "decision", value: true }), false, "yes");
+      controls.main = button(yes, () => send({ type: "decision", value: true }), false, "yes");
       break;
     case "chooseCards": {
       if (picks.ids.length && picks.ids.length >= input.min && picks.ids.length <= input.max) {
@@ -808,7 +857,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         .find((cards) => input.cards.every((c) => cards.some((other) => other.id === c.id)));
       const others = (pending.looked ?? pile ?? []).filter((c) => !ids.has(c.id));
       controls.body = [...describe(input.presentation)];
-      const station = input.presentation.title === "Tap for cost" && /station/i.test(pending.prompt.sourceAbilityText ?? "");
+      const station = `${input.presentation.title} ${input.presentation.description ?? ""}`.includes("Tap for cost") && /station/i.test(pending.prompt.sourceAbilityText ?? "");
       if (station) controls.title = "Tap a creature to station: its power is added";
       controls.body = [
         controls.body,
@@ -822,17 +871,25 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         const power = chosenIds.reduce((sum, id) => sum + Math.max(0, Number(byId.get(id)?.power ?? 0)), 0);
         const short = need > 0 && power < need;
         // Where power is what counts, how many to choose is beside the point.
-        controls.body = need > 0 ? [describe(input.presentation), <p key="board">Click them on the board.</p>, <p key="power" className="power">Power {power} of {need} needed</p>] : [controls.body, <p key="board">Click them on the board.</p>];
+        controls.body = station ? [<p key="help">Choose 1.</p>, <p key="board">Click it on the board.</p>] : need > 0 ? [describe(input.presentation), <p key="board">Click them on the board.</p>, <p key="power" className="power">Power {power} of {need} needed</p>] : [controls.body, <p key="board">Click them on the board.</p>];
         const answer = () => send({ type: "chooseCardsDecision", chosenCardIds: chosenIds });
-        const cancel = !chosenIds.length && input.min === 0 && (station || need > 0);
-        controls.main = button(cancel ? "Cancel" : "Confirm", cancel ? answer : unlessMistaken(!chosenIds.length, answer), !cancel && (short || chosenIds.length < input.min), "confirm");
+        // Choosing none turns the cost down, so the button says that.
+        const turnDown = !chosenIds.length && input.min === 0 ? decline() ?? (station || need > 0 ? "Cancel" : undefined) : undefined;
+        controls.main = turnDown
+          ? button(turnDown, answer, false, "confirm")
+          : confirmButton(button, picks, pick, { empty: !chosenIds.length, send: answer, disabled: short || chosenIds.length < input.min });
         controls.primary = !short && chosenIds.length && chosenIds.length >= input.min ? answer : undefined;
         break;
       }
       const sought = [pending.prompt.sourceAbilityText, pending.prompt.sourceCard?.text].join("\n").match(/search your library for ([^,.]*?cards?)\b/i)?.[1];
+      if (fromHand(input.cards, input.max)) {
+        controls.body = [controls.body, <p key="hand">Click in your hand.</p>];
+        controls.main = confirmButton(button, picks, pick, { empty: !chosenIds.length, send: () => send({ type: "chooseCardsDecision", chosenCardIds: chosenIds }), disabled: chosenIds.length < input.min || chosenIds.length > input.max });
+        break;
+      }
       controls.heading = (sought && /library/i.test(input.presentation.description ?? "") ? `Search your library for ${sought}` : plain(input.presentation.description || input.presentation.title));
       controls.dialog = chooser(byName(input.cards), input.max, byName(others));
-      controls.main = button("Confirm", unlessMistaken(!picks.ids.length && input.cards.length > 0, () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids })), picks.ids.length < input.min || picks.ids.length > input.max);
+      controls.main = confirmButton(button, picks, pick, { empty: !picks.ids.length && input.cards.length > 0, send: () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids }), disabled: picks.ids.length < input.min || picks.ids.length > input.max });
       break;
     }
     case "revealCards":
