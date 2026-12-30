@@ -9,7 +9,7 @@
     "sell": { "common": 2, "uncommon": 5, "rare": 25, "mythic": 50 }
   },
   "opponent": {
-    "packs": [3, 4, 4, 5, 5, 6, 6, 7],
+    "packs": [4, 5, 6, 7, 7, 8, 9, 10],
     "spells": 23,
     "creatureCurve": [0, 2, 4, 4, 3, 2, 1]
   }

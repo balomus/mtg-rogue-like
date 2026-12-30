@@ -65,8 +65,8 @@ Later possibilities: modes beyond the roguelike, Android and desktop builds.
 - **The player can always see a response window in combat:** "No blockers" is said as soon as blocks are settled, and the prompt says which chance this is (before blocks, before damage, after first-strike damage).
 - **Pack pictures are the official ones, from TCGplayer's image host.** The user accepted the risk on 2026-12-28 and is not asking TCGplayer for permission.
   `content/pack-pictures.json` changes the address, for all sets or one.
-- **Opponent strength** (2026-12-28): built from 3, 4, 4, 5, 5, 6, 6 and 7 packs in matches 1 to 8, a gentle curve while there is no shop. Set in `content/run.json`.
-- **Until bosses are built** (slice 4), matches 4 and 8 have ordinary opponents but pay the boss reward.
+- **Opponent strength** (2026-12-29): built from 4, 5 and 6 packs in matches 1 to 3, and 7, 8 and 9 in matches 5 to 7. Set in `content/run.json`; the numbers for matches 4 and 8 are used only if a match has no boss.
+- **Bosses** (2026-12-29): ready-made 40-card themed decks in `content/bosses.json`, two for match 4 and two for match 8, one picked by the run's seed. The builder names the boss and theme beforehand.
 - **A match counts as soon as it ends,** so reloading cannot undo a loss. Reloading mid-match returns to the deck builder.
 - **Scry, surveil and the like** (2026-12-29) show each destination as its own column.
 - **Searching** a library, hand or graveyard is one prompt showing every card: those that can be taken first and lit, the rest visible but not selectable.
@@ -201,7 +201,10 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Next in the agreed build order:** slice 4, bosses, see "Run loop" and "Opponent decks". Give a short plan before building.
+**Next in the agreed build order:** slice 5, content packs loaded from a file, and save export and import. Give a short plan before building.
+
+Slice 4 (bosses) was built on 2026-12-29. Claude wrote the four decks; how hard they are has not been judged.
+`src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
 
 Slice 3 (the shop) was built on 2026-12-29 and checked in headless Chrome; it has not been played by hand.
 `src/run/shop.ts` has its rules, `src/ui/Shop.tsx` the screen, and prices are under `shop` in `content/run.json`.

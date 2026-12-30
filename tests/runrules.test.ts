@@ -94,6 +94,6 @@ describe("an opponent's deck", () => {
       }
       expect(buildOpponent(set, ranking, 2, seeded(5))).toEqual(buildOpponent(set, ranking, 2, seeded(5)));
     }
-    expect(opponentPacks(99)).toBe(7);
+    expect(opponentPacks(99)).toBe(RULES.opponent.packs.at(-1));
   });
 });

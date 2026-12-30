@@ -10,6 +10,9 @@ export interface Opponent {
   /** The set its packs came from. */
   set: string;
   deck: Entry[];
+  /** A boss has these. */
+  name?: string;
+  theme?: string;
 }
 
 export interface Run {
