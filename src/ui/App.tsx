@@ -780,6 +780,13 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         const click = () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) });
         (c.kind === "player" ? controls.players : controls.cards).set(c.id, click);
       }
+      // With one legal target for a spell, picking it is enough: paying for the spell can still be cancelled.
+      const source = pending.prompt.sourceCard;
+      const atOnce = input.cancellable && input.candidates.length === 1 && input.minTargets === 1 && input.maxTargets === 1 && Boolean(source?.manaCost) && byId.get(source!.id)?.zone !== "battlefield";
+      if (atOnce) {
+        const only = input.candidates[0]!;
+        (only.kind === "player" ? controls.players : controls.cards).set(only.id, () => send({ type: "boardTargets", chosen: [only] }));
+      }
       const state = (c: (typeof input.candidates)[number]) => {
         const card = c.kind === "player" ? undefined : byId.get(c.id);
         if (!card) return nameOf(view, c);
@@ -805,13 +812,13 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         <p key="help">Choose {input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`}.</p>,
         ...rows.map((same) => {
           const c = same.find((x) => picks.ids.includes(x.id)) ?? same[0]!;
-          return button(`${picks.ids.includes(c.id) ? "✓ " : ""}${described(c)}`, () => pick({ ids: toggle(picks.ids, c.id, input.maxTargets) }), false, `${c.kind}-${c.id}`);
+          return button(`${picks.ids.includes(c.id) ? "✓ " : ""}${described(c)}`, () => (atOnce ? send({ type: "boardTargets", chosen: [c] }) : pick({ ids: toggle(picks.ids, c.id, input.maxTargets) })), false, `${c.kind}-${c.id}`);
         }),
         input.cancellable && button(decline() ?? "Cancel", () => send({ type: "cancel" }), false, "cancel"),
       ];
       // Having picked some already, picking no more is not a slip.
       const confirm = () => confirmButton(button, picks, pick, { empty: !chosen.length && !input.chosenTargets && input.candidates.length > 0, send: () => send({ type: "boardTargets", chosen }), disabled: !complete });
-      controls.main = confirm();
+      controls.main = atOnce ? undefined : confirm();
       const heaped = input.candidates.flatMap((c) => {
         const card = c.kind === "player" ? undefined : byId.get(c.id);
         return card && (card.zone === "graveyard" || card.zone === "exile") ? [card] : [];
