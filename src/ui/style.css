@@ -185,6 +185,15 @@ main:has(> .stack) > .dialog { left: calc(50% - 12em - 20px); max-width: calc(10
 .banner img { height: 45vh; aspect-ratio: 488 / 680; border-radius: 5% / 3.6%; }
 .banner p { margin: 6px 0 0; }
 
+/* Over the board, after a moment to see the final blow. */
+.result-screen { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; background: #000a; animation: appear 0.6s 1s ease-out backwards; }
+.result { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 90vw; max-height: 90vh; overflow: auto; padding: 32px 64px; background: #14181df2; border: 3px solid #ffd34f; border-radius: 16px; font-size: 1.3em; text-align: center; }
+.result.lost, .result.failed { border-color: #ff5a4f; }
+.result h2 { margin: 0; font-size: 2.6em; }
+.result p { margin: 0; }
+.result .earned { font-size: 2em; font-weight: 800; color: #ffd34f; }
+.result button { margin-top: 12px; }
+@keyframes appear { from { opacity: 0; } }
 .preview { position: fixed; z-index: 5; pointer-events: none; }
 .preview img { width: 100%; height: 100%; border-radius: 5% / 3.6%; box-shadow: 0 0 30px #000; }
 .preview p { position: absolute; top: 100%; left: 50%; translate: -50% 4px; width: max-content; max-width: 100%; margin: 0; padding: 4px 12px; background: #000e; border-radius: 8px; white-space: pre-line; }

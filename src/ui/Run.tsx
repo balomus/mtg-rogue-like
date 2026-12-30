@@ -10,7 +10,7 @@ import { seeded } from "../run/random";
 import { finishMatch, isBoss, RULES, startRun, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, shopOpen, shopSets } from "../run/shop";
-import { App } from "./App";
+import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
 import { DEV, DevTools } from "./DevTools";
 import { Menu } from "./Menu";
@@ -32,6 +32,8 @@ function read(): { run?: RunState; broken?: boolean } {
 }
 
 export function Run() {
+  /** What the match just played was worth, for its result screen. */
+  const [rewards, setRewards] = useState<Rewards>();
   const [saved] = useState(read);
   const [run, setRun] = useState(saved.run);
   const [playing, setPlaying] = useState(false);
@@ -118,13 +120,19 @@ export function Run() {
     if (!build || !opponent) return;
     setMatch(match + 1);
     setPlaying(true);
+    setRewards(undefined);
+    const before = run!;
     const decks = { player: toDeck(deckOf(build), "Your deck"), opponent: toDeck(fromEntries(opponent.deck), "Opponent") };
     // Counted the moment the match ends, so that reloading cannot undo it.
-    void startMatch(decks).then((result) => result && setRun((now) => now && finishMatch(now, result.outcome)));
+    void startMatch(decks).then((result) => {
+      if (!result) return;
+      if (result.outcome !== "failed") setRewards(rewardsOf(before, finishMatch(before, result.outcome)));
+      setRun((now) => now && finishMatch(now, result.outcome));
+    });
   }
 
   // A new key for each match, so nothing of the last one's board is left.
-  if (playing) return <App key={match} onAgain={play} onDeck={() => setPlaying(false)} onContinue={() => (setPlaying(false), setScreen("shop"))} />;
+  if (playing) return <App key={match} rewards={rewards} onAgain={play} onDeck={() => setPlaying(false)} onContinue={() => (setPlaying(false), setScreen("shop"))} />;
 
   if (run.status !== "playing") {
     return (
@@ -240,4 +248,13 @@ function useSet(code: string | undefined, onError: (message: string) => void): C
     return () => void (wanted = false);
   }, [code]);
   return set;
+}
+
+/** Coins and what the match did to the run, from before and after it. */
+function rewardsOf(before: RunState, after: RunState): Rewards {
+  const won = after.lives === before.lives;
+  const notes = won
+    ? [after.status === "won" ? `All ${RULES.matches} matches won: the run is yours.` : `Match ${before.match} of ${RULES.matches} won${isBoss(before.match) ? ": the boss is beaten" : ""}.`]
+    : [after.status === "lost" ? "No lives left: the run is over." : `You lose a life: ${after.lives} of ${RULES.lives} left. The same opponent waits.`];
+  return { coins: after.coins - before.coins, total: after.coins, notes };
 }
