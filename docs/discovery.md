@@ -218,8 +218,8 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-The match screen was playtested on 2026-12-30. The fixes chosen under "Fix plan" in `docs/playtest.md` are done; its Low and Feel findings are not chosen.
-Agreed next: go through the Low and Feel findings with the user, who picks which to fix, then fix those.
+The match screen was playtested on 2026-12-30, and everything chosen under "Fix plan" in `docs/playtest.md` is done, Low and Feel findings included.
+None of those last fixes has been played by hand. No next task is agreed.
 
 Slice 5 (content packs, save export and import, the start screen) was built on 2026-12-30 and checked in headless Chrome; it has not been played by hand.
 `src/run/content.ts` is the one place content comes from, `pack.ts` checks and applies packs, `src/ui/Menu.tsx` is the start screen, and `examples/example-pack.json` is a sample.

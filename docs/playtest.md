@@ -1,7 +1,7 @@
 # Match screen playtest
 
 Started 2026-12-30. Looking for places where the match screen differs from what a player would expect in paper.
-Nothing here is fixed yet; the user picks what to fix.
+The user picks what to fix; what has been done is under "Fix plan".
 
 **Severity:** High = wrong or misleading, or can cost a game. Medium = slows or confuses. Low = polish. Feel = a judgement for the user to make.
 **Source:** *real* = seen in a match against the engine; *mock* = a temporary page with made-up data; *code* = read in the source only.
@@ -30,7 +30,27 @@ Chosen by the user on 2026-12-30. Fix in this order. "Best shot" means the fixer
 | 10 | M2, M4, M5: things covered up | Best shot | Done |
 
 M8 and M12 (two vague prompts) were not in the groups the user answered. They are small, so fix them with group 6.
-Low and Feel findings are not chosen.
+### Low and Feel
+
+Gone through with the user on 2026-12-30, who chose to fix all of them except L1.
+
+| Findings | What was done | Status |
+| --- | --- | --- |
+| L1 summoning sickness icon | Kept on every creature: a creature with a tap ability could be used on the other player's turn | Not changing |
+| L2 aura on the other side | "Yours" or "Opponent's" on the attached card | Done (#34) |
+| L3, L6, L10, L12, L14, L15 wording | Plainer stack text and buttons | Done (#33) |
+| L4 "Choose none?" | Asked in the side panel | Done (#33) |
+| L5 numbering in stack text | Already fixed with M6 | Done (#28) |
+| L7 temporary tokens | "Leaves at end step" mark, remembered from what made the token | Done (#34) |
+| L8 second copy of the hand | Picked from the hand itself | Done (#35) |
+| L9 single legal target | One click for a spell; payment still has Cancel | Done (#36) |
+| L11 counters and keywords spilling | They wrap | Done (#34) |
+| L13 station progress | Shows as 1/7 | Done (#34) |
+| L16 choices not shown | Engine change, see `engine/README.md` | Done |
+| F1 small cards | Larger cards and text; with both rows filled, creatures are about 17% wider | Done (#36) |
+| F2 bare counter numbers | "+1/+1" and "-1/-1" | Done (#34) |
+
+Also from the same pass: cards playable from a graveyard or exile have a second hand (#35), and the station prompt from M12, which never matched, is fixed (#34).
 
 ## Coverage
 

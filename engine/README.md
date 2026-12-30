@@ -19,7 +19,7 @@ These stand in for data the engine does not send. They are not patches, so nothi
 
 | Workaround | Where | Drop it when the engine sends |
 | --- | --- | --- |
-| Saddled mounts and warped permanents are remembered from the stack | `src/ui/marked.ts` | Flags for them on a permanent |
+| Saddled mounts, warped permanents and temporary tokens are remembered from the stack | `src/ui/marked.ts` | Flags for them on a permanent |
 | Prepared creatures are paired with their spell copy in exile | `src/ui/prepared.ts` | Which creature is prepared |
 | Each engine loads a slightly different copy of the WASM, to hold memory down | `src/engine/load.ts` | Not a data gap: retest memory without it |
 
