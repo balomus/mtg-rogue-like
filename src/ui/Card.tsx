@@ -36,6 +36,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const sick = face.summoningSick && face.types?.includes("Creature") && !face.keywords.includes("Haste");
   const keywords = face.zone === "battlefield" ? shownKeywords(sick ? [...face.keywords, "Summoning Sickness"] : face.keywords) : [];
   const spell = face.zone === "battlefield" ? prepared.get(card.id) : undefined;
+  const marks: Mark[] = face.zone === "battlefield" ? [...(spell ? [["Prepared", "prepared"] as Mark] : []), ...marksOf(face)] : [];
   return (
     <button
       type="button"
@@ -89,9 +90,11 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
           );
         })}
       </span>
-      {spell && (
+      {marks.length > 0 && (
         <span className="marks">
-          <span className="mark prepared">Prepared</span>
+          {marks.map(([text, kind]) => (
+            <span key={text} className={`mark ${kind}`}>{text}</span>
+          ))}
         </span>
       )}
       {card.tapped && <i className="ms ms-tap turned-mark" aria-hidden />}
@@ -132,9 +135,25 @@ function choicesOf(card: CardDto, color: (code: keyof typeof COLOR_NAMES) => str
     .join(" ");
 }
 
+/** What it says, and the kind of thing it is, which colours it. */
+type Mark = [text: string, kind: string];
+
+/** The markers a card on the battlefield would have beside it in paper. */
+function marksOf(card: CardDto): Mark[] {
+  const marks: Mark[] = [];
+  if (card.subtypes?.includes("Class")) marks.push([`Level ${card.classLevel ?? 1}`, "level"]);
+  if (card.subtypes?.includes("Room")) {
+    const doors = card.unlockedDoors ?? [];
+    marks.push([doors.length > 1 ? "Both doors open" : doors.length ? `${doors[0] === "left" ? "Left" : "Right"} door open` : "Locked", "level"]);
+  }
+  if (card.isSolved) marks.push(["Solved", "level"]);
+  return marks;
+}
+
 /** All of it in words, for the large preview. */
 export function statusOf(card: CardDto): string {
   const counters = Object.entries(card.counters).map(([kind, count]) => counterWords(kind, count));
   const chosen = card.zone === "battlefield" ? choicesOf(card, (code) => COLOR_NAMES[code]) : "";
-  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...rest(card), ...counters, ...(chosen ? [`Chosen: ${chosen}`] : [])].join(" · ");
+  const marks = card.zone === "battlefield" ? marksOf(card).map(([text]) => text) : [];
+  return [...(hasPower(card) ? [`${card.power}/${card.toughness}`] : []), ...marks, ...rest(card), ...counters, ...(chosen ? [`Chosen: ${chosen}`] : [])].join(" · ");
 }
