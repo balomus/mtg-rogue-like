@@ -5,6 +5,8 @@ const NOT_REFERENCES = /^(Name|Oracle|DeckHas|DeckHints|DeckNeeds|Types|Text):/;
 
 export interface CardIndex {
   has(name: string): boolean;
+  /** One card's own script. */
+  script(name: string): string | undefined;
   /** The scripts for these cards and all they refer to, in the engine's framing. */
   select(names: string[]): string;
 }
@@ -47,6 +49,7 @@ export function createCardIndex(bundle: string): CardIndex {
 
   return {
     has: (name) => find(name) !== undefined,
+    script: (name) => find(name)?.body,
     select(names) {
       const queue = [...names];
       const chosen = new Set<Script>();

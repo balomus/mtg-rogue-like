@@ -8,6 +8,7 @@ import { createBot } from "../../tests/bot";
 import { createCardIndex, runMatch, type CardIndex, type Deck, type MatchResult } from "../engine";
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
+import { rankFor, type Rank } from "./likely";
 import { findImages, imageFor, imageKey, type Printing } from "./images";
 import { createPacer, type Settings } from "./pacing";
 import { pairPrepared, type Prepared } from "./prepared";
@@ -58,6 +59,8 @@ export interface State extends Settings {
   /** A response has just been asked for, so a press meant for something else is ignored. */
   guarded: boolean;
   images: Map<string, string>;
+  /** How much the player's deck is about a word, to order long lists. */
+  rank: Rank;
   /** Creatures that may cast their spell. */
   prepared: Prepared;
   log: string[];
@@ -66,7 +69,7 @@ export interface State extends Settings {
   error?: string;
 }
 
-const blank = (): State => ({ images: new Map(), prepared: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
+const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
 let state: State = blank();
 const listeners = new Set<() => void>();
 
@@ -214,6 +217,7 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
     /** Tokens are only known once something makes them. */
     const tokens = new Set<string>();
     const cards = await loadCards();
+    update({ rank: rankFor(decks.player.cards.flatMap((card) => Array<string>(card.count).fill(cards.script(card.name) ?? ""))) });
 
     const result = await runMatch({
       deck: decks.player,
