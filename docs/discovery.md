@@ -203,6 +203,18 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 **Next in the agreed build order:** slice 5, content packs loaded from a file, and save export and import. Give a short plan before building.
 
+**Proposed plan for slice 5** (given to the user on 2026-12-30, not yet agreed):
+
+- **Pack format:** one JSON file with a name and any of: characters, sets, bosses, run settings. What is left out stays as built in.
+  A set is added or replaced, in the format of `content/sets/`.
+- **Loading:** from a file on the start screen, kept in the browser until removed, one pack at a time.
+  The whole pack is checked first, with errors a player can understand. A misspelled card name in a set only shows as a blank card.
+- **Runs:** changing or removing the pack abandons the current run, after a warning.
+- **Saves:** export from the deck builder, import on the start screen. A damaged file is refused and the current run stays.
+  A save records its pack's name, and importing asks for that pack first.
+- **Code:** route the built-in content, now imported directly in several places, through one place that applies the pack.
+- **Also:** a small example pack, a short page on the format, and tests for good and bad packs and an export-import round trip.
+
 Slice 4 (bosses) was built on 2026-12-29. Claude wrote the four decks; how hard they are has not been judged.
 `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
 
