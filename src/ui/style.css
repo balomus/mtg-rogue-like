@@ -151,6 +151,12 @@ main:has(> .stack) > .dialog { left: calc(50% - 12em - 20px); max-width: calc(10
 .prompt .tally span { flex: 1; }
 .prompt .tally button, .prompt .numbers button { width: 2.6em; text-align: center; }
 .numbers { display: flex; flex-wrap: wrap; gap: 4px; }
+/* The box stays put while the list under it scrolls. */
+.search { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 16em; gap: 6px; }
+.search input { font: inherit; font-size: 1.15em; padding: 6px; background: #14181d; color: inherit; border: 2px solid #4fa3ff; border-radius: 6px; }
+.found { overflow: auto; min-height: 0; }
+.found h3 { margin: 8px 0 2px; font-size: 0.9em; color: #9aa6b2; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
 
 .banner { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 80%; display: flex; flex-direction: column; align-items: center; padding: 12px 20px; background: #000e; border: 1px solid #ffd34f; border-radius: 10px; font-size: 1.4em; pointer-events: none; }
 .banner img { height: 45vh; aspect-ratio: 488 / 680; border-radius: 5% / 3.6%; }

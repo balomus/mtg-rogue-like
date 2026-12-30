@@ -2,6 +2,7 @@
 import type { CardDto, Prompt, ScryDestination } from "@manabrew/protocol";
 import type { ReactNode } from "react";
 import { Card } from "./Card";
+import type { Rank } from "./likely";
 import { Symbols } from "./Symbols";
 
 export interface ChoicePicks {
@@ -56,6 +57,7 @@ export function choiceControls(
   pick: (change: Partial<ChoicePicks>) => void,
   send: (output: object) => void,
   button: Button,
+  rank: Rank = () => 0,
 ) {
   const about = (p: { title: string; description?: string; text?: string }) => {
     controls.title = p.title;
@@ -64,6 +66,8 @@ export function choiceControls(
 
   /** Picks worth between `min` and `max`, answered with the index of each, repeats and all. */
   const choose = (options: Option[], min: number, max: number, answer: (chosen: number[]) => void) => {
+    // Too many to read: a box to search them, with what the deck is about first.
+    if (max === 1 && min === 1 && options.length > 20) return search(options, (i) => answer([i]));
     // With one pick to make, clicking it is the answer.
     if (max === 1 && options.every((o) => o.weight <= 1)) {
       if (min === 0) controls.main = button("None", unlessMistaken(options.length > 0, () => answer([])), false, "none");
@@ -87,6 +91,37 @@ export function choiceControls(
         </div>
       )),
     ];
+  };
+
+  const search = (options: Option[], answer: (i: number) => void) => {
+    const typed = (picks.assigned.search ?? "").trim().toLowerCase();
+    const all = options.map((o, i) => ({ label: o.label, i })).sort((a, b) => a.label.localeCompare(b.label));
+    // What starts with the typed letters comes before what only contains them.
+    const starts = (label: string) => Number(label.toLowerCase().startsWith(typed));
+    const found = all.filter((o) => o.label.toLowerCase().includes(typed)).sort((a, b) => starts(b.label) - starts(a.label));
+    const likely = found.filter((o) => rank(o.label) > 0).sort((a, b) => starts(b.label) - starts(a.label) || rank(b.label) - rank(a.label)).slice(0, 8);
+    const list = (items: typeof found) => <div className="options">{items.map((o) => button(o.label, () => answer(o.i), false, `option-${o.i}`))}</div>;
+    return (
+      <div key="search" className="search">
+        <input
+          type="search"
+          autoFocus
+          placeholder="Type to search"
+          value={picks.assigned.search ?? ""}
+          onChange={(e) => pick({ assigned: { search: e.target.value } })}
+          onKeyDown={(e) => {
+            const first = likely[0] ?? found[0];
+            if (e.key === "Enter" && typed && first) answer(first.i);
+          }}
+        />
+        <div className="found">
+          {likely.length > 0 && <h3>In your deck</h3>}
+          {likely.length > 0 && list(likely)}
+          <h3>{typed ? "Matches" : "All"}</h3>
+          {found.length ? list(found) : <p>Nothing matches.</p>}
+        </div>
+      </div>
+    );
   };
 
   /** Cards in a row, moved left and right. */
@@ -136,6 +171,7 @@ export function choiceControls(
       break;
     case "chooseFromSelection": {
       const body = about(input.presentation);
+      if (controls.title === "Choose a Creature") controls.title = "Choose a creature type";
       const options = input.options.map((o) => ({ ...o, label: COUNTERS[o.label] ?? o.label }));
       controls.body = [...body, choose(options, input.minTotal, input.maxTotal, (chosenIndices) => send({ type: "selectionDecision", chosenIndices }))];
       break;

@@ -7,6 +7,7 @@ import { group } from "./group";
 import { imageFor, imageKey } from "./images";
 import { Life } from "./Life";
 import { PhaseBar } from "./PhaseBar";
+import type { Rank } from "./likely";
 import { Library, Pile } from "./Piles";
 import { Preview } from "./Preview";
 import type { Prepared } from "./prepared";
@@ -64,7 +65,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
     const press = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(undefined);
       if (event.key !== " " && event.key !== "Enter") return;
-      if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement && event.target.type === "number") return;
+      if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement && (event.target.type === "number" || event.target.type === "search")) return;
       // Also stops the key from clicking whichever button has the focus.
       event.preventDefault();
       if (event.type === "keydown" && !event.repeat) keys.current[event.key === " " ? "primary" : "endTurn"]?.();
@@ -106,7 +107,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
 
   const number = pending?.number ?? 0;
   const picks = stored.number === number ? stored : { number, ids: [], assigned: {} };
-  const controls = buildControls(view, pending, match.guarded, match.prepared, picks, (change) => setPicks({ ...picks, ...change }));
+  const controls = buildControls(view, pending, match.guarded, match.prepared, match.rank, picks, (change) => setPicks({ ...picks, ...change }));
   const me = view.players.find((p) => p.isHuman)!;
   const endTurn = endTurnOf(view, me.id, pending);
   keys.current = { primary: controls.primary, endTurn };
@@ -405,7 +406,7 @@ const byName = (cards: CardDto[]) => [...cards].sort((a, b) => a.identity.name.l
 const toggle = (ids: string[], id: string, max = Infinity) =>
   ids.includes(id) ? ids.filter((x) => x !== id) : max === 1 ? [id] : ids.length < max ? [...ids, id] : ids;
 
-function buildControls(view: GameViewDto, pending: Pending | undefined, guarded: boolean, prepared: Prepared, picks: Picks, pick: (change: Partial<Picks>) => void): Controls {
+function buildControls(view: GameViewDto, pending: Pending | undefined, guarded: boolean, prepared: Prepared, rank: Rank, picks: Picks, pick: (change: Partial<Picks>) => void): Controls {
   const controls: Controls = { title: "Waiting for the opponent…", cards: new Map(), players: new Map(), selected: new Set(picks.ids), badges: new Map() };
   if (!pending) return controls;
   const { input } = pending.prompt;
@@ -687,7 +688,7 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
       controls.main = button("OK", controls.primary);
       break;
     default:
-      choiceControls(controls, input, picks, pick, send, button);
+      choiceControls(controls, input, picks, pick, send, button, rank);
   }
   // Say who is asking: a triggered ability is not on the stack while its targets are chosen.
   const { sourceCard, sourceAbilityText } = pending.prompt;
