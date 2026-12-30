@@ -32,10 +32,10 @@ Tick = exercised in a match (or marked mock).
 
 ### Batch 2: FDN, DFT, EOE, TRK
 
-- [ ] FDN: tokens, equipment, auras, planeswalkers, modal, X, scry/surveil, copy, colour and type choices
-- [ ] DFT: vehicles and crew, saddle, start your engines (speed), affinity
-- [ ] EOE: spacecraft and station, warp, charge counters, lander and other tokens
-- [ ] TRK: spacecraft, sagas, beam me up, modal, investigate
+- [x] FDN: tokens, equipment, auras, planeswalkers, modal, X, scry/surveil, copy, colour and type choices
+- [x] DFT: vehicles and crew, saddle, start your engines (speed), affinity
+- [x] EOE: spacecraft and station, warp, charge counters, lander and other tokens
+- [x] TRK: spacecraft, sagas, beam me up, modal, investigate
 
 ### Batch 3: TDM, ECL, SOS, FRA
 
@@ -188,4 +188,65 @@ Tick = exercised in a match (or marked mock).
 ### F2. Counter discs show a bare number (Feel)
 - **Saw:** a blue "3" for +1/+1, purple "2" for -1/-1. Readable once you know the colours (mock and real).
 - **Opinion:** "+1" style marking or a tiny "+1/+1" under the number would read without learning a key.
+
+## Batch 2: Foundations, Aetherdrift, Edge of Eternities, Star Trek
+
+### H2. Speed is not shown anywhere (High, real)
+- **Did:** Aetherdrift "Start your engines!" creature (Goblin Surveyor), then attacked.
+- **Saw:** no speed by either player, in the side bar or on the board. The engine sends it (`PlayerDto.speed`).
+- **Paper:** each player has a speed card or die, and "max speed" abilities depend on it.
+- **Fix:** show speed by the life total. Same place for the other player states the engine sends and the screen drops: ring level, city's blessing, enduring story, dungeon, player keywords.
+
+### M10. Crew and saddle are picked from a box, not by tapping creatures (Medium, real)
+- **Did:** crewed Burner Rocket.
+- **Saw:** a box of your creatures, "Select creatures to tap (total power 1 or greater)", "Choose 0 to 1". The vehicle then moves to the creature row and shows 3/1, which is good.
+- **Paper:** you turn your creatures sideways on the table.
+- **Fix:** click creatures on the board, showing power chosen against power needed.
+
+### M11. A saddled mount looks the same as an unsaddled one (Medium, real)
+- **Did:** saddled Gilded Ghoda.
+- **Saw:** the rider taps; nothing marks the mount.
+- **Paper:** you put the rider by or under the mount.
+- **Fix:** a "Saddled" mark. The engine's card data has no saddled flag that we found, so it may need the engine or remembering the ability.
+
+### L12. Ability buttons carry their whole reminder text (Low, real)
+- **Saw:** "Gilded Ghoda: Saddle 1 (Tap any number of other creatures you control with total power 1 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)" as a button; four lines, and it pushes other actions up.
+- **Fix:** drop the bracketed text on buttons; the preview has it.
+
+### M12. "Tap any/another creature" costs have vague prompts (Medium, real)
+- **Did:** stationed Larval Scoutlander.
+- **Saw:** a box titled by nothing but "Tap for cost" under the reminder text, "Choose 0 to 1", for a cost that needs exactly one.
+- **Fix:** "Tap a creature to station (adds its power)"; say 1 when it must be 1.
+
+### L13. Station progress is not shown (Low, real)
+- **Saw:** a disc with "2"; the threshold (7+) is only on the printed card.
+- **Fix:** show "2/7" on the disc or under the card.
+
+### L14. "You may" choices are declined with "Cancel" (Low, real)
+- **Did:** Larval Scoutlander's "you may sacrifice a land or Lander".
+- **Saw:** "Choose 1." with target buttons and Cancel.
+- **Fix:** "Don't sacrifice".
+
+### H3. Choosing a creature type is a list of about 500 buttons in no order (High, real)
+- **Did:** played Secluded Courtyard. The same prompt serves every "choose a creature type" card (Lorwyn Eclipsed has many).
+- **Saw:** the side panel fills with an unsorted scroll: Pilot, Serf, Rat, Troll, Dreadnought... No search. Finding "Goblin" means reading the list.
+- **Paper:** you say the type.
+- **Fix:** a type-to-filter box, types in your own deck first, then alphabetical.
+
+### M13. A warped permanent looks like any other (Medium, real)
+- **Did:** cast Starbreach Whale for its warp cost.
+- **Saw:** nothing says it leaves at the end step. It then disappears to exile, where an Exile heap appears under the graveyard.
+- **Paper:** you keep it marked, and keep the exiled card where you remember it can be cast again.
+- **Fix:** mark warped permanents; in the exile heap, mark cards that can be cast later; say "from exile" on that action. Same need for plot, adventure and suspend.
+
+### M14. Winning or losing is barely announced (Medium, real)
+- **Did:** lost to six attackers.
+- **Saw:** "You lost" in small text at the bottom of the side panel, with a grey "Play again". Life shows -4; no banner, no final blow to watch, no reason (damage, empty library, poison).
+- **Paper:** the game visibly ends.
+- **Fix:** a large result over the board with the reason, after the last damage animation.
+
+### Checked and fine (batch 2)
+- Crewed vehicles and charged spacecraft move to the creature row and show power/toughness (real).
+- Saga lore counters show and chapters ask their targets; Clue tokens work; warp is offered as its own action (real).
+- Not reached: beam me up, lander tokens, affinity, type cycling.
 
