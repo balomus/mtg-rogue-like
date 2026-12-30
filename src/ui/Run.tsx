@@ -12,6 +12,7 @@ import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, shopOpen, shopSets } from "../run/shop";
 import { App } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
+import { DEV, DevTools } from "./DevTools";
 import { Menu } from "./Menu";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
@@ -217,6 +218,9 @@ export function Run() {
           status={status}
           ready={!!opponent}
         />
+      )}
+      {DEV && !starting && opening === undefined && (
+        <DevTools run={run} setRun={(next) => setRun((now) => now && next(now))} show={setScreen} onError={setError} />
       )}
       <Preview />
     </>
