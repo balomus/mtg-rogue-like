@@ -2,7 +2,7 @@
 
 A free, single-player web game: open booster packs, build a 40-card deck, and fight your way through a run of computer opponents in real games of Magic: The Gathering.
 
-**Status:** early development. Locally, you can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. Between matches a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). See [docs/discovery.md](docs/discovery.md).
+**Status:** early development. Locally, you can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. Between matches a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). Saves can be exported and imported, and your own characters, sets, bosses and settings can be loaded as a [content pack](docs/content-packs.md). See [docs/discovery.md](docs/discovery.md).
 
 ## Development
 

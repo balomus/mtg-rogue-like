@@ -1,0 +1,140 @@
+// The start screen: continue or begin a run, move saves in and out, and load a content pack.
+import { useState } from "react";
+import { BUILT_IN, CHARACTERS, loadBuiltInSet, PACK, SETS } from "../run/content";
+import { checkPack, PACK_KEY } from "../run/pack";
+import { RULES, type Run } from "../run/run";
+import { importSave, SAVE_KEY, serialize } from "../run/save";
+
+/** How many of a pack's problems are listed at once. */
+const SHOWN = 8;
+
+interface Props {
+  run?: Run;
+  /** There was a saved run, but it could not be read. */
+  broken?: boolean;
+  error?: string;
+  onContinue(): void;
+  onBegin(character: (typeof CHARACTERS)[number]): void;
+  onAbandon(): void;
+  onImport(run: Run): void;
+}
+
+export function Menu({ run, broken, error, onContinue, onBegin, onAbandon, onImport }: Props) {
+  const [problems, setProblems] = useState<string[]>([]);
+  const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
+  const losing = run ? " Your current run will be abandoned." : "";
+
+  async function load(file: File) {
+    const text = await file.text();
+    const { pack, problems } = await checkPack(text, BUILT_IN, loadBuiltInSet);
+    if (!pack) return setProblems([`"${file.name}" was not loaded.`, ...problems]);
+    if (run && !window.confirm(`Load "${pack.name}"?${losing}`)) return;
+    use(JSON.stringify(pack));
+  }
+
+  /** Changes the content pack, which ends the run, and starts the game again with it. */
+  function use(pack: string | undefined) {
+    try {
+      // The pack first: if it does not fit, the run stays.
+      if (pack === undefined) localStorage.removeItem(PACK_KEY);
+      else localStorage.setItem(PACK_KEY, pack);
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    } catch (cause) {
+      setProblems([`The pack could not be kept in the browser: ${(cause as Error).message}`]);
+    }
+  }
+
+  function exportSave(run: Run) {
+    const address = URL.createObjectURL(new Blob([serialize(run)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: address, download: `mtg-roguelike-match-${run.match}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(address), 1000);
+  }
+
+  async function readSave(file: File) {
+    const result = importSave(await file.text(), PACK?.name, SETS.map((s) => s.code));
+    if ("problem" in result) return setProblems([result.problem]);
+    if (run && !window.confirm(`Replace your current run with the one in "${file.name}"?`)) return;
+    setProblems([]);
+    onImport(result.run);
+  }
+
+  const character = run && CHARACTERS.find((c) => c.id === run.character);
+  return (
+    <main className="run start">
+      {run ? (
+        <>
+          <h1>MTG Roguelike</h1>
+          <p>
+            {character && `${character.name} · `}
+            {run.status === "playing" ? `Match ${run.match} of ${RULES.matches} · Lives: ${run.lives} · Coins: ${run.coins}` : run.status === "won" ? "Run won" : "Game over"}
+          </p>
+          <div className="menu-actions">
+            <button type="button" className="done" onClick={onContinue}>
+              Continue
+            </button>
+            <button type="button" onClick={() => window.confirm("Abandon this run and start a new one? It cannot be brought back.") && onAbandon()}>
+              New run
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>Choose your character</h1>
+          <div className="characters">
+            {CHARACTERS.map((character) => (
+              <button key={character.id} type="button" onClick={() => onBegin(character)}>
+                <b>{character.name}</b>
+                <span>{character.sets.map(setName).join(", ")}</span>
+              </button>
+            ))}
+          </div>
+          {broken && <p className="error">The saved run could not be read. Choosing a character replaces it.</p>}
+        </>
+      )}
+      <div className="menu-actions">
+        {run && (
+          <button type="button" onClick={() => exportSave(run)}>
+            Export save
+          </button>
+        )}
+        <FileButton label="Import save" onFile={(file) => void readSave(file)} />
+        <FileButton label="Load content pack" onFile={(file) => void load(file)} />
+        {PACK && (
+          <button type="button" onClick={() => window.confirm(`Remove the content pack?${losing}`) && use(undefined)}>
+            Remove content pack
+          </button>
+        )}
+      </div>
+      {PACK && <p>Content pack: {PACK.name}</p>}
+      {error && <p className="error">{error}</p>}
+      {problems.length > 0 && (
+        <div className="error" role="alert">
+          {problems.slice(0, SHOWN + 1).map((problem) => (
+            <p key={problem}>{problem}</p>
+          ))}
+          {problems.length > SHOWN + 1 && <p>…and {problems.length - SHOWN - 1} more.</p>}
+        </div>
+      )}
+    </main>
+  );
+}
+
+/** A button that asks for a JSON file. */
+function FileButton({ label, onFile }: { label: string; onFile(file: File): void }) {
+  return (
+    <label className="file">
+      {label}
+      <input
+        type="file"
+        accept=".json,application/json"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // So that the same file can be picked again.
+          event.target.value = "";
+          if (file) onFile(file);
+        }}
+      />
+    </label>
+  );
+}

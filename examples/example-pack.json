@@ -1,0 +1,47 @@
+{
+  "name": "Example pack",
+  "characters": [
+    { "name": "Curious Apprentice", "sets": ["MINI", "FDN"] }
+  ],
+  "bosses": [
+    {"match": 4, "name": "The Example Captain", "theme": "White creatures", "set": "MINI", "cards": {"Cathar Commando": 6, "Hare Apparent": 6, "Helpful Hunter": 6, "Giada, Font of Hope": 6, "Plains": 16}}
+  ],
+  "run": { "lives": 5, "coins": { "start": 100 } },
+  "sets": [
+    {
+      "code": "MINI",
+      "name": "Example mini set",
+      "basics": [
+        {"set": "FDN", "number": "272", "name": "Plains", "art": "4ef17ed4-a9b5-4b8e-b4cb-2ecb7e5898c3", "rarity": "common", "colors": "", "mv": 0, "cost": "", "type": "Basic Land — Plains"},
+        {"set": "FDN", "number": "274", "name": "Island", "art": "17e2b637-72b1-4457-aaba-66d51107be4c", "rarity": "common", "colors": "", "mv": 0, "cost": "", "type": "Basic Land — Island"},
+        {"set": "FDN", "number": "276", "name": "Swamp", "art": "319bc1f0-ee42-44e5-b08b-735613ded2ba", "rarity": "common", "colors": "", "mv": 0, "cost": "", "type": "Basic Land — Swamp"},
+        {"set": "FDN", "number": "278", "name": "Mountain", "art": "279df7e2-2a3b-464a-a7df-e91da28e3a8c", "rarity": "common", "colors": "", "mv": 0, "cost": "", "type": "Basic Land — Mountain"},
+        {"set": "FDN", "number": "280", "name": "Forest", "art": "d232fcc2-12f6-401a-b1aa-ddff11cb9378", "rarity": "common", "colors": "", "mv": 0, "cost": "", "type": "Basic Land — Forest"}
+      ],
+      "cards": [
+        {"set": "FDN", "number": "139", "name": "Cathar Commando", "art": "19cf024d-edb6-4a79-8676-73f8db0cdf1f", "rarity": "common", "colors": "W", "mv": 2, "cost": "{1}{W}", "type": "Creature — Human Soldier"},
+        {"set": "FDN", "number": "15", "name": "Hare Apparent", "art": "9fc6f0e9-eb5f-4bc0-b3d7-756644b66d12", "rarity": "common", "colors": "W", "mv": 2, "cost": "{1}{W}", "type": "Creature — Rabbit Noble"},
+        {"set": "FDN", "number": "16", "name": "Helpful Hunter", "art": "1b9a0e91-80b5-428f-8f08-931d0631be14", "rarity": "common", "colors": "W", "mv": 2, "cost": "{1}{W}", "type": "Creature — Cat"},
+        {"set": "FDN", "number": "298", "name": "Giada, Font of Hope", "art": "0b235e9f-a8a6-45d7-b301-bc6db752dda8", "rarity": "rare", "colors": "W", "mv": 2, "cost": "{1}{W}", "type": "Legendary Creature — Angel"},
+        {"set": "FDN", "number": "36", "name": "Elementalist Adept", "art": "d9768cc6-8f53-4922-ae32-376a2f32d719", "rarity": "common", "colors": "U", "mv": 2, "cost": "{1}{U}", "type": "Creature — Human Wizard"},
+        {"set": "FDN", "number": "52", "name": "Strix Lookout", "art": "fbd2422e-8e84-4c39-af29-3b4d38baee63", "rarity": "common", "colors": "U", "mv": 2, "cost": "{1}{U}", "type": "Creature — Bird"},
+        {"set": "FDN", "number": "37", "name": "Erudite Wizard", "art": "9273c417-0fcd-4273-b24e-afff76336d0c", "rarity": "common", "colors": "U", "mv": 3, "cost": "{2}{U}", "type": "Creature — Human Wizard"},
+        {"set": "FDN", "number": "40", "name": "High Fae Trickster", "art": "7f1b93ea-1ec1-4010-9343-765742f5088b", "rarity": "rare", "colors": "U", "mv": 4, "cost": "{3}{U}", "type": "Creature — Faerie Wizard"},
+        {"set": "FDN", "number": "170", "name": "Burglar Rat", "art": "de1c8758-ce3d-49cf-8173-c0eb46f5e7bc", "rarity": "common", "colors": "B", "mv": 2, "cost": "{1}{B}", "type": "Creature — Rat"},
+        {"set": "FDN", "number": "62", "name": "Hungry Ghoul", "art": "790f9433-7565-4f7f-88e8-8af762ea0296", "rarity": "common", "colors": "B", "mv": 2, "cost": "{1}{B}", "type": "Creature — Zombie"},
+        {"set": "FDN", "number": "68", "name": "Sanguine Syphoner", "art": "b1daf5bb-c8e9-4e79-a532-ca92a9a885cd", "rarity": "common", "colors": "B", "mv": 2, "cost": "{1}{B}", "type": "Creature — Vampire Warlock"},
+        {"set": "FDN", "number": "61", "name": "High-Society Hunter", "art": "51da4a4b-ea12-4169-a7cf-eb4427f13e84", "rarity": "rare", "colors": "B", "mv": 5, "cost": "{3}{B}{B}", "type": "Creature — Vampire Noble"},
+        {"set": "FDN", "number": "189", "name": "Axgard Cavalry", "art": "fe3cc41a-adae-4c9b-b4d3-03f3ca862fed", "rarity": "common", "colors": "R", "mv": 2, "cost": "{1}{R}", "type": "Creature — Dwarf Berserker"},
+        {"set": "FDN", "number": "82", "name": "Courageous Goblin", "art": "8db6819c-666a-409d-85a5-b9ac34d8dd2f", "rarity": "common", "colors": "R", "mv": 2, "cost": "{1}{R}", "type": "Creature — Goblin"},
+        {"set": "FDN", "number": "196", "name": "Firebrand Archer", "art": "fe0312f1-4c98-4b7f-8a34-0059ea80edef", "rarity": "common", "colors": "R", "mv": 2, "cost": "{1}{R}", "type": "Creature — Human Archer"},
+        {"set": "FDN", "number": "332", "name": "Searslicer Goblin", "art": "58deba9d-5c95-4633-a86c-2637a8bb7ce2", "rarity": "rare", "colors": "R", "mv": 2, "cost": "{1}{R}", "type": "Creature — Goblin Warrior"},
+        {"set": "FDN", "number": "218", "name": "Dwynen's Elite", "art": "89d94c28-ea2e-4a3d-935f-6b2d9f2efc7a", "rarity": "common", "colors": "G", "mv": 2, "cost": "{1}{G}", "type": "Creature — Elf Warrior"},
+        {"set": "FDN", "number": "224", "name": "Gnarlid Colony", "art": "47565d10-96bf-4fb0-820f-f20a44a76b6f", "rarity": "common", "colors": "G", "mv": 2, "cost": "{1}{G}", "type": "Creature — Beast"},
+        {"set": "FDN", "number": "235", "name": "Wary Thespian", "art": "a3d62d04-0974-4cb5-9a35-5e996c6456e2", "rarity": "common", "colors": "G", "mv": 2, "cost": "{1}{G}", "type": "Creature — Cat Druid"},
+        {"set": "FDN", "number": "222", "name": "Ghalta, Primal Hunger", "art": "6a9c39e4-a8cf-42dd-8d0e-45634b335546", "rarity": "rare", "colors": "G", "mv": 12, "cost": "{10}{G}{G}", "type": "Legendary Creature — Elder Dinosaur"}
+      ],
+      "boosters": [{"weight": 1, "contents": {"common": 10, "rare": 1}}],
+      "sheets": {"common": {"cards": [[0, 1], [1, 1], [2, 1], [4, 1], [5, 1], [6, 1], [8, 1], [9, 1], [10, 1], [12, 1], [13, 1], [14, 1], [16, 1], [17, 1], [18, 1]]}, "rare": {"cards": [[3, 1], [7, 1], [11, 1], [15, 1], [19, 1]]}}
+    }
+  ]
+}

@@ -11,9 +11,13 @@ export const KEEP = 4;
 /** Open once a match has been won or lost, and until the run is over. */
 export const shopOpen = (run: Run) => run.status === "playing" && (run.match > 1 || run.lives < RULES.lives);
 
-/** The character's set, then other sets that change with each win. */
+/** The character's own sets. */
+const ownSets = (run: Run) => run.sets ?? [run.set];
+
+/** The character's sets, then other sets that change with each win. */
 export function shopSets(run: Run, codes: string[]): string[] {
-  const others = codes.filter((code) => code !== run.set);
+  const own = ownSets(run);
+  const others = codes.filter((code) => !own.includes(code));
   const random = seeded(run.seed ^ 0x5409);
   for (let i = others.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -21,11 +25,11 @@ export function shopSets(run: Run, codes: string[]): string[] {
   }
   const count = Math.min(RULES.shop.otherSets, others.length);
   // Taken in turn, so that a win brings different ones.
-  return [run.set, ...Array.from({ length: count }, (_, i) => others[((run.match - 1) * count + i) % others.length]!)];
+  return [...own, ...Array.from({ length: count }, (_, i) => others[((run.match - 1) * count + i) % others.length]!)];
 }
 
-/** The set a pack of the run came from: the starting packs first, then the bought ones. */
-export const packSet = (run: Run, at: number) => run.bought?.[at - (run.packs.length - run.bought.length)] ?? run.set;
+/** The set a pack of the run came from: the starting packs, dealt across the character's sets in turn, then the bought ones. */
+export const packSet = (run: Run, at: number) => run.bought?.[at - (run.packs.length - run.bought.length)] ?? ownSets(run)[at % ownSets(run).length]!;
 
 /** The run with one more pack. Unchanged without the coins for it. */
 export function buyPack(run: Run, set: CardSet): Run {

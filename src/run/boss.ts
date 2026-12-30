@@ -1,5 +1,5 @@
-// The boss matches' ready-made decks, from content/bosses.json.
-import content from "../../content/bosses.json";
+// The boss matches' ready-made decks, from content/bosses.json and the content pack.
+import { BOSSES } from "./content";
 import type { Entry } from "./deck";
 import type { CardSet } from "./packs";
 import type { Random } from "./random";
@@ -14,7 +14,7 @@ export interface Boss {
   cards: Record<string, number>;
 }
 
-export const BOSSES: Boss[] = content.bosses as unknown as Boss[];
+export { BOSSES };
 
 /** One of the bosses of a match, if it has any. */
 export function chooseBoss(match: number, random: Random, bosses = BOSSES): Boss | undefined {

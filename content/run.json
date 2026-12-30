@@ -1,4 +1,5 @@
 {
+  "startingPacks": 6,
   "matches": 8,
   "bosses": [4, 8],
   "lives": 3,
