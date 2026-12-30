@@ -146,9 +146,14 @@ aside > .prompt > :first-child { margin-top: auto; }
 .assign output { display: inline-block; width: 2.5em; text-align: center; font-size: 1.6em; font-weight: 700; }
 
 .dialog h3 { margin: 4px 0; font-size: 1em; text-align: center; }
-.zones { display: flex; align-items: stretch; gap: 12px; }
-.zones section { flex: 1; min-width: calc(var(--card) * 1.2 + 24px); padding: 8px; border: 1px dashed #556575; border-radius: 8px; }
-.zones .none { text-align: center; opacity: 0.6; }
+.scry { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.library-strip { display: flex; align-items: stretch; gap: 12px; }
+.library-strip .end { align-self: center; padding: 8px 12px; border: 2px solid #4fa3ff; border-radius: 8px; font-size: 1.4em; white-space: nowrap; }
+.scry section { min-width: calc(var(--card) * 1.2 + 24px); padding: 8px; border: 1px dashed #556575; border-radius: 8px; }
+.scry .libraryTop { border-color: #4fa3ff; }
+.scry .none { text-align: center; opacity: 0.6; }
+.rest { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; max-width: calc(var(--card) * 0.9); text-align: center; color: #9aa6b2; }
+.dialog .rest .card { width: calc(var(--card) * 0.7); box-shadow: 4px 4px 0 #0c0f12, 5px 5px 0 #7d8791; }
 /* The dialog keeps clear of the stack. */
 main:has(> .stack) > .dialog { left: calc(50% - 12em - 20px); max-width: calc(100% - 24em - 48px); }
 .assign p { max-width: calc(var(--card) * 1.6); margin: 0; text-align: center; }

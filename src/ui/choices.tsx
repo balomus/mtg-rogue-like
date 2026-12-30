@@ -39,6 +39,17 @@ const ZONES: Record<ScryDestination, string> = {
   exile: "Exile",
   hand: "Hand",
 };
+const ORDINALS = ["1st", "2nd", "3rd"];
+
+/** A library seen from the side: what is on the left is drawn first. */
+const Library = ({ children }: { children: ReactNode }) => (
+  <div className="library-strip">
+    <b className="end">◀ TOP</b>
+    {children}
+    <b className="end">BOTTOM ▶</b>
+  </div>
+);
+
 const COUNTERS: Record<string, string> = { P1P1: "+1/+1 counter", M1M1: "-1/-1 counter" };
 
 /** The engine's ability text, without its internal notes. */
@@ -219,24 +230,39 @@ export function choiceControls(
       const order = ordered(input.cards.map((c) => c.id));
       const zoneOf = (id: string) => Number(picks.assigned[id] ?? 0);
       const zones = input.zones.map((_, i) => order.filter((id) => zoneOf(id) === i));
-      controls.body = [...about(input.presentation), <p key="help">The leftmost card on top is drawn first.</p>];
-      // A column for each place a card can go, so it is plain where each one is headed.
-      const columns = input.zones.map((zone, at) => (
-        <section key={zone}>
-          <h3>{ZONES[zone]}</h3>
-          {lineUp(
-            zones[at]!.map((id) => ({ id, card: byId.get(id)! })),
-            // The other zones keep their order behind this one.
-            (ids) => pick({ ids: [...ids, ...order.filter((id) => !ids.includes(id))] }),
-            (id) =>
-              input.zones.map((other, to) =>
-                to === at ? null : button(`To ${ZONES[other].toLowerCase()}`, () => pick({ ids: order, assigned: { ...picks.assigned, [id]: String(to) } }), false, other),
-              ),
-          )}
-          {!zones[at]!.length && <p className="none">Nothing</p>}
-        </section>
-      ));
-      controls.dialog = <div className="zones">{columns}</div>;
+      controls.body = [...about(input.presentation), <p key="help">Left is the top of your library, right is the bottom.</p>];
+      const move_ = (id: string, to: number) => pick({ ids: order, assigned: { ...picks.assigned, [id]: String(to) } });
+      /** A place a card can go, so it is plain where each one is headed. */
+      const column = (at: number) => {
+        const zone = input.zones[at]!;
+        return (
+          <section key={zone} className={zone}>
+            <h3>{ZONES[zone]}</h3>
+            {lineUp(
+              zones[at]!.map((id, i) => ({ id, card: byId.get(id)!, note: zone === "libraryTop" ? `Draw ${ORDINALS[i] ?? `${i + 1}th`}` : undefined })),
+              // The other zones keep their order behind this one.
+              (ids) => pick({ ids: [...ids, ...order.filter((id) => !ids.includes(id))] }),
+              (id) => input.zones.map((other, to) => (to === at ? null : button(`To ${ZONES[other].toLowerCase()}`, () => move_(id, to), false, other))),
+            )}
+            {!zones[at]!.length && <p className="none">Nothing</p>}
+          </section>
+        );
+      };
+      const top = input.zones.indexOf("libraryTop");
+      const bottom = input.zones.indexOf("libraryBottom");
+      controls.dialog = (
+        <div className="scry">
+          <Library>
+            {top >= 0 && column(top)}
+            <div className="rest">
+              <div className="card back" />
+              The rest of your library
+            </div>
+            {bottom >= 0 && column(bottom)}
+          </Library>
+          {input.zones.map((_, at) => (at === top || at === bottom ? null : column(at)))}
+        </div>
+      );
       confirmWith({ type: "scryDecision", zoneCardIds: zones });
       break;
     }
@@ -247,12 +273,13 @@ export function choiceControls(
       const triggers = input.presentation.title === "Order triggered abilities";
       controls.body = [
         ...about(input.presentation),
-        <p key="help">{triggers ? "The leftmost happens first." : "The leftmost ends up on top."}</p>,
+        <p key="help">{triggers ? "The leftmost happens first." : "Left is the top of your library, right is the bottom."}</p>,
       ];
-      controls.dialog = lineUp(
+      const row = lineUp(
         order.map((id) => ({ id, card: byId.get(id)!.card, note: plain(byId.get(id)!.oracle ?? "") })),
         (ids) => pick({ ids }),
       );
+      controls.dialog = triggers ? row : <Library>{row}</Library>;
       confirmWith({ type: "reorderDecision", orderedIds: [...order].reverse() });
       break;
     }
