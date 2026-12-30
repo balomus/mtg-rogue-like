@@ -1,0 +1,191 @@
+# Match screen playtest
+
+Started 2026-12-30. Looking for places where the match screen differs from what a player would expect in paper.
+Nothing here is fixed yet; the user picks what to fix.
+
+**Severity:** High = wrong or misleading, or can cost a game. Medium = slows or confuses. Low = polish. Feel = a judgement for the user to make.
+**Source:** *real* = seen in a match against the engine; *mock* = a temporary page with made-up data; *code* = read in the source only.
+
+## How it was run
+
+- Headless Chrome, 2560x1300 window, driven over the DevTools protocol by a throwaway script (not committed).
+- Temporary `pt-*` decks in `content/test-decks.json`, removed afterwards.
+- Mechanics per set come from the card scripts in `vendor/forge-wasm/cards.txt` for the names in `content/sets/`.
+
+## Coverage
+
+Tick = exercised in a match (or marked mock).
+
+### Batch 1: shared
+
+- [x] Every prompt type: die roll, who starts, mulligan, put back, action, payment, attackers, blockers, damage assignment, targets, yes/no, cards, reveal, selection, colour, number, scry, reorder, blocker order
+  - Seen: die roll, mulligan, put back, action, payment, attackers, blockers, damage assignment, targets, yes/no, cards, reveal, selection, colour, number (X), scry, reorder. Not seen: who starts when the engine asks another way, blocker order (not used by current rules).
+  - Counters of several kinds and the very wide board are mock. Graveyard was targeted, not searched by a "choose cards" prompt. Attacking an opposing planeswalker is not covered.
+- [x] Counters of several kinds on one card
+- [x] Aura and equipment on own and on an opponent's creature
+- [x] Tokens and copies
+- [x] Planeswalkers
+- [x] Stacks of identical cards, a very wide board
+- [x] Multiple blockers, first strike, trample
+- [x] Library search, graveyard search
+- [x] Targeting (several targets, players, spells on the stack), X costs, modal spells
+
+### Batch 2: FDN, DFT, EOE, TRK
+
+- [ ] FDN: tokens, equipment, auras, planeswalkers, modal, X, scry/surveil, copy, colour and type choices
+- [ ] DFT: vehicles and crew, saddle, start your engines (speed), affinity
+- [ ] EOE: spacecraft and station, warp, charge counters, lander and other tokens
+- [ ] TRK: spacecraft, sagas, beam me up, modal, investigate
+
+### Batch 3: TDM, ECL, SOS, FRA
+
+- [ ] TDM: omen cards, sagas, sieges (choose on entry), harmonize, mobilize, finality counters
+- [ ] ECL: transforming double-faced cards, -1/-1 counters, convoke, evoke, changeling, choose a type
+- [ ] SOS: prepare cards, paradigm and lessons, spree, increment, storm
+- [ ] FRA: prepare cards, planeswalkers, modal, type cycling
+
+### Batch 4: FIN, SPM, TLA
+
+- [ ] FIN: saga creatures, job select, transform, adventure, tiered, meld
+- [ ] SPM: modal double-faced cards, web-slinging, mayhem, connive
+- [ ] TLA: earthbend, airbend, firebending, waterbending, lessons, transforming sagas
+
+### Batch 5: TMT, MSH, HOB
+
+- [ ] TMT: sneak, classes and levels, disguise-like tricks, equipment
+- [ ] MSH: teamwork, modal double-faced cards, keyword counters, plan counters, sagas
+- [ ] HOB: adventure, amass, storied, sagas
+
+## Findings
+
+### M1. Identical attackers and blockers cannot be told apart (Medium, real)
+- **Did:** two Bear Cubs attacked; assigned a blocker.
+- **Saw:** the panel lists "Bear Cub is attacking" twice and the badge says "blocks Bear Cub". Neither says which.
+- **Paper:** you point at one of them.
+- **Fix:** drop the list, or highlight its card on hover; draw a line or number linking blocker and attacker.
+
+### M2. Blockers cover the attacker they block (Medium, real)
+- **Did:** blocked with one and two creatures; attacked into four blockers.
+- **Saw:** blockers sit on top of the attacker and the phase bar. The upper half of each attacker (name, art, or its power/toughness) is hidden, in both directions.
+- **Fix:** move the blocker less far, or open a combat gap between the two rows.
+
+### F1. Small cards and side-panel text with much empty space on 1440p (Feel)
+- **Saw:** with a normal board, battlefield cards are about 150px wide in a 2560x1300 window, the phase bar and panel text are small, and the right panel is mostly empty.
+- **Opinion:** cards could be about a third bigger on a sparse board, and the phase bar and prompt text larger.
+
+### M3. Identical entries in action, target and payment lists (Medium, real)
+- **Saw:** "Play Plains" x3 as three buttons; two "Bear Cub" target buttons (one tapped, one not); "Quick-Draw Katana: Equip" twice; the payment panel lists "Plains: Plains" once per untapped Plains, five times.
+- **Paper:** there is one choice to make ("play a Plains", "pay with these"), and targets are pointed at.
+- **Fix:** merge interchangeable actions; for targets, rely on clicking cards and label list entries with owner and state; leave land buttons out of payment (the lands are clickable).
+
+### L1. Summoning sickness icon shows where it means nothing (Low, real)
+- **Saw:** the icon on the opponent's creatures during my turn, and on my creature during the opponent's turn. It is also too small to read without the preview.
+- **Fix:** show it only on the active player's creatures.
+
+### L2. Aura on the opponent's creature: nothing shows whose it is (Low, real)
+- **Saw:** my Twinblade Blessing tucks correctly under the opponent's Bear Cub. Only the previewed card says anything, and not the controller.
+- **Paper:** you remember, or it sits on your side.
+- **Fix:** tint or mark an attachment whose controller differs from its host's.
+
+### L3. Stack entry repeats the card's name as its text (Low, real)
+- **Saw:** "Twinblade Blessing (yours) / Twinblade Blessing" while casting.
+- **Fix:** leave out text equal to the name, or show the rules text.
+
+### Checked and fine
+- Auras and equipment tuck under their host, name edge showing, on both sides, with a tapped host and during attack and block (real). The showing strip is thin and hard to read at this size.
+- Summed power (2/1 to 4/1) and first-strike icon from Quick-Draw Katana on its owner's turn (real).
+
+### M4. Damage assignment hides the fight it is about (Low, real)
+- **Did:** Colossal Dreadmaw (trample) blocked by one Bear Cub.
+- **Saw:** the box sits over the attackers and blockers and does not show the attacker itself. The starting split (lethal to the blocker, 4 over) is right.
+- **Paper:** you see both creatures while dividing damage.
+- **Fix:** show the attacker in the box, or move the box clear of the combat.
+
+### L4. "Choose none?" is a browser dialog (Feel)
+- **Saw:** Ajani's +1 confirmed with no target asks through the browser's own pop-up (Cancel returns to the choice, as intended).
+- **Opinion:** it works; a question in the side panel, as Concede does it, would look like part of the game.
+
+### Checked and fine
+- +1/+1 and loyalty counters show as coloured discs; raised power and toughness turn blue (real).
+- Two blockers on one attacker stand side by side; first-strike and trample icons; trample assignment (real).
+- A board of eight creatures a side fits without shrinking oddly (real).
+
+### M5. A search covers the board and its instruction is buried (Medium, real)
+- **Did:** cast Bushwhack and searched the library.
+- **Saw:** the box of cards fills the middle, with no heading of its own, and cannot be moved aside to look at the board. The title reads "Bushwhack: choose"; "Select a card from your library" sits below the card's whole rules text.
+- **Paper:** you know you are searching for a basic land, and you can look at the table while you do.
+- **Fix:** heading on the box ("Search your library for a basic land"), and a "Hide" button to see the board.
+
+### L5. Engine numbering shows in stack text (Low, real)
+- **Saw:** the stack entry reads "Bushwhack (3) - Search your library...".
+- **Fix:** strip the " (n) - " prefix.
+
+### M6. Internal words and ids show in prompts and the stack (Medium, real)
+- **Saw:** after auto-pay the payment panel lists "undoMana: Forest", "undoMana: Mountain". The stack entry for Goblin Negotiation reads "Goblin Negotiation (20) - Goblin Negotiation (20) deals 2 damage to Bear Cub (42). You creates X 1/1 red Goblin Token creature tokens. (X=2)".
+- **Paper:** card names and plain English.
+- **Fix:** label these "Undo: tap Forest" or leave them out; strip "(number)" ids, or show the card's printed text with "X = 2".
+
+### L6. Stack shows X = 0 while X is still being chosen (Low, real)
+- **Saw:** "Wildwood Scourge - Creature 0 / 0 (X=0)" on the stack behind the "Choose a value for X" buttons.
+- **Fix:** hide the entry's text until the spell is cast.
+
+### M7. Targets in a graveyard are offered as a small heap and a text button (Medium, real)
+- **Did:** cast Macabre Waltz with a creature card in the graveyard.
+- **Saw:** the graveyard heap glows and the panel has a "Vampire Spawn (graveyard)" button. Opening the heap works (click the card, Done, then Confirm), but the layout dims the instruction and Confirm.
+- **Paper:** you fan out the graveyard and pick.
+- **Fix:** open the graveyard by itself when the targets are in it, with the instruction and Confirm inside.
+
+### L7. Temporary token copies look permanent (Low, real)
+- **Did:** Electroduplicate on a Goblin token.
+- **Saw:** the copy differs only by a haste icon; nothing says it is sacrificed at the end step, and the preview does not either.
+- **Paper:** you mark it (a die or turned token) so you remember.
+- **Fix:** a small "until end of turn" mark, from the card's delayed trigger if the engine exposes it.
+
+### Checked and fine
+- Modal spell: one button per mode, mode remembered on the stack. X cost: buttons for only the values you can pay (real).
+- Tokens have token art, identical ones stack with a count, a copy with different state stands apart (real).
+
+### L8. Cards are picked from a second copy of your hand (Low, real)
+- **Did:** mulligan, put one card on the bottom; also a discard.
+- **Saw:** a box in the middle repeats the hand, which is still shown below and cannot be clicked. The box has no heading.
+- **Paper:** you pick the card out of your hand.
+- **Fix:** pick straight from the hand for hand-only choices.
+
+### H1. Scry: cards stack top to bottom while the text and arrows say left and right (High, real)
+- **Did:** Preordain, scry 2.
+- **Saw:** the two cards in "Top of library" are stacked vertically in a narrow column. The panel says "The leftmost card on top is drawn first" and the buttons are ◀ ▶. You have to guess which card you draw first.
+- **Paper:** you put them back with one clearly on top.
+- **Fix:** widen the column so cards sit in a row, or stack on purpose with "Top" marked and ▲ ▼ buttons.
+
+### M8. A revealed hand with nothing to take does not say what you are looking at (Medium, real)
+- **Did:** Duress against a hand of creatures and lands.
+- **Saw:** a box of seven cards titled only "Look at these cards": not whose they are, or that none can be chosen.
+- **Fix:** "Opponent's hand: no noncreature, nonland card".
+
+### L9. A single legal target still takes a click and Confirm (Feel)
+- **Did:** Duress (only "Opponent" is legal), single-target auras and abilities.
+- **Saw:** pick, then press Confirm.
+- **Opinion:** for exactly-one-target spells, picking could send it at once, with Cancel kept for the payment step.
+
+### L10. Yes/no and ordering wording comes straight from the engine (Low, real)
+- **Saw:** Ponder's shuffle question offers "Accept / Decline"; its stack text says "Look at the top 3 cards of Your library... You may have that player shuffle their library".
+- **Fix:** "Shuffle / Keep order"; show printed text on the stack (see M6).
+
+### Checked and fine
+- Colour choice, X choice, die roll, mulligan, shuffle question, reorder, reveal (real).
+- "Order the blockers" (damage assignment order) never appeared: current rules dropped it (code).
+
+### M9. Keyword counters all look the same (Medium, mock)
+- **Did:** a card with flying, trample and lifelink counters; another with shield and loyalty.
+- **Saw:** three identical grey discs each reading "1". Shield, loyalty and stun are all similar pale discs. Only the large preview names them.
+- **Paper:** keyword counters have the word or symbol on them.
+- **Fix:** put the keyword icon (already drawn under cards) in the disc; give shield, stun and finality their own symbol.
+
+### L11. Many counter kinds or keywords spill off the card (Low, mock)
+- **Saw:** seven kinds of counter make a column twice the card's height, over the row behind. Eight keyword icons are wider than the card and cover the neighbour's side.
+- **Fix:** wrap into two columns or rows. Rare in play.
+
+### F2. Counter discs show a bare number (Feel)
+- **Saw:** a blue "3" for +1/+1, purple "2" for -1/-1. Readable once you know the colours (mock and real).
+- **Opinion:** "+1" style marking or a tiny "+1/+1" under the number would read without learning a key.
+
