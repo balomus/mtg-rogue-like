@@ -56,9 +56,17 @@ interface Props {
   onDeck?(): void;
   /** When given, a won or lost match offers only this. */
   onContinue?(): void;
+  /** What the finished match earned in a run. */
+  rewards?: Rewards;
 }
 
-export function App({ onAgain, onDeck, onContinue }: Props) {
+export interface Rewards {
+  coins: number;
+  total: number;
+  notes: string[];
+}
+
+export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
   const match = useMatch();
   const [stored, setPicks] = useState<Picks>({ number: 0, ids: [], assigned: {} });
   const { view, pending, result, error } = match;
@@ -284,9 +292,7 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
         {match.notice && (
           <button type="button" className="notice" onClick={() => update({ notice: undefined })}><Symbols text={match.notice} /></button>
         )}
-        {result ? (
-          <Result result={result} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} />
-        ) : (
+        {!result && (
           <div className="prompt">
             {match.recent.length > 0 && (
               <ul className="recent">{match.recent.map((line, i) => <li key={i}><Symbols text={line} /></li>)}</ul>
@@ -315,6 +321,11 @@ export function App({ onAgain, onDeck, onContinue }: Props) {
           <button type="button" className="done" onClick={() => setOpen(undefined)}>
             Done
           </button>
+        </div>
+      )}
+      {result && (
+        <div className="result-screen">
+          <Result result={result} why={whyOver(view)} rewards={rewards} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} />
         </div>
       )}
       <Preview />
@@ -371,10 +382,18 @@ function endTurnOf(view: GameViewDto, me: string, pending: Pending | undefined):
   };
 }
 
-function Result({ result, onAgain, onDeck, onContinue }: { result: NonNullable<State["result"]> } & Props) {
+function Result({ result, why, rewards, onAgain, onDeck, onContinue }: { result: NonNullable<State["result"]>; why?: string } & Props) {
   return (
-    <div className="prompt">
+    <div className={`result ${result.outcome}`}>
       <h2>{result.outcome === "won" ? "You won" : result.outcome === "lost" ? "You lost" : "The match failed"}</h2>
+      {why && result.outcome !== "failed" && <p>{why}</p>}
+      {rewards && (
+        <>
+          <p className="earned">+{rewards.coins} coins</p>
+          <p>You now have {rewards.total} coins.</p>
+          {rewards.notes.map((note) => <p key={note}>{note}</p>)}
+        </>
+      )}
       {result.outcome === "failed" && (
         <>
           <p>{result.reason}</p>
@@ -386,12 +405,25 @@ function Result({ result, onAgain, onDeck, onContinue }: { result: NonNullable<S
         <button type="button" className="done" onClick={onContinue}>Continue</button>
       ) : (
         <>
-          <button type="button" onClick={onAgain}>Play again</button>
+          <button type="button" className="done" onClick={onAgain}>Play again</button>
           {onDeck && <button type="button" onClick={onDeck}>Change deck</button>}
         </>
       )}
     </div>
   );
+}
+
+/** What ended the game, as far as the last board shows it. */
+function whyOver(view: GameViewDto): string | undefined {
+  const loser = view.players.find((p) => p.id !== view.winnerId);
+  // Conceding ends the match here, without the engine naming a winner.
+  if (!view.winnerId) return "You conceded.";
+  if (!loser) return;
+  const whose = loser.isHuman ? "Your" : "The opponent's";
+  if (loser.life <= 0) return `${whose} life reached 0.`;
+  if ((loser.counters.poison ?? 0) >= 10) return `${loser.isHuman ? "You have" : "The opponent has"} 10 poison counters.`;
+  const library = view.zones.find((z) => z.zone === "library" && z.ownerId === loser.id);
+  if (library?.count === 0) return `${whose} library ran out.`;
 }
 
 function nameOf(view: GameViewDto, target: Pick<TargetRef, "kind" | "id">): string {
