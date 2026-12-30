@@ -20,6 +20,7 @@ For testers, until a full release.
 - **The catch is sending.** The game is a static site, and a key that can create issues cannot be put in it, since anyone could take it. Two ways:
   - Open GitHub's "new issue" page with the text filled in. No server, but the tester needs a GitHub account, and a screenshot and a full log do not fit in the link.
   - A small free relay (for example a Cloudflare Worker) that holds the key. Testers need no account, and logs and screenshots can be sent. It needs spam protection.
+- The user is fine with using a relay (2026-12-30). GitHub does not offer one, so it would be an outside service such as Cloudflare Workers.
 - The repository is public, so reports would be too. Screenshots show card art, which we otherwise never put in the repository; they may be better stored by the relay, privately.
 - A screenshot taken by the app looks feasible: card images already allow it. A log plus the match's seed and answers (see 4) would help more than a picture.
 
@@ -37,6 +38,8 @@ Either spend the existing coins, or a rarer currency (say 1 per win, 2 per boss)
 
 ## 3. Save a match in progress
 
+More important to the user than replays (2026-12-30).
+
 Close the tab on turn 4, reopen, choose to continue, and be exactly where you were: tapped cards, life, land drop and all. Today the match restarts.
 
 **Notes**
@@ -52,6 +55,7 @@ Watch a match back: to see why you lost, how a combo worked, why a creature died
 **Notes**
 
 - **Recording what the screen showed is the easier way** (moderate work). The screen already receives every board state, so they can be stored and stepped through. It shows only what the player could see then.
+- The user asked whether replays can come from the same data as 3. If 3 works, yes: run the match again from the seed and decisions, pausing between steps. The saved data is small enough to attach to a bug report.
 - Re-running the engine from the seed and decisions shares its unknowns with 3, and may not survive an engine update.
 - This would replace the decision "No way to rewatch matches is needed".
 
@@ -81,4 +85,4 @@ Watch a match back: to see why you lost, how a combo worked, why a creature died
 
 - Bought packs should be opened automatically and their cards added to the collection.
 
-**To settle:** skip the opening animation altogether, or go straight into it after buying?
+Settled (2026-12-30): go straight into opening the pack after buying, keeping the existing option to skip the animation.
