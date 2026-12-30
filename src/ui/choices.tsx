@@ -21,12 +21,19 @@ export interface ChoiceControls {
   self?: string;
 }
 
-/** Sends, after asking first when nothing was chosen though something could have been. */
-export const unlessMistaken = (empty: boolean, send: () => void) => () => {
-  if (!empty || window.confirm("Choose none?")) send();
-};
-
 export type Button = (label: string, onClick: () => void, disabled?: boolean, key?: string) => ReactNode;
+
+/** The button that sends a choice. Choosing nothing, when something could have been chosen, is asked about first. */
+export function confirmButton(
+  button: Button,
+  picks: ChoicePicks,
+  pick: (change: Partial<ChoicePicks>) => void,
+  { label = "Confirm", empty, send, disabled = false }: { label?: string; empty: boolean; send: () => void; disabled?: boolean },
+): ReactNode {
+  const ask = (asking: string) => pick({ assigned: { ...picks.assigned, asking } });
+  if (!empty || !picks.assigned.asking) return button(label, empty ? () => ask("yes") : send, disabled, "confirm");
+  return [<p key="asking">Choose none?</p>, button("Go back", () => ask(""), false, "back"), button("Choose none", send, false, "confirm")];
+}
 
 interface Option {
   label: string;
@@ -88,7 +95,7 @@ export function choiceControls(
     }
     // With one pick to make, clicking it is the answer.
     if (max === 1 && options.every((o) => o.weight <= 1)) {
-      if (min === 0) controls.main = button("None", unlessMistaken(options.length > 0, () => answer([])), false, "none");
+      if (min === 0) controls.main = confirmButton(button, picks, pick, { label: "None", empty: options.length > 0, send: () => answer([]) });
       return options.map((o, i) => button(plain(o.label, controls.self), () => answer([i]), false, `option-${i}`));
     }
     const counts = options.map((_, i) => Number(picks.assigned[i] ?? 0));
@@ -97,7 +104,7 @@ export function choiceControls(
     const confirm = () => answer(counts.flatMap((count, i) => Array<number>(count).fill(i)));
     const complete = total >= min && total <= max;
     if (complete && total) controls.primary = confirm;
-    controls.main = button("Confirm", unlessMistaken(!total && options.length > 0, confirm), !complete, "confirm");
+    controls.main = confirmButton(button, picks, pick, { empty: !total && options.length > 0, send: confirm, disabled: !complete });
     return [
       <p key="help">Choose {min === max ? min : `${min} to ${max}`}. Chosen: {total}.</p>,
       ...options.map((o, i) => (

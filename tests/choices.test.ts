@@ -1,6 +1,6 @@
 import type { Prompt } from "@manabrew/protocol";
 import { describe, expect, it, vi } from "vitest";
-import { choiceControls, unlessMistaken, type ChoiceControls, type ChoicePicks } from "../src/ui/choices";
+import { choiceControls, confirmButton, type ChoiceControls, type ChoicePicks } from "../src/ui/choices";
 
 // The card picture reaches the whole match, which a test cannot load.
 vi.mock("../src/ui/Card", () => ({ Card: () => null }));
@@ -42,14 +42,22 @@ describe("choices", () => {
 
 describe("an empty choice", () => {
   it("is asked about before it is sent, and no other is", () => {
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal("window", { confirm });
-    const send = vi.fn();
-    unlessMistaken(true, send)();
-    expect(send).not.toHaveBeenCalled();
-    unlessMistaken(false, send)();
-    expect(send).toHaveBeenCalledOnce();
-    expect(confirm).toHaveBeenCalledOnce();
-    vi.unstubAllGlobals();
+    const press = (empty: boolean, assigned: Record<string, string> = {}) => {
+      const send = vi.fn();
+      const shown: Record<string, () => void> = {};
+      const pick = vi.fn();
+      confirmButton((label, onClick) => void (shown[label] = onClick), { ids: [], assigned }, pick, { empty, send });
+      return { send, pick, shown };
+    };
+    const first = press(true);
+    first.shown.Confirm!();
+    expect(first.send).not.toHaveBeenCalled();
+    expect(first.pick).toHaveBeenCalledWith({ assigned: { asking: "yes" } });
+    const asked = press(true, { asking: "yes" });
+    asked.shown["Choose none"]!();
+    expect(asked.send).toHaveBeenCalledOnce();
+    const chosen = press(false);
+    chosen.shown.Confirm!();
+    expect(chosen.send).toHaveBeenCalledOnce();
   });
 });
