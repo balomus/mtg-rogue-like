@@ -255,7 +255,15 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
               const library = view.zones.find((z) => z.zone === "library" && z.ownerId === me)?.count;
               const { input } = earlier.prompt;
               const nothing = input.zone === "library" && input.cards[0]?.ownerId === me && input.cards.length === library;
-              const presentation = nothing ? { title: "Nothing to take from your library", targets: [] } : input.presentation;
+              // Say whose cards these are, and if something was to be picked from them, that nothing can be.
+              const source = earlier.prompt.sourceCard;
+              const wanted = source?.text.match(/choose an? ([^.]*?card)/i)?.[1];
+              const whose = input.cards[0]?.ownerId === me ? "Your" : "Opponent's";
+              const presentation = nothing
+                ? { title: "Nothing to take from your library", targets: [] }
+                : input.zone === "hand"
+                  ? { ...input.presentation, title: `${whose} hand`, description: wanted ? `${source!.identity.name}: there is no ${wanted} to choose.` : input.presentation.description }
+                  : input.presentation;
               await ask({ ...earlier.prompt, input: { ...input, presentation } }, {});
             }
           }
