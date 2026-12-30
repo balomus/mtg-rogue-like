@@ -147,7 +147,12 @@ aside > .prompt > :first-child { margin-top: auto; }
 
 .dialog { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 90%; max-height: 80%; overflow: auto; padding: 12px; background: #000e; border: 1px solid #4fa3ff; border-radius: 10px; }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.dialog h2 { margin: 0 0 8px; font-size: 1.2em; text-align: center; }
+.dialog header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-bottom: 8px; }
+.dialog h2 { margin: 0; font-size: 1.3em; text-align: center; }
+.dialog header button, .show-again { padding: 6px 14px; cursor: pointer; }
+/* Between the rows, out of the way of what was hidden from. */
+.show-again { position: absolute; z-index: 3; left: 50%; top: 42%; translate: -50% -50%; font-size: 1.2em; font-weight: 600; background: #000e; color: inherit; border: 2px solid #4fa3ff; border-radius: 30px; }
+.assign.attacker { padding-right: 16px; margin-right: 8px; border-right: 2px solid #556575; }
 .confirm { display: flex; justify-content: center; margin-top: 10px; }
 .confirm button { padding: 0.6em 4em; font-size: 1.25em; font-weight: 600; background: #c8701c; color: #fff; border: 1px solid #ffb35c; border-radius: 30px; cursor: pointer; }
 .confirm button:disabled { opacity: 0.5; cursor: default; }

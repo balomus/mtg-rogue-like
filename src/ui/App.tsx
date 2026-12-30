@@ -29,6 +29,8 @@ interface Controls {
   title: string;
   body?: ReactNode;
   self?: string;
+  /** What the box of cards is headed, if not the prompt's title. */
+  heading?: string;
   /** The big button. */
   main?: ReactNode;
   /** Cards to choose from or look at, shown over the board. */
@@ -87,6 +89,8 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
       window.removeEventListener("keyup", press);
     };
   }, []);
+  /** The prompt whose cards have been put aside to see the board. */
+  const [aside, setAside] = useState<number>();
   /** The pile laid out over the board. */
   const [open, setOpen] = useState<{ owner: string; kind: "graveyard" | "exile" }>();
   // After every render, since where a blocker stands depends on where everything else ended up.
@@ -271,7 +275,21 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
         {life(me)}
         {hand(me)}
         {match.banner.length > 0 && <Banner events={match.banner} images={match.images} />}
-        {controls.dialog && !result && <div className="dialog">{controls.dialog}</div>}
+        {controls.dialog && !result && (aside === number ? (
+          <button type="button" className="show-again" onClick={() => setAside(undefined)}>
+            Show the cards again
+          </button>
+        ) : (
+          <div className="dialog">
+            <header>
+              <h2><Symbols text={controls.heading ?? controls.title} /></h2>
+              <button type="button" onClick={() => setAside(number)}>
+                Hide to see the board
+              </button>
+            </header>
+            {controls.dialog}
+          </div>
+        ))}
         {view.stack.length > 0 && (
           <ol className="stack">
             {view.stack.map((spell) => (
@@ -682,8 +700,15 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         <p key="help">{left ? `${left} still to assign.` : "All assigned."}</p>,
         short && <p key="short" className="error">Each blocker needs lethal damage before any can go past.</p>,
       ];
+      controls.heading = controls.title;
       controls.dialog = (
         <div className="choices">
+          {attacker && (
+            <div className="assign attacker">
+              <Card card={attacker} />
+              <b>deals {input.totalDamage}</b>
+            </div>
+          )}
           {receivers.map((id, i) => {
             const c = visibleCards(view).find((x) => x.id === id);
             return (
@@ -751,11 +776,9 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         return card && (card.zone === "graveyard" || card.zone === "exile") ? [card] : [];
       });
       if (heaped.length && heaped.length === input.candidates.length) {
+        controls.heading = `${pending.prompt.sourceCard?.identity.name}: choose ${input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`} from a ${heaped[0]!.zone}`;
         controls.dialog = (
           <>
-            <h2>
-              {pending.prompt.sourceCard?.identity.name}: choose {input.minTargets === input.maxTargets ? input.minTargets : `${input.minTargets} to ${input.maxTargets}`} from a {heaped[0]!.zone}
-            </h2>
             <div className="choices">
               {heaped.map((c) => <Card key={c.id} card={c} selected={picks.ids.includes(c.id)} onClick={controls.cards.get(c.id)} badge={view.players.find((p) => p.id === c.ownerId)?.isHuman ? undefined : "opponent's"} />)}
             </div>
@@ -806,6 +829,8 @@ function buildControls(view: GameViewDto, pending: Pending | undefined, guarded:
         controls.primary = !short && chosenIds.length && chosenIds.length >= input.min ? answer : undefined;
         break;
       }
+      const sought = [pending.prompt.sourceAbilityText, pending.prompt.sourceCard?.text].join("\n").match(/search your library for ([^,.]*?cards?)\b/i)?.[1];
+      controls.heading = (sought && /library/i.test(input.presentation.description ?? "") ? `Search your library for ${sought}` : plain(input.presentation.description || input.presentation.title));
       controls.dialog = chooser(byName(input.cards), input.max, byName(others));
       controls.main = button("Confirm", unlessMistaken(!picks.ids.length && input.cards.length > 0, () => send({ type: "chooseCardsDecision", chosenCardIds: picks.ids })), picks.ids.length < input.min || picks.ids.length > input.max);
       break;

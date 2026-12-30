@@ -30,6 +30,12 @@ const withAttached = (element: HTMLElement): HTMLElement[] =>
 /** Room between the blockers of one attacker, in card widths. */
 const SPACING = 1.05;
 
+/**
+ * How far apart, in card heights, a blocker stops from its attacker: a card, what is written under it, and
+ * the attacker's own step forward, which is not part of where it is measured from.
+ */
+const CLEAR = 1.36;
+
 /** Moves each blocker in front of what it blocks, and puts every other card back. */
 export function placeBlockers(pairs: { blockerId: string; attackerId: string }[]) {
   const moved = new Map<HTMLElement, string>();
@@ -52,7 +58,7 @@ export function placeBlockers(pairs: { blockerId: string; attackerId: string }[]
     const place = taken.get(attackerId) ?? 0;
     taken.set(attackerId, place + 1);
     const way = towards(blocker, attacker);
-    const move = `${way.x + (place - (count - 1) / 2) * blocker.offsetWidth * SPACING}px ${way.y * 0.3}px`;
+    const move = `${way.x + (place - (count - 1) / 2) * blocker.offsetWidth * SPACING}px ${Math.sign(way.y) * Math.max(0, Math.abs(way.y) - CLEAR * blocker.offsetHeight)}px`;
     for (const element of withAttached(blocker)) moved.set(element, move);
   }
   for (const card of document.querySelectorAll<HTMLElement>(".side [data-card]")) {
