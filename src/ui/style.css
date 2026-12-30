@@ -179,6 +179,8 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
 .characters button:hover { border-color: #ffb35c; }
 .characters b { font-size: 1.3em; }
+.dev { position: fixed; left: 8px; bottom: 8px; z-index: 5; max-width: calc(100vw - 16px); padding: 6px 10px; background: #1a2027; border: 2px dashed #c8701c; border-radius: 8px; }
+.dev button, .dev select { margin: 6px 6px 0 0; }
 .menu-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 2rem; }
 .menu-actions button:not(.done), .file { padding: 0.5em 1.2em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 8px; cursor: pointer; }
 .menu-actions button:not(.done):hover, .file:hover { border-color: #ffb35c; }
