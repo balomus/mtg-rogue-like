@@ -1,6 +1,7 @@
 // Combat movement. The engine applies damage in one step, so the hit is played on the board from before it.
 import type { CardDto, GameViewDto, StepKind } from "@manabrew/protocol";
 import timing from "../../content/pacing.json";
+import { paced } from "./speed";
 
 const BEFORE_DAMAGE: StepKind[] = ["combatBegin", "combatDeclareAttackers", "combatDeclareBlockers"];
 
@@ -76,7 +77,7 @@ export function dropIn(ids: string[]) {
         { scale: 0.96, translate: "0 2%", opacity: 1, offset: 0.75 },
         { scale: 1, translate: "0 0", opacity: 1 },
       ],
-      { duration: timing.arriveMs, easing: "ease-in" },
+      { duration: paced(timing.arriveMs), easing: "ease-in" },
     );
   }
 }
@@ -86,7 +87,7 @@ export function pulse(ids: string[]) {
   for (const id of ids) {
     onBoard(id)?.animate(
       [{ scale: 1 }, { scale: 1.12, boxShadow: "0 0 0 3px #fff, 0 0 22px 10px #ffd34f", offset: 0.35 }, { scale: 1 }],
-      { duration: timing.pulseMs, easing: "ease-out" },
+      { duration: paced(timing.pulseMs), easing: "ease-out" },
     );
   }
 }
@@ -128,7 +129,7 @@ export async function strike(before: GameViewDto, after: GameViewDto, blocked: R
     const target = blocker ? onBoard(blocker) : (onBoard(targetId!) ?? document.querySelector<HTMLElement>(`[data-player="${targetId}"]`));
     if (!element || !target) continue;
     const way = towards(element, target);
-    const delay = hits++ * timing.strikeGapMs;
+    const delay = hits++ * paced(timing.strikeGapMs);
     for (const part of withAttached(element)) {
       const rest = getComputedStyle(part).translate;
       part.animate(
@@ -137,12 +138,12 @@ export async function strike(before: GameViewDto, after: GameViewDto, blocked: R
           { translate: `${way.x * 0.85}px ${way.y * 0.85}px`, zIndex: 3, offset: 0.5, easing: "ease-out" },
           { translate: rest, zIndex: 3 },
         ],
-        { duration: timing.strikeMs, delay, easing: "ease-in" },
+        { duration: paced(timing.strikeMs), delay, easing: "ease-in" },
       );
     }
   }
   // Timed rather than waited for: a hidden tab never finishes an animation.
-  if (hits) await new Promise((resolve) => setTimeout(resolve, timing.strikeMs / 2 + (hits - 1) * timing.strikeGapMs));
+  if (hits) await new Promise((resolve) => setTimeout(resolve, paced(timing.strikeMs / 2 + (hits - 1) * timing.strikeGapMs)));
 }
 
 export interface Damage {
@@ -184,7 +185,7 @@ export function damageDealt(before: GameViewDto, after: GameViewDto): Damage[] {
   return hits;
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, paced(ms)));
 
 const middle = (element: Element) => {
   const at = element.getBoundingClientRect();
@@ -195,8 +196,8 @@ const middle = (element: Element) => {
 function effect(kind: string, at: { x: number; y: number }, frames: Keyframe[], ms: number, text = "") {
   const element = document.body.appendChild(Object.assign(document.createElement("div"), { className: kind, textContent: text }));
   Object.assign(element.style, { left: `${at.x}px`, top: `${at.y}px` });
-  element.animate(frames, { duration: ms, easing: "ease-in", fill: "forwards" });
-  setTimeout(() => element.remove(), ms);
+  element.animate(frames, { duration: paced(ms), easing: "ease-in", fill: "forwards" });
+  setTimeout(() => element.remove(), paced(ms));
 }
 
 /** Throws a bolt at everything hit and shows the impact. Resolves when the board may change. */
@@ -217,7 +218,7 @@ export async function zap(before: GameViewDto, after: GameViewDto): Promise<void
   for (const { target, amount } of hits) {
     const frames = [{ scale: 0.3, opacity: 1 }, { scale: 1.2, opacity: 1, offset: 0.25 }, { scale: 1, opacity: 1, offset: 0.8 }, { scale: 1.1, opacity: 0 }];
     effect("impact", middle(target), frames, timing.impactMs, amount ? `-${amount}` : "");
-    target.animate(["0", "-6px", "6px", "-4px", "4px", "0"].map((x) => ({ translate: x })), { duration: timing.impactMs / 2, composite: "add" });
+    target.animate(["0", "-6px", "6px", "-4px", "4px", "0"].map((x) => ({ translate: x })), { duration: paced(timing.impactMs / 2), composite: "add" });
   }
   await wait(timing.impactMs);
 }

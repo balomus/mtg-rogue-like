@@ -79,7 +79,39 @@ describe("resuming a match", () => {
       expect(whole).toEqual(first);
       expect(again).toEqual(boards);
 
+      // Watched: the same game, with the opponent's hand in sight, and nobody asked at the end.
+      let hands = 0;
+      const watched = await runMatch({
+        ...match,
+        replay: record,
+        watch: true,
+        player: {
+          onState: (view) => {
+            const theirs = view.zones.find((z) => z.zone === "hand" && z.ownerId === view.players.find((p) => !p.isHuman)!.id)!;
+            expect(theirs.cards.filter((c) => c.visibility === "visible" && c.identity.name).length).toBe(theirs.count);
+            hands += theirs.count;
+          },
+          decide: () => {
+            throw new Error("asked, though only watching");
+          },
+        },
+      });
+      expect(watched).toEqual(first);
+      expect(hands).toBeGreaterThan(0);
+
+      // A record that stops short ends there, without a winner.
+      const over = new AbortController();
+      let ran = false;
       const half = Math.floor(record.answers.length / 2);
+      const cut = await runMatch({
+        ...match,
+        replay: { answers: record.answers.slice(0, half), checks: record.checks.slice(0, half) },
+        watch: true,
+        signal: over.signal,
+        player: { onReplayEnd: () => ((ran = true), over.abort()), decide: () => { throw new Error("asked"); } },
+      });
+      expect([ran, cut.outcome]).toEqual([true, "failed"]);
+
       const resumed = await runMatch({ ...match, replay: { answers: record.answers.slice(0, half), checks: record.checks.slice(0, half) }, player: createBot() });
       expect(resumed.outcome, JSON.stringify(resumed)).toMatch(/won|lost/);
     }

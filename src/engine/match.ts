@@ -19,6 +19,8 @@ export interface MatchPlayer {
   decide(prompt: Prompt, view: GameViewDto): PromptOutput | Promise<PromptOutput>;
   /** A saved answer is about to be sent again, in place of asking `decide`. */
   onReplay?(prompt: Prompt, view: GameViewDto, done: number, total: number): void | Promise<void>;
+  /** A match being watched has no more saved answers. It stays as it is until `signal` is aborted. */
+  onReplayEnd?(): void;
   /** The engine refused the last answer. */
   onRejected?(error: ProtocolError | Error): void;
 }
@@ -40,6 +42,8 @@ export interface MatchOptions {
   seed?: number;
   /** An earlier record of this match to catch up with before asking the player. */
   replay?: MatchRecord;
+  /** Only watch the replay: every hand is shown, and nobody is asked once the record ends. */
+  watch?: boolean;
   /** The record so far, each time it grows. */
   onRecord?(record: MatchRecord): void;
   /** Abandons the match, for example when the player leaves it. */
@@ -59,7 +63,7 @@ export type MatchResult = {
   /** Cards the engine loaded blank. */
   unsupportedCards: string[];
 } & (
-  | { outcome: "won" | "lost" }
+  | { outcome: "won" | "lost"; conceded?: true }
   /** No winner, so neither a win nor a loss. */
   | {
       outcome: "failed";
@@ -166,6 +170,8 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
         output = answers[sent]!;
         if (output.type !== prompt.input.type) return diverge();
         await player.onReplay?.(prompt, board, sent + 1, replaying);
+      } else if (options.watch) {
+        return player.onReplayEnd?.();
       } else {
         output = await player.decide(prompt, board);
       }
@@ -245,7 +251,7 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
   const abort = () => fail("aborted");
   signal?.addEventListener("abort", abort);
   // Decided here, so that it works even with an engine that has stopped answering.
-  const give = () => finish({ outcome: "lost", turns: view?.turn ?? 0, unsupportedCards: [...unsupported] });
+  const give = () => finish({ outcome: "lost", conceded: true, turns: view?.turn ?? 0, unsupportedCards: [...unsupported] });
   concede?.addEventListener("abort", give);
   watch();
   if (concede?.aborted) give();
@@ -268,7 +274,7 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
       decisionJournal: true,
       gameId: "match",
       // Read by our build of the engine (engine/modify.py).
-      ...{ cards: cards.select(names) },
+      ...{ cards: cards.select(names), revealHands: options.watch === true },
     });
   })().catch((error) => {
     // Ending a game also rejects commands still pending; the event says what happened.

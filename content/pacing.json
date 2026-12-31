@@ -11,5 +11,6 @@
   "pulseMs": 800,
   "attackMs": 3000,
   "otherMs": 2300,
-  "responseGuardMs": 700
+  "responseGuardMs": 700,
+  "replayChoiceMs": 900
 }

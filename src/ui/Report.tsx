@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { domToJpeg } from "modern-screenshot";
 import engine from "../../engine/VERSION?raw";
+import { parseReplays, REPLAYS_KEY } from "../run/replays";
 import { MATCH_KEY } from "../run/resume";
 import { SAVE_KEY } from "../run/save";
 import { matchLog } from "./store";
@@ -69,9 +70,13 @@ export function Report() {
       `Window: ${innerWidth}x${innerHeight}`,
       `Browser: ${navigator.userAgent}`,
     ].join("\n");
-    const attachments: Record<string, unknown> = { log: matchLog(), errors, run: saved(SAVE_KEY), match: saved(MATCH_KEY), screenshot: withShot ? shot : undefined };
+    const attachments: Record<string, unknown> = { log: matchLog(), errors, run: saved(SAVE_KEY), match: saved(MATCH_KEY), replays: parseReplays(saved(REPLAYS_KEY) ?? null), screenshot: withShot ? shot : undefined };
     const body = () => JSON.stringify({ kind, text, details, attachments });
-    if (new Blob([body()]).size > MAX_BYTES) delete attachments.screenshot;
+    const large = () => new Blob([body()]).size > MAX_BYTES;
+    // The oldest replays go first, then the picture.
+    const replays = attachments.replays as unknown[];
+    while (replays.length && large()) replays.shift();
+    if (large()) delete attachments.screenshot;
     try {
       const response = await fetch(RELAY, { method: "POST", headers: { "Content-Type": "application/json" }, body: body() });
       const answer = (await response.json()) as { url?: string; error?: string };
@@ -109,7 +114,7 @@ export function Report() {
                 <input type="checkbox" checked={withShot} onChange={(event) => setWithShot(event.target.checked)} /> Include a picture of the screen
               </label>
               {withShot && (shot ? <img src={shot} alt="The picture that will be sent" /> : <p>Taking the picture…</p>)}
-              <p>What you write is public on GitHub. The picture, your run and the match log are sent too, and kept private.</p>
+              <p>What you write is public on GitHub. The picture, your run, the match log and recent match replays are sent too, and kept private.</p>
               {sending.state === "failed" && <p className="error">{sending.why}</p>}
             </>
           )}
