@@ -45,4 +45,10 @@ describe("kept replays", () => {
     expect(at(storeReplays(storage, [replay(1, 1), replay(1, 2), replay(1, 3)]))).toEqual(["1-2", "1-3"]);
     expect(at(parseReplays(stored!))).toEqual(["1-2", "1-3"]);
   });
+
+  it("stays within its share of the storage", () => {
+    const large = (match: number): Replay => ({ ...replay(1, match), checks: ["x".repeat(900_000)] });
+    const storage = { setItem: () => {}, removeItem: () => {} };
+    expect(at(storeReplays(storage, [large(1), large(2), large(3)]))).toEqual(["1-2", "1-3"]);
+  });
 });

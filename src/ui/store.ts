@@ -177,6 +177,8 @@ export interface Saving {
   replay?: MatchRecord;
   /** Only show the replay, at a pace to follow. */
   watch?: boolean;
+  /** The match being watched failed, so its replay is expected to as well. */
+  failed?: boolean;
   onRecord?(record: MatchRecord): void;
 }
 
@@ -202,9 +204,12 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
   const blocked = new Set<string>();
   let announced = false;
   const announce = async (text: string) => {
+    await unpaused;
+    if (closed.aborted) return;
     update({ banner: [{ text, ms: timing.noBlockersMs }] });
     await sleep(timing.noBlockersMs);
-    update({ banner: [] });
+    await unpaused;
+    if (!closed.aborted) update({ banner: [] });
   };
   /** Boards are shown one at a time, each held long enough to follow. */
   let shown = Promise.resolve();
@@ -246,7 +251,9 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
     const ms = Math.max(moved ? timing.lungeMs : 0, watch && found.length ? timing.replayChoiceMs : 0, ...held.map((event) => event.ms));
     if (!ms) return;
     await sleep(ms);
-    update({ banner: [] });
+    // A paused replay keeps what it is showing.
+    await unpaused;
+    if (!closed.aborted) update({ banner: [] });
   };
   /**
    * The engine takes one target from each answer and then asks for the next, so the
@@ -315,13 +322,14 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
             announced = true;
           }
           // An automatic pass leaves the list of what the opponent did, as it did the first time.
-          const automatic = input.type === "chooseAction" && !pacer.pace(input, view, state).stop;
+          // Full control is for playing: watching would stop at every chance to act.
+          const automatic = input.type === "chooseAction" && !pacer.pace(input, view, watch ? { ...state, fullControl: false } : state).stop;
           if (!watch) return update({ recent: automatic ? state.recent : [], catching: done < total ? { done, total } : undefined });
           if (automatic || input.type === "revealCards") return;
           // A moment on each decision, then on with what was chosen.
           await unpaused;
           await sleep(timing.replayChoiceMs);
-          update({ recent: [] });
+          if (!closed.aborted) update({ recent: [] });
         },
         onReplayEnd() {
           void shown.then(() => ended.abort());
@@ -410,8 +418,11 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
     await shown;
     if (closed.aborted) return;
     console.log("Match result", result);
-    if (watch) update({ watching: { ...state.watching!, over: true } });
-    else update({ result, pending: undefined, catching: undefined });
+    if (watch) {
+      // Stopped short of the end of the record: say why, not how the match ended.
+      if (result.outcome === "failed" && !ended.signal.aborted && (!saving!.failed || !state.view)) update({ error: result.reason });
+      else update({ watching: { ...state.watching!, over: true } });
+    } else update({ result, pending: undefined, catching: undefined });
     return result;
   } catch (error) {
     if (!closed.aborted) update({ error: error instanceof Error ? error.message : String(error) });

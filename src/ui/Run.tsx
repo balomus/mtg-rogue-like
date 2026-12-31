@@ -218,7 +218,7 @@ export function Run() {
     setScreen((now) => (playing ? "map" : now));
     setWatched((now) => ({ replay, time: (now?.time ?? 0) + 1 }));
     // Nothing is recorded: the record is only played.
-    void startMatch(replay.decks, { seed: replay.seed, replay, watch: true });
+    void startMatch(replay.decks, { seed: replay.seed, replay, watch: true, failed: replay.info.outcome === "failed" });
   }
 
   if (watched) {
@@ -310,6 +310,7 @@ export function Run() {
     const info = {
       opponent: opponent?.name ?? SETS.find((s) => s.code === opponent?.set)?.name ?? "Opponent",
       ...(isBonus(before) && { bonus: true }),
+      ...(before.map && { place: before.map.path[before.map.cleared] }),
     };
     const record = (outcome: Replay["info"]["outcome"], turns: number) => setReplays(keepReplay(latest, { ...info, outcome, turns, at: new Date().toISOString() }));
     void startMatch(saved.decks, saving, notice).then((result) => {

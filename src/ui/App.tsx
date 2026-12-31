@@ -115,7 +115,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
   const [mapOpen, setMapOpen] = useState(false);
   /** A bonus match says what is at stake before anything else. Not again when it is resumed. */
   const [told, setTold] = useState(!bonus || !!match.catching);
-  /** In a replay the opponent's hand can be turned face down, to see what was seen at the time. */
+  /** In a replay the opponent's hand can be turned face down. */
   const [showHand, setShowHand] = useState(true);
   const blocks = useRef<{ blockerId: string; attackerId: string }[]>([]);
   useLayoutEffect(() => placeBlockers(blocks.current));

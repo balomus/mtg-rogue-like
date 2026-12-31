@@ -114,7 +114,7 @@ export function Report() {
                 <input type="checkbox" checked={withShot} onChange={(event) => setWithShot(event.target.checked)} /> Include a picture of the screen
               </label>
               {withShot && (shot ? <img src={shot} alt="The picture that will be sent" /> : <p>Taking the picture…</p>)}
-              <p>What you write is public on GitHub. The picture, your run and the match log are sent too, and kept private.</p>
+              <p>What you write is public on GitHub. The picture, your run, the match log and recent match replays are sent too, and kept private.</p>
               {sending.state === "failed" && <p className="error">{sending.why}</p>}
             </>
           )}

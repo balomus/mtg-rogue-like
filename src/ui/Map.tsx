@@ -47,7 +47,7 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
   /** Where a place stands, in hundredths of the map. */
   const x = (step: number) => ((step + 0.5) / steps.length) * 100;
   /** The matches played at the picked place: each try, when it took more than one. */
-  const played = chosen && path[chosen.step] === chosen.at ? replays.filter((r) => r.run.step === chosen.step) : [];
+  const played = chosen && path[chosen.step] === chosen.at ? replays.filter((r) => r.run.step === chosen.step && (r.info.place ?? chosen.at) === chosen.at) : [];
   const y = (step: number, at: number) => ((at + 0.5) / steps[step]!.places.length) * 100;
 
   return (

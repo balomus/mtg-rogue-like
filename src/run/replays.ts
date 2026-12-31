@@ -7,6 +7,9 @@ export const REPLAYS_KEY = "mtg-roguelike-replays";
 /** How many runs have their matches kept. */
 const RUNS = 2;
 
+/** The most of the browser's storage the list may take, in characters: the run and the rest must still fit. */
+const MAX_CHARS = 2_000_000;
+
 export interface Replay extends SavedMatch {
   info: {
     /** When it ended, as an ISO date. */
@@ -15,6 +18,8 @@ export interface Replay extends SavedMatch {
     outcome: "won" | "lost" | "conceded" | "failed";
     turns: number;
     bonus?: boolean;
+    /** Which place of its step of the map. */
+    place?: number;
   };
 }
 
@@ -51,7 +56,9 @@ function isReplay(value: unknown): value is Replay {
 export function storeReplays(storage: Pick<Storage, "setItem" | "removeItem">, list: Replay[]): Replay[] {
   for (let kept = list; kept.length; kept = kept.slice(1)) {
     try {
-      storage.setItem(REPLAYS_KEY, JSON.stringify(kept));
+      const text = JSON.stringify(kept);
+      if (text.length > MAX_CHARS) continue;
+      storage.setItem(REPLAYS_KEY, text);
       return kept;
     } catch {
       // Full: try again without the oldest.
