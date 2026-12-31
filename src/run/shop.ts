@@ -3,7 +3,7 @@
 import { cardKey, change, collect, fromEntries, isBasic, type Cards } from "./deck";
 import { openPack, type CardSet, type SetCard } from "./packs";
 import { seeded } from "./random";
-import { RULES, type Run } from "./run";
+import { addPacks, RULES, type Run } from "./run";
 
 /** How many copies of a card "sell extras" keeps. */
 export const KEEP = 4;
@@ -28,7 +28,7 @@ export function shopSets(run: Run, codes: string[]): string[] {
   return [...own, ...Array.from({ length: count }, (_, i) => others[((run.match - 1) * count + i) % others.length]!)];
 }
 
-/** The set a pack of the run came from: the starting packs, dealt across the character's sets in turn, then the bought ones. */
+/** The set a pack of the run came from: the starting packs, dealt across the character's sets in turn, then those bought or found. */
 export const packSet = (run: Run, at: number) => run.bought?.[at - (run.packs.length - run.bought.length)] ?? ownSets(run)[at % ownSets(run).length]!;
 
 /** The run with one more pack. Unchanged without the coins for it. */
@@ -37,8 +37,7 @@ export function buyPack(run: Run, set: CardSet): Run {
   const bought = run.bought ?? [];
   // Seeded by how many came before, so reloading brings the same cards.
   const pack = openPack(set, seeded((run.seed ^ 0x9ac4) + (bought.length + 1) * 0x85ebca6b));
-  const pool = pack.reduce((cards, card) => change(cards, card, 1), fromEntries(run.pool));
-  return { ...run, coins: run.coins - RULES.shop.packPrice, packs: [...run.packs, pack], bought: [...bought, set.code], pool: [...pool.values()] };
+  return addPacks({ ...run, coins: run.coins - RULES.shop.packPrice }, set.code, [pack]);
 }
 
 export const sellPrice = (card: SetCard): number => (isBasic(card) ? 0 : ((RULES.shop.sell as Record<string, number>)[card.rarity] ?? 0));

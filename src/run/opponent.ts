@@ -3,13 +3,14 @@
 import { autoBasics, collect, isLand, withBasics } from "./deck";
 import { openPack, type CardSet, type SetCard } from "./packs";
 import type { Random } from "./random";
-import { opponentPacks, RULES, type Opponent } from "./run";
+import { RULES, type Opponent } from "./run";
 
 const COLORS = "WUBRG";
 const PAIRS = [...COLORS].flatMap((a, i) => [...COLORS.slice(i + 1)].map((b) => a + b));
 
-export function buildOpponent(set: CardSet, ranking: string[], match: number, random: Random): Opponent {
-  const pool = Array.from({ length: opponentPacks(match) }, () => openPack(set, random)).flat();
+/** An opponent whose deck comes from this many packs. */
+export function buildOpponent(set: CardSet, ranking: string[], packs: number, random: Random): Opponent {
+  const pool = Array.from({ length: packs }, () => openPack(set, random)).flat();
   return { set: set.code, deck: [...buildDeck(pool, ranking, set.basics).values()] };
 }
 

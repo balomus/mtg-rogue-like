@@ -47,7 +47,7 @@ describe("the save", () => {
   it("brings a run back as it was", async () => {
     const set = await loadSet("TRK");
     const pack = openPack(set, seeded(1));
-    const run: Run = { ...fresh(), packs: [pack], pool: [...collect(pack).values()], opponent: buildOpponent(set, await loadRanking("TRK"), 1, seeded(2)) };
+    const run: Run = { ...fresh(), packs: [pack], pool: [...collect(pack).values()], opponent: buildOpponent(set, await loadRanking("TRK"), 4, seeded(2)) };
     expect(parse(serialize(run))).toEqual(run);
   });
 
@@ -88,7 +88,7 @@ describe("an opponent's deck", () => {
     for (const { code } of SETS) {
       const [set, ranking] = [await loadSet(code), await loadRanking(code)];
       for (let match = 1; match <= RULES.matches; match++) {
-        const { deck } = buildOpponent(set, ranking, match, seeded(match));
+        const { deck } = buildOpponent(set, ranking, opponentPacks(match), seeded(match));
         expect(deck.reduce((sum, e) => sum + e.count, 0), `${code} ${match}`).toBe(40);
         expect(deck.filter((e) => !isBasic(e.card)).reduce((sum, e) => sum + e.count, 0), `${code} ${match}`).toBe(RULES.opponent.spells);
       }

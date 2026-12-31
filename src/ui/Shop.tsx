@@ -19,10 +19,9 @@ interface Props {
   onSell(card: SetCard): void;
   onSellExtras(): void;
   onSellUnused(): void;
-  onDone(): void;
 }
 
-export function Shop({ run, codes, error, onBuy, onOpen, onSell, onSellExtras, onSellUnused, onDone }: Props) {
+export function Shop({ run, codes, error, onBuy, onOpen, onSell, onSellExtras, onSellUnused }: Props) {
   const [rarity, setRarity] = useState("");
   const [search, setSearch] = useState("");
   const [where, setWhere] = useState<"unused" | "used" | "all">("unused");
@@ -50,15 +49,11 @@ export function Shop({ run, codes, error, onBuy, onOpen, onSell, onSellExtras, o
     <main className="run shop">
       <header>
         <h1>Shop</h1>
-        <b>Coins: {run.coins}</b>
         {unopened > 0 && (
           <button type="button" className="done" onClick={onOpen}>
             Open {unopened === 1 ? "your pack" : `${unopened} packs`}
           </button>
         )}
-        <button type="button" className={unopened ? undefined : "done"} onClick={onDone}>
-          Back to deck building
-        </button>
       </header>
       {error && <p className="error">{error}</p>}
       <div className="offers">

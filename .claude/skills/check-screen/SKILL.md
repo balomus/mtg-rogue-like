@@ -16,8 +16,9 @@ try {
   await page.go("http://localhost:5173/?dev");
   await page.until(`!!document.querySelector(".characters button")`);
   await page.js(`document.querySelector(".characters button").click()`);
-  await page.click("Skip to deck building");
-  await page.shot("<scratchpad>/builder.png");
+  await page.click("Skip to the map");
+  await page.until(`!!document.querySelector(".place.open")`);
+  await page.shot("<scratchpad>/map.png");
 } finally {
   console.log("errors", page.errors);
   await page.close();

@@ -52,7 +52,7 @@ export function openPack(set: CardSet, random: Random): SetCard[] {
 }
 
 /** A place in the list, each as likely as its weight. */
-function pick(weights: number[], random: Random): number {
+export function pick(weights: number[], random: Random): number {
   let at = random() * weights.reduce((sum, weight) => sum + weight, 0);
   const found = weights.findIndex((weight) => (at -= weight) < 0);
   return found < 0 ? weights.length - 1 : found;
