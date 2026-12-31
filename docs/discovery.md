@@ -226,7 +226,9 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Proposed:** the run map ([ideas.md](ideas.md) 5), next in the agreed order. Give a short plan and wait.
+Sessions since the last retro: 0
+
+**Proposed:** the run map ([ideas.md](ideas.md) 5), next in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
 
 Several saved decks was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand. `parse()` in `save.ts` turns a save with one deck into "Deck 1".
 
