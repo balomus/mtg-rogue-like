@@ -60,22 +60,28 @@ interface Props {
   onContinue?(): void;
   /** What the finished match earned in a run. */
   rewards?: Rewards;
+  /** What is at stake, when this is a bonus match. */
+  bonus?: string;
+  /** The run's map, to look at. */
+  map?: ReactNode;
 }
 
 export interface Rewards {
   coins: number;
   total: number;
   notes: string[];
+  /** It was a bonus match. */
+  bonus?: boolean;
 }
 
-export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
+export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props) {
   const match = useMatch();
   const [stored, setPicks] = useState<Picks>({ number: 0, ids: [], assigned: {} });
   const { view, pending, result, error } = match;
   const keys = useRef<{ primary?: () => void; endTurn?: () => void }>({});
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(undefined);
+      if (event.key === "Escape") (setOpen(undefined), setMapOpen(false));
       if (event.key !== " " && event.key !== "Enter") return;
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement && (event.target.type === "number" || event.target.type === "search")) return;
       // Also stops the key from clicking whichever button has the focus.
@@ -94,6 +100,9 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
   /** The pile laid out over the board. */
   const [open, setOpen] = useState<{ owner: string; kind: "graveyard" | "exile" }>();
   // After every render, since where a blocker stands depends on where everything else ended up.
+  const [mapOpen, setMapOpen] = useState(false);
+  /** A bonus match says what is at stake before anything else. Not again when it is resumed. */
+  const [told, setTold] = useState(!bonus || !!match.catching);
   const blocks = useRef<{ blockerId: string; attackerId: string }[]>([]);
   useLayoutEffect(() => placeBlockers(blocks.current));
   /** Cards already on the battlefield, so that only a newcomer drops in. */
@@ -131,7 +140,8 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
   const controls = buildControls(view, pending, match.guarded, match.prepared, match.rank, picks, (change) => setPicks({ ...picks, ...change }));
   const me = view.players.find((p) => p.isHuman)!;
   const endTurn = endTurnOf(view, me.id, pending);
-  keys.current = { primary: controls.primary, endTurn };
+  // A key must not play the match from behind what covers it.
+  keys.current = !told ? { primary: () => setTold(true), endTurn: () => setTold(true) } : mapOpen ? {} : { primary: controls.primary, endTurn };
   blocks.current = controls.blocks ?? view.combatAssignments;
   const them = view.players.find((p) => !p.isHuman)!;
   /** A prepared creature's spell shows on the creature, not as a card in exile. */
@@ -349,6 +359,7 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
             {match.recent.length > 0 && (
               <ul className="recent">{match.recent.map((line, i) => <li key={i}><Symbols text={line} /></li>)}</ul>
             )}
+            {bonus && <p className="bonus">Bonus match. {bonus}</p>}
             <h2><Symbols text={controls.title} /></h2>
             {controls.body}
           </div>
@@ -362,7 +373,12 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
             {controls.main}
           </div>
         )}
-        {!result && <Concede />}
+        {!result && <Concede cost={bonus ? "You move on without losing a life." : "This counts as a loss."} />}
+        {map && !result && (
+          <button type="button" className="open-map" onClick={() => setMapOpen(true)}>
+            Map
+          </button>
+        )}
       </aside>
       {open && (
         <div className="zone-view">
@@ -373,6 +389,26 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
           <button type="button" className="done" onClick={() => setOpen(undefined)}>
             Done
           </button>
+        </div>
+      )}
+      {mapOpen && !result && (
+        <div className="zone-view match-map">
+          <h2>Map</h2>
+          {map}
+          <button type="button" className="done" onClick={() => setMapOpen(false)}>
+            Back to the match
+          </button>
+        </div>
+      )}
+      {!told && !result && (
+        <div className="zone-view" role="dialog" aria-label="Bonus match">
+          <div className="stake">
+            <h2>Bonus match</h2>
+            <p>{bonus}</p>
+            <button type="button" className="done" onClick={() => setTold(true)}>
+              Start
+            </button>
+          </div>
         </div>
       )}
       {result && (
@@ -386,13 +422,13 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
 }
 
 /** Asks again before giving the match up. Asked on the page, since a dialog would hold up the engine. */
-function Concede() {
+function Concede({ cost }: { cost: string }) {
   const [asking, setAsking] = useState(false);
   return (
     <div className="concede">
       {asking ? (
         <>
-          <span>Concede? This counts as a loss.</span>
+          <span>Concede? {cost}</span>
           <button type="button" onClick={() => (setAsking(false), concede())}>
             Yes, concede
           </button>
@@ -441,7 +477,7 @@ function Result({ result, why, rewards, onAgain, onDeck, onContinue }: { result:
       {why && result.outcome !== "failed" && <p>{why}</p>}
       {rewards && (
         <>
-          <p className="earned">+{rewards.coins} coins</p>
+          {(rewards.coins > 0 || !rewards.bonus) && <p className="earned">+{rewards.coins} coins</p>}
           <p>You now have {rewards.total} coins.</p>
           {rewards.notes.map((note) => <p key={note}>{note}</p>)}
         </>

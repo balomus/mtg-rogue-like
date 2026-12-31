@@ -57,6 +57,18 @@ Give only the settings to change, in the shape of [content/run.json](../content/
 
 A list, such as `bosses` or `opponent.packs`, replaces the built-in list.
 
+The run's map is set here too:
+
+| Setting | What it does |
+| --- | --- |
+| `map.fewest`, `map.most` | How many places a step has. A boss is always alone |
+| `map.stops` | After which matches there is a stop. `[]` for none |
+| `map.hardFrom`, `map.hardChance` | The first match that can have a hard one, and how often one does, in percent |
+| `map.treasurePacks` | How many packs a treasure offers |
+| `map.mystery` | How often a mystery holds a bonus `match`, `coins`, a `pack` or a `life`, against each other |
+| `opponent.hardPacks`, `opponent.bonusPacks` | How many more packs a hard opponent builds from, and how many a bonus one does |
+| `coins.hardWin`, `coins.bonusWin`, `coins.treasure`, `coins.mystery` | What those pay |
+
 ## Sets
 
 A set has the same form as the files in [content/sets/](../content/sets/):

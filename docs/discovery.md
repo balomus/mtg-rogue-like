@@ -101,6 +101,16 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 - **Resuming a match** (2026-12-30): by replaying it from the seed and answers. A wait of about 10 seconds is fine. Continue always resumes, with no restart option. Design: [match-saving.md](match-saving.md).
 - **Several saved decks** (2026-12-31): a run holds any number of decks, and the one showing is played. A card can be in any of them. The shop lists cards not in a deck by default, asks before taking a copy from one, and can sell all the rest. The opponent's colours, spell counts and mana curve are shown, with no "aggressive" style label.
+- **Run map** (2026-12-31): connected paths, left to right, 2 or 3 nodes per step, meeting at each boss. Fixed when the run starts and kept in the save. Numbers are in JSON.
+  - **Length:** every path has 8 matches, bosses at 4 and 8, and a stop after matches 2 and 6.
+  - **Everything is visible from the start,** including each opponent's set, colours, spell counts and curve, and the bosses. A trial: the user wants to see how it feels. Only what a mystery stop holds is hidden.
+  - **Hard matches:** 3 extra packs, 175 coins for a win. At most one per step, none in match 1.
+  - **Treasure:** 150 coins, or 2 packs of a set named on the map. **Rest:** one life, which can go above 3.
+  - **Mystery:** 40% a bonus match, 20% each 100 coins, a pack or a life.
+  - **Bonus match:** one try against a 3-pack opponent. A win pays 150 coins; a loss costs no life and pays nothing. Either way the run moves on, and the player is told this as the match begins.
+  - **Choosing** a node is final. Between matches the map is the main screen, and the map, deck builder and shop are always reachable (the shop once the first match is over). In a match the map can only be looked at; leaving means playing it out or conceding.
+  - **Look:** opponents are shown by art from their best card, stops by icons, the path taken is highlighted.
+  - **Runs from before the map** keep their match and opponent, and branch from there. Horde mode and more bosses are left for later.
 
 ## Run loop
 
@@ -116,6 +126,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   There is no sideboard.
 - **Deck rules:** at least 40 cards, any number of copies owned, free unlimited basic lands.
   The player can choose basic lands from any set in the game.
+- **Between matches** the player picks a way on the map, with a stop after matches 2 and 6. See "Run map" under "Decisions".
 - **Pack contents:** follow the real packs and their ratios, not a simplified version.
 - **Opponents' sets:** a random one of the 14 each. Rebalance if playtesting shows some are much stronger.
 - **Pack data:** MTGJSON, see "Pack data".
@@ -155,7 +166,11 @@ Claude's first guess, at the user's request. These belong in a JSON content file
 | --- | --- |
 | Start of a run | 0 |
 | Win a match | 100 |
+| Win a hard match | 175 |
 | Win a boss match | 200 |
+| Win a bonus match | 150 |
+| Treasure, if the coins are taken | 150 |
+| Coins from a mystery | 100 |
 | Lose a match | 25 |
 | Buy a pack | 100 |
 | Sell a common / uncommon / rare / mythic | 2 / 5 / 25 / 50 |
@@ -228,7 +243,13 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Sessions since the last retro: 1
 
-**Proposed:** the run map ([ideas.md](ideas.md) 5), next in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
+**Proposed:** unlocks between runs ([ideas.md](ideas.md) 2), next in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
+
+The run map was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand.
+
+- `src/run/map.ts` has its rules, `mapmaker.ts` draws it from the run's seed, `src/ui/Map.tsx` shows it and `src/ui/Nav.tsx` is the bar between matches. Numbers are under `map`, `coins` and `opponent` in `content/run.json`.
+- The whole map, with every deck and found pack, is in the save (about 100 KB). `settle()` brings a run without a map, or one played on in a tab with the old version, level with it.
+- Claude's guess, to judge by playing: a step from match 2 on has a hard match 70% of the time (`hardChance`).
 
 Several saved decks was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand. `parse()` in `save.ts` turns a save with one deck into "Deck 1".
 

@@ -1,22 +1,24 @@
 // The screens of a run around its matches: the start screen, open the starting packs, then
 // build a deck and play, until the run is won or lost. The run is saved after every change.
 import { useEffect, useState } from "react";
-import { bossOpponent, chooseBoss } from "../run/boss";
-import { CHARACTERS, loadRanking, loadSet, PACK, SETS } from "../run/content";
+import { CHARACTERS, loadSet, PACK, SETS } from "../run/content";
 import { collect, fromEntries, toDeck } from "../run/deck";
 import engine from "../../engine/VERSION?raw";
-import { buildOpponent } from "../run/opponent";
+import { isBonus, placeOf, settle } from "../run/map";
+import { makeMap } from "../run/mapmaker";
 import { openPack, type CardSet } from "../run/packs";
 import { seeded } from "../run/random";
 import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
-import { activeDeck, editDeck, finishMatch, isBoss, RULES, startRun, type Run as RunState } from "../run/run";
+import { activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
 import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
 import { Decks } from "./Decks";
 import { DEV, DevTools } from "./DevTools";
+import { BONUS, RunMap } from "./Map";
 import { Menu } from "./Menu";
+import { Nav, type Screen } from "./Nav";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
 import { Scouting } from "./Scouting";
@@ -67,8 +69,8 @@ export function Run() {
   const [playing, setPlaying] = useState(false);
   const [match, setMatch] = useState(0);
   const [error, setError] = useState<string>();
-  const [screen, setScreen] = useState<"menu" | "deck" | "shop">("menu");
-  /** The first of the bought packs being opened now. */
+  const [screen, setScreen] = useState<Screen>("menu");
+  /** The first of the bought or found packs being opened now. */
   const [opening, setOpening] = useState<number>();
   const set = useSet(run && packSet(run, run.opened), setError);
   const lands = useSet(run && activeDeck(run).lands, setError);
@@ -82,22 +84,16 @@ export function Run() {
     }
   }, [run]);
 
-  // The next opponent's deck is built as soon as it is known to be needed.
-  const needed = run?.status === "playing" && !run.opponent ? run.match : undefined;
+  // A new run is drawn its map while the first packs are opened. A run from before there were maps gets one here too.
+  const mapless = run?.status === "playing" && !run.map;
+  const [tries, setTries] = useState(0);
   useEffect(() => {
-    if (!run || needed === undefined) return;
-    // The same run and match always bring the same opponent.
-    const random = seeded(run.seed + needed * 0x9e3779b9);
-    const boss = isBoss(needed) ? chooseBoss(needed, random) : undefined;
-    const code = boss?.set ?? SETS[Math.floor(random() * SETS.length)]!.code;
-    const built = boss
-      ? loadSet(code).then((set) => bossOpponent(boss, set))
-      : Promise.all([loadSet(code), loadRanking(code)]).then(([set, ranking]) => buildOpponent(set, ranking, needed, random));
-    built.then(
-      (opponent) => setRun((now) => (now && now.seed === run.seed && now.match === needed && !now.opponent ? { ...now, opponent } : now)),
-      (cause: Error) => setError(`Could not build the opponent: ${cause.message}`),
+    if (!run || !mapless) return;
+    makeMap(run.seed).then(
+      (map) => setRun((now) => (now && now.seed === run.seed && !now.map ? settle({ ...now, map }) : now)),
+      (cause: Error) => setError(`Could not draw the map: ${cause.message}`),
     );
-  }, [run?.seed, needed]);
+  }, [run?.seed, mapless, tries]);
 
   async function begin(character: (typeof CHARACTERS)[number]) {
     try {
@@ -108,7 +104,7 @@ export function Run() {
       const sets = character.sets.length > 1 ? character.sets : undefined;
       setError(undefined);
       setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool: [...collect(packs.flat()).values()] }));
-      setScreen("deck");
+      setScreen("map");
     } catch (cause) {
       setError(`Could not load the set: ${(cause as Error).message}`);
     }
@@ -134,10 +130,12 @@ export function Run() {
         run={run}
         broken={saved.broken}
         error={error}
+        // The map screen can try again when drawing it has failed.
+        ready={!mapless || !!error}
         onContinue={() => {
-          setScreen("deck");
-          // A match in progress is always resumed.
-          if (readMatch(run!)) play();
+          setScreen("map");
+          // A match in progress is always resumed, once there is a map to go back to.
+          if (run!.map && readMatch(run!)) play();
         }}
         onBegin={(character) => void begin(character)}
         onAbandon={end}
@@ -156,8 +154,8 @@ export function Run() {
     if (saved) return saved.engine === ENGINE ? begun(saved) : restart(saved, "The game has been updated, so your match starts again.");
     if (!build || !opponent) return;
     const decks = { player: toDeck(deckOf(build), "Your deck"), opponent: toDeck(fromEntries(opponent.deck), "Opponent") };
-    const { seed, match: at, lives } = run!;
-    begun({ version: 1, engine: ENGINE, run: { seed, match: at, lives }, decks, seed: newShuffle(), answers: [], checks: [] });
+    const { seed, match: at, lives, map } = run!;
+    begun({ version: 1, engine: ENGINE, run: { seed, match: at, lives, step: map?.cleared }, decks, seed: newShuffle(), answers: [], checks: [] });
   }
 
   /** The same decks, shuffled afresh. */
@@ -183,20 +181,33 @@ export function Run() {
       }
       writeMatch(undefined);
       // Counted the moment the match ends, so that reloading cannot undo it.
-      setRewards(rewardsOf(before, finishMatch(before, result.outcome)));
+      setRewards(rewardsOf(before, finishMatch(before, result.outcome), result.outcome));
       setRun((now) => now && finishMatch(now, result.outcome));
     });
   }
 
   // A new key for each match, so nothing of the last one's board is left.
-  if (playing) return <App key={match} rewards={rewards} onAgain={play} onDeck={() => setPlaying(false)} onContinue={() => (setPlaying(false), setScreen("shop"))} />;
+  if (playing) {
+    return (
+      <App
+        key={match}
+        rewards={rewards}
+        // From the run as it was when the match began: winning moves it on.
+        bonus={isBonus(run) || rewards?.bonus ? BONUS : undefined}
+        map={run.map && <RunMap run={run} />}
+        onAgain={play}
+        onDeck={() => (setPlaying(false), setScreen("deck"))}
+        onContinue={() => (setPlaying(false), setScreen("map"))}
+      />
+    );
+  }
 
   if (run.status !== "playing") {
     return (
       <main className="run start">
         <h1>{run.status === "won" ? "You won the run" : "Game over"}</h1>
         <p>
-          {run.status === "won" ? `You won all ${RULES.matches} matches with ${run.lives} of ${RULES.lives} lives left` : `You were stopped at match ${run.match} of ${RULES.matches}`}, holding {run.coins} coins.
+          {run.status === "won" ? `You won all ${matchesOf(run)} matches with ${run.lives} ${run.lives === 1 ? "life" : "lives"} left` : `You were stopped at match ${run.match} of ${matchesOf(run)}`}, holding {run.coins} coins.
         </p>
         <button type="button" className="done" onClick={end}>
           New run
@@ -210,35 +221,27 @@ export function Run() {
 
   const unopened = run.packs.length - run.opened;
   const change = (changes: Partial<RunState>) => setRun({ ...run, ...changes });
+  const faced = opponent && placeOf(run);
   const status = (
     <section className="run-status">
-      <h2>
-        Match {run.match} of {RULES.matches}
-        {isBoss(run.match) && " (boss)"}
-      </h2>
-      <span>
-        <button type="button" onClick={() => setScreen("menu")}>
-          Main menu
-        </button>{" "}
-        <button type="button" onClick={() => window.confirm("Abandon this run? It cannot be brought back.") && end()}>
-          Abandon run
-        </button>
-      </span>
-      <p>
-        Lives: {run.lives} · Coins: {run.coins}
-      </p>
-      {shopOpen(run) && (
-        <button type="button" onClick={() => setScreen("shop")}>
-          Shop{unopened > 0 && ` (${unopened} unopened)`}
-        </button>
+      {opponent ? (
+        <>
+          <h2>
+            {opponent.name ?? SETS.find((s) => s.code === opponent.set)?.name}
+            {faced?.kind === "hard" && " (hard)"}
+          </h2>
+          {opponent.theme && <p>{opponent.theme}</p>}
+          {isBonus(run) ? <p className="bonus">Bonus match. {BONUS}</p> : opponent.name && <p>Opponent plays {SETS.find((s) => s.code === opponent.set)?.name}</p>}
+          <Scouting deck={opponent.deck} />
+        </>
+      ) : (
+        <>
+          <p>Choose your next opponent or stop on the map.</p>
+          <button type="button" onClick={() => setScreen("map")}>
+            To the map
+          </button>
+        </>
       )}
-      {opponent?.name && (
-        <p>
-          <b>{opponent.name}</b>: {opponent.theme}
-        </p>
-      )}
-      <p>{opponent ? `Opponent plays ${SETS.find((s) => s.code === opponent.set)?.name}` : "Finding an opponent…"}</p>
-      {opponent && <Scouting deck={opponent.deck} />}
       {error && <p className="error">{error}</p>}
     </section>
   );
@@ -255,8 +258,15 @@ export function Run() {
     setOpening(undefined);
     change({ opened: run.packs.length });
   };
+  /** After a change at a place on the map: packs found are opened, and an opponent is prepared for. */
+  function moved(next: RunState) {
+    setRun(next);
+    if (next.packs.length > run!.packs.length) setOpening(run!.opened);
+    else if (next.opponent) setScreen("deck");
+  }
   // Waits for the pack's own set, so another set's wrapper never shows.
   const openingBought = opening !== undefined && unopened > 0 && set.code === packSet(run, run.opened);
+  const back = { menu: "map", map: "map", deck: "deck", shop: "shop" }[screen];
   return (
     <>
       {starting || openingBought ? (
@@ -265,37 +275,55 @@ export function Run() {
           packs={run.packs}
           from={run.opened}
           first={starting ? 0 : opening}
-          doneLabel={starting ? "Build your deck" : "Back to the shop"}
-          skipLabel={starting ? "Skip to deck building" : "Skip to the shop"}
+          doneLabel={starting ? "To the map" : `Back to the ${back}`}
+          skipLabel={`Skip to the ${starting ? "map" : back}`}
           onNext={(opened) => change({ opened })}
           onDone={leavePacks}
         />
-      ) : screen === "shop" && shopOpen(run) ? (
-        <Shop
-          run={run}
-          codes={shopSets(run, SETS.map((s) => s.code))}
-          error={error}
-          onBuy={buy}
-          onOpen={() => setOpening(run.opened)}
-          onSell={(card) => setRun((now) => now && sell(now, card))}
-          onSellExtras={() => setRun((now) => now && sellExtras(now))}
-          onSellUnused={() => setRun((now) => now && sellUnused(now))}
-          onDone={() => setScreen("deck")}
-        />
       ) : (
-        <Builder
-          pool={fromEntries(run.pool)}
-          build={build}
-          setBuild={(next) => {
-            // Until this deck's lands have loaded, the last deck's set is still here and must not be saved to it.
-            const art = next.lands === build.lands ? deck.lands : next.lands.code;
-            setRun({ ...editDeck(run, { picks: [...next.picks.values()], manual: next.manual, lands: art }), layout: next.layout });
-          }}
-          decks={<Decks run={run} setRun={setRun} />}
-          onPlay={play}
-          status={status}
-          ready={!!opponent && build.lands.code === deck.lands}
-        />
+        <div className="between">
+          <Nav run={run} screen={screen} show={setScreen} onAbandon={end} />
+          {screen === "shop" && shopOpen(run) ? (
+            <Shop
+              run={run}
+              codes={shopSets(run, SETS.map((s) => s.code))}
+              error={error}
+              onBuy={buy}
+              onOpen={() => setOpening(run.opened)}
+              onSell={(card) => setRun((now) => now && sell(now, card))}
+              onSellExtras={() => setRun((now) => now && sellExtras(now))}
+              onSellUnused={() => setRun((now) => now && sellUnused(now))}
+            />
+          ) : screen === "deck" ? (
+            <Builder
+              pool={fromEntries(run.pool)}
+              build={build}
+              setBuild={(next) => {
+                // Until this deck's lands have loaded, the last deck's set is still here and must not be saved to it.
+                const art = next.lands === build.lands ? deck.lands : next.lands.code;
+                setRun({ ...editDeck(run, { picks: [...next.picks.values()], manual: next.manual, lands: art }), layout: next.layout });
+              }}
+              decks={<Decks run={run} setRun={setRun} />}
+              onPlay={play}
+              status={status}
+              ready={!!opponent && build.lands.code === deck.lands}
+            />
+          ) : (
+            <main className="run map-screen">
+              <h1>Map</h1>
+              {error && <p className="error">{error}</p>}
+              {run.map ? (
+                <RunMap run={run} onGo={(at) => moved(goTo(run, at))} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
+              ) : error ? (
+                <button type="button" onClick={() => (setError(undefined), setTries(tries + 1))}>
+                  Try again
+                </button>
+              ) : (
+                <p>Drawing the map…</p>
+              )}
+            </main>
+          )}
+        </div>
       )}
       {DEV && !starting && opening === undefined && (
         <DevTools run={run} setRun={(next) => setRun((now) => now && next(now))} show={setScreen} onError={setError} />
@@ -321,10 +349,12 @@ function useSet(code: string | undefined, onError: (message: string) => void): C
 }
 
 /** Coins and what the match did to the run, from before and after it. */
-function rewardsOf(before: RunState, after: RunState): Rewards {
-  const won = after.lives === before.lives;
-  const notes = won
-    ? [after.status === "won" ? `All ${RULES.matches} matches won: the run is yours.` : `Match ${before.match} of ${RULES.matches} won${isBoss(before.match) ? ": the boss is beaten" : ""}.`]
-    : [after.status === "lost" ? "No lives left: the run is over." : `You lose a life: ${after.lives} of ${RULES.lives} left. The same opponent waits.`];
-  return { coins: after.coins - before.coins, total: after.coins, notes };
+function rewardsOf(before: RunState, after: RunState, outcome: "won" | "lost"): Rewards {
+  const coins = { coins: after.coins - before.coins, total: after.coins };
+  if (isBonus(before)) return { ...coins, bonus: true, notes: [outcome === "won" ? "Bonus match won. The run moves on." : "You move on without losing a life."] };
+  const notes =
+    outcome === "won"
+      ? [after.status === "won" ? `All ${matchesOf(after)} matches won: the run is yours.` : `Match ${before.match} of ${matchesOf(before)} won${atBoss(before) ? ": the boss is beaten" : ""}.`]
+      : [after.status === "lost" ? "No lives left: the run is over." : `You lose a life: ${after.lives} left. The same opponent waits.`];
+  return { ...coins, notes };
 }

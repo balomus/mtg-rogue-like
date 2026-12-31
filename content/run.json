@@ -3,14 +3,25 @@
   "matches": 8,
   "bosses": [4, 8],
   "lives": 3,
-  "coins": { "start": 0, "win": 100, "bossWin": 200, "loss": 25 },
+  "coins": { "start": 0, "win": 100, "hardWin": 175, "bossWin": 200, "loss": 25, "bonusWin": 150, "treasure": 150, "mystery": 100 },
   "shop": {
     "packPrice": 100,
     "otherSets": 2,
     "sell": { "common": 2, "uncommon": 5, "rare": 25, "mythic": 50 }
   },
+  "map": {
+    "fewest": 2,
+    "most": 3,
+    "stops": [2, 6],
+    "hardFrom": 2,
+    "hardChance": 70,
+    "treasurePacks": 2,
+    "mystery": { "match": 40, "coins": 20, "pack": 20, "life": 20 }
+  },
   "opponent": {
     "packs": [4, 5, 6, 7, 7, 8, 9, 10],
+    "hardPacks": 3,
+    "bonusPacks": 3,
     "spells": 23,
     "creatureCurve": [0, 2, 4, 4, 3, 2, 1]
   }

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { BUILT_IN, CHARACTERS, loadBuiltInSet, PACK, SETS } from "../run/content";
 import { checkPack, PACK_KEY } from "../run/pack";
-import { RULES, type Run } from "../run/run";
+import { matchesOf, type Run } from "../run/run";
 import { importSave, SAVE_KEY, serialize } from "../run/save";
 
 /** How many of a pack's problems are listed at once. */
@@ -13,13 +13,15 @@ interface Props {
   /** There was a saved run, but it could not be read. */
   broken?: boolean;
   error?: string;
+  /** False while an older run is being given its map. */
+  ready: boolean;
   onContinue(): void;
   onBegin(character: (typeof CHARACTERS)[number]): void;
   onAbandon(): void;
   onImport(run: Run): void;
 }
 
-export function Menu({ run, broken, error, onContinue, onBegin, onAbandon, onImport }: Props) {
+export function Menu({ run, broken, error, ready, onContinue, onBegin, onAbandon, onImport }: Props) {
   const [problems, setProblems] = useState<string[]>([]);
   const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
   const losing = run ? " Your current run will be abandoned." : "";
@@ -67,10 +69,10 @@ export function Menu({ run, broken, error, onContinue, onBegin, onAbandon, onImp
           <h1>MTG Roguelike</h1>
           <p>
             {character && `${character.name} · `}
-            {run.status === "playing" ? `Match ${run.match} of ${RULES.matches} · Lives: ${run.lives} · Coins: ${run.coins}` : run.status === "won" ? "Run won" : "Game over"}
+            {run.status === "playing" ? `Match ${run.match} of ${matchesOf(run)} · Lives: ${run.lives} · Coins: ${run.coins}` : run.status === "won" ? "Run won" : "Game over"}
           </p>
           <div className="menu-actions">
-            <button type="button" className="done" onClick={onContinue}>
+            <button type="button" className="done" disabled={!ready} onClick={onContinue}>
               Continue
             </button>
             <button type="button" onClick={() => window.confirm("Abandon this run and start a new one? It cannot be brought back.") && onAbandon()}>

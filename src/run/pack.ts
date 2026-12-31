@@ -146,7 +146,7 @@ function checkSet(set: Record<string, unknown>, report: Report) {
 }
 
 /** The smallest values the game can run with, where that is not 0. */
-const LEAST: Record<string, number> = { matches: 1, lives: 1, startingPacks: 1, spells: 1, "opponent.packs": 1 };
+const LEAST: Record<string, number> = { matches: 1, lives: 1, startingPacks: 1, spells: 1, "opponent.packs": 1, "map.fewest": 1, "map.most": 1, "opponent.bonusPacks": 1 };
 
 /** Run settings must be fields the game has, with values of the same kind. */
 function checkRules(own: unknown, built: unknown, path: string, report: Report) {
@@ -163,8 +163,8 @@ function checkRules(own: unknown, built: unknown, path: string, report: Report) 
   }
   const least = LEAST[path] ?? LEAST[key] ?? 0;
   if (Array.isArray(built)) {
-    // No bosses at all is allowed; the opponent's numbers are needed.
-    const short = path === "bosses" ? 0 : path === "opponent.creatureCurve" ? 2 : 1;
+    // No bosses or stops at all is allowed; the opponent's numbers are needed.
+    const short = path === "bosses" || path === "map.stops" ? 0 : path === "opponent.creatureCurve" ? 2 : 1;
     if (!Array.isArray(own) || own.length < short || !own.every((n) => isWhole(n, least))) report(`${at} must be a list of ${short > 1 ? `at least ${short} ` : ""}whole numbers, ${least} or more`);
   } else if (!isWhole(own, least)) report(`${at} must be a whole number, ${least} or more`);
   else if (path === "opponent.spells" && own > MIN_DECK) report(`${at} can be at most ${MIN_DECK}`);

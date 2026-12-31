@@ -68,6 +68,8 @@ Watch a match back: to see why you lost, how a combo worked, why a creature died
 
 ## 5. A visual run map
 
+**Built on 2026-12-31,** without horde mode: see "Run map" under "Decisions" in [discovery.md](discovery.md).
+
 - Nodes to choose between, with the path taken highlighted. Viewable any time during a run (shop, deck builder, match), not on the start screen.
 - Branching paths. Some information on nodes, such as the set an opponent uses.
 - Bosses randomized. Special nodes: random events (a short horde mode, a match against a weaker opponent, gain a life), treasure rooms (coins, packs).

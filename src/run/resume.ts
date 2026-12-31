@@ -10,7 +10,10 @@ export interface SavedMatch extends MatchRecord {
   /** The engine build. A record is only good on the one that made it. */
   engine: string;
   /** Which match of which run this is. */
-  run: Pick<Run, "seed" | "match" | "lives">;
+  run: Pick<Run, "seed" | "match" | "lives"> & {
+    /** The step of the map. Missing in one saved before there was a map. */
+    step?: number;
+  };
   decks: { player: Deck; opponent: Deck };
   /** The shuffle. */
   seed: number;
@@ -31,5 +34,6 @@ export function parseMatch(text: string | null, run: Run): SavedMatch | undefine
   if (!isObject(decks) || !deck(decks.player) || !deck(decks.opponent)) return;
   const of = saved.run;
   if (!isObject(of) || of.seed !== run.seed || of.match !== run.match || of.lives !== run.lives) return;
+  if (of.step !== undefined && of.step !== run.map?.cleared) return;
   return saved as unknown as SavedMatch;
 }
