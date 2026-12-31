@@ -13,6 +13,7 @@
     "@manabrew/forge-wasm": "file:vendor/forge-wasm",
     "@manabrew/protocol": "file:vendor/protocol",
     "mana-font": "^1.18.0",
+    "modern-screenshot": "^4.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

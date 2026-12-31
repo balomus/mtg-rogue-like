@@ -86,6 +86,9 @@ const addLog = (...lines: string[]) => lines.length && update({ log: [...state.l
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** For bug reports. */
+export const matchLog = () => state.log;
+
 export const useMatch = () =>
   useSyncExternalStore(
     (listener) => (listeners.add(listener), () => listeners.delete(listener)),
