@@ -18,5 +18,5 @@ Save tokens: the user is on the Pro plan and wants usage kept low.
 - Run anything slow (whole games, engine builds, deploys) in the background and carry on meanwhile.
 - While working, run only the tests that cover the change. Run the whole suite once, before the pull request.
 - Check UI changes with the `check-screen` skill.
-- Before merging a feature, run the `code-review` skill on it and fix what it finds.
+- Before merging a feature, run the built-in `code-review` skill on it, not `mattpocock-skills:code-review`, and fix what it finds.
 - For a bug that is not obvious, use the `diagnosing-bugs` skill.
