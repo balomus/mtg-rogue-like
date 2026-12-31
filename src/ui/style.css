@@ -429,3 +429,122 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .replays summary { cursor: pointer; }
 .replays ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .replays li { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+
+/* A phone: one column, with the prompt and buttons along the bottom. See phone.ts for what counts. */
+.match.phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; --card: 19vw; --hand: 74px; font-size: 14px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.phone img { pointer-events: none; }
+.phone .seat { display: flex; flex: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 10px; }
+.phone .life { font-size: 1em; padding: 2px 14px; }
+.phone .total { display: flex; flex-direction: column-reverse; align-items: center; }
+.phone .states { position: static; translate: none; flex-wrap: wrap; justify-content: center; white-space: normal; }
+.phone .player { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 0.9em; }
+.phone .player.mine > span:first-of-type { display: none; }
+/* The piles are only their names and counts. The heap lies unseen over each, to take the tap. */
+.phone .piles { gap: 6px; max-width: none; }
+.phone .piles figure { position: relative; padding: 5px 7px; border: 1px solid #3a4652; border-radius: 6px; font-size: 1em; }
+.phone .piles figure:has(.clickable) { border-color: #3fe0ff; box-shadow: 0 0 8px #3fe0ff; }
+.phone .piles .card.heap { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; aspect-ratio: auto; opacity: 0; }
+.phone .hand.theirs { display: none; }
+.phone.showing .hand.theirs { display: flex; }
+.phone .hand { --room: 96cqw; }
+.phone .hand.mine { height: calc(var(--size) * 1.4 + 10px); }
+/* Cards playable from a graveyard or exile sit in a small row above the hand. */
+.phone .elsewhere { position: static; justify-content: center; gap: 8px; max-width: none; }
+.phone .elsewhere figure, .phone .elsewhere .card { width: 44px; flex: none; }
+.phone .elsewhere figcaption { font-size: 0.65em; }
+.phone .phases { gap: 2px 8px; padding: 2px; font-size: 0.85em; }
+.phone .phases li:not(.now) { display: none; }
+.phone .side { gap: 4px; }
+.phone .side.mine .card.attacking, .phone .side.mine .card.lunging { translate: 0 -8%; }
+.phone .side.theirs .card.attacking { translate: 0 8%; }
+.phone .row { --size: min(var(--card), var(--fit), 100cqw / max(var(--n), 1) - 8px); gap: 6px; }
+.phone .row.lands { --size: min(var(--card) * 0.8, var(--fit) * 0.7, 100cqw / max(var(--n), 1) - 8px); }
+.phone .side > .row { --fit: calc((100cqh - 30px) / 1.4); }
+.phone .side:has(> .row:not(:empty) ~ .row:not(:empty)) > .row { --fit: calc((100cqh - 36px) / 2.38); }
+/* Cards stop shrinking at a size that can still be told apart, and the row swipes. Not in combat, when a blocker must be able to leave its row. */
+.phone:not(.fighting) .row:has(> :nth-child(8)) { --size: max(44px, min(var(--card), var(--fit), 100cqw / var(--n) - 8px)); justify-content: safe center; overflow-x: auto; padding-block: 12px; }
+/* The stack is only its cards, at the edge, so that what is being aimed at stays in sight. Holding one reads it. */
+.phone .stack { width: auto; max-height: 60%; right: 2px; padding: 3px; font-size: 0.8em; }
+.phone .stack li { flex-direction: column; align-items: center; gap: 2px; padding-block: 2px; }
+.phone .stack .card { width: 46px; align-self: center; }
+.phone .stack li.opponents .card { border-color: #ff8a80; }
+.phone .stack b, .phone .stack p, .phone .stack li > div { font-size: 0.9em; }
+.phone .stack li:has(.card) > div { display: contents; font-size: 0; }
+.phone .stack li:has(.card) :is(b, p) { display: none; }
+.phone .stack li > div > button { font-size: 12px; padding: 4px; }
+.phone .dialog, .phone main:has(> .stack) > .dialog { z-index: 4; left: 50%; width: 96%; max-width: 96%; max-height: 98%; box-sizing: border-box; padding: 8px; }
+.phone .dialog .card { width: 27cqw; }
+.phone .scry section { min-width: 0; }
+.phone .library-strip { flex-wrap: wrap; justify-content: center; }
+.phone .banner { font-size: 1.1em; }
+.phone .banner img { height: 32vh; }
+
+/* A fixed height, so that the board does not move under a finger when the prompt changes. */
+.phone aside { height: 190px; padding: 6px; gap: 4px; min-height: 0; box-sizing: border-box; }
+.phone aside > .prompt { flex: 0 1 auto; display: block; }
+.phone .prompt h2 { margin: 2px 0; font-size: 1.05em; }
+.phone .prompt p { margin: 3px 0; }
+.phone .prompt button { display: inline-block; width: auto; margin: 2px 4px 2px 0; padding: 8px 10px; }
+.phone .recent { margin: 0 0 4px; padding-block: 3px; }
+.phone .recent li:not(:last-child) { display: none; }
+.phone .search { min-height: 12em; }
+.phone .search input { font-size: 16px; }
+/* The card asking is lit on the board or the stack, and its words are here: its picture would only push the answers out of sight. */
+.phone .source-ability .card { display: none; }
+.phone .row .status { max-width: 150%; font-size: 0.75em; gap: 0 2px; padding-inline: 3px; }
+.phone .actions { display: flex; flex: none; gap: 6px; }
+.phone .actions button { flex: 1; margin: 0; padding: 12px 6px; font-size: 1.1em; }
+.phone .actions .menu-button { flex: 0 0 48px; background: #3a4652; color: inherit; border: 0; border-radius: 10px; font-size: 1.3em; }
+.phone .actions .menu-button:first-child:last-child { margin-right: auto; }
+
+.phone .zone-view { justify-content: safe center; gap: 10px; overflow: auto; padding: 12px; box-sizing: border-box; }
+.phone .zone-view h2 { font-size: 1.4em; }
+.phone .zone-view .card { width: 28vw; }
+.zone-view.phone-menu { background: #14181df7; }
+.phone-menu > button:not(.done), .phone-menu .concede button { padding: 10px 18px; flex: none; }
+.phone-menu .concede { justify-content: center; flex: none; }
+.menu-log { flex: 0 1 auto; min-height: 6em; width: 100%; overflow: auto; }
+.phone-menu .toggle, .phone-menu .credit, .phone-menu .done { flex: none; }
+.phone .result { max-width: 92vw; box-sizing: border-box; padding: 20px; font-size: 1.1em; }
+.phone .stake { margin: 10px; padding: 20px; font-size: 1.1em; }
+/* The report buttons would cover the opponent's side. They are in the menu until the match is over. */
+body:has(.match.phone:not(.over):not(.replaying)) .report > button { display: none; }
+
+/* The large view of a card, opened by touch. */
+.peek { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; box-sizing: border-box; background: #000d; }
+.peek-card { width: min(88vw, 40dvh); aspect-ratio: 488 / 680; flex: none; }
+.peek-card img { width: 100%; height: 100%; border-radius: 5% / 3.6%; }
+.peek-card p { height: 100%; box-sizing: border-box; margin: 0; padding: 16px; overflow: auto; white-space: pre-line; background: #252d37; border-radius: 12px; }
+.peek-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: min(88vw, 320px); max-height: 40dvh; overflow: auto; text-align: center; }
+.peek-actions p { margin: 0; white-space: pre-line; }
+.peek-actions button { flex: none; padding: 10px; }
+.peek-actions button:not(.done) { background: #3a4652; color: inherit; border: 0; border-radius: 30px; }
+
+/* Held sideways: who is who down the left, the board beside them with lands next to creatures, and the prompt on the right. */
+.match.phone.wide { grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: minmax(0, 1fr); --card: 11vw; --hand: 52px; }
+.phone.wide main { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.phone.wide .seat { grid-column: 1; flex-direction: column; justify-content: center; }
+.phone.wide .seat.theirs { grid-row: 1; }
+.phone.wide .seat.mine { grid-row: 3; }
+.phone.wide .phases { grid-column: 1; grid-row: 2; flex-direction: column; justify-content: center; text-align: center; }
+.phone.wide .side { grid-column: 2; grid-row: 1; flex-direction: row; justify-content: center; align-items: center; gap: 20px; }
+.phone.wide .side.mine { grid-row: 2; flex-direction: row-reverse; }
+.phone.wide .hands, .phone.wide .hand.theirs { grid-column: 2; grid-row: 3; }
+.phone.wide.showing .hand.theirs { grid-row: 1; align-self: start; }
+.phone.wide .hand.mine { height: calc(var(--size) * 1.1); }
+.phone.wide .hands { display: flex; justify-content: center; align-items: center; }
+.phone.wide .hands > .hand { flex: 1; min-width: 0; }
+.phone.wide .elsewhere { order: 1; }
+.phone.wide .side > .row, .phone.wide .side:has(> .row:not(:empty) ~ .row:not(:empty)) > .row { --fit: calc((100cqh - 30px) / 1.4); --size: min(var(--card), var(--fit), 100cqw / max(var(--total), 1) - 12px); flex: 0 1 auto; min-width: 0; }
+.phone.wide:not(.fighting) .side > .row:has(> :nth-child(8)) { --size: max(44px, min(var(--card), var(--fit), 100cqw / var(--total) - 12px)); flex: 1 1 0; justify-content: safe center; }
+.phone.wide .row.lands { --size: min(var(--card) * 0.8, var(--fit) * 0.8, 100cqw / max(var(--total), 1) - 12px); }
+.phone.wide aside { height: auto; }
+.phone.wide aside > .prompt { flex: 1; }
+.phone.wide .actions { flex-direction: column; }
+.phone.wide .actions button { flex: none; }
+.phone.wide .actions .menu-button { padding: 4px; }
+.phone.wide .dialog .card, .phone.wide .zone-view .card { width: 14vw; }
+.phone.wide .banner img { height: 55vh; }
+.phone.wide ~ .peek, .phone.wide .peek { flex-direction: row; }
+.phone.wide .peek-card { width: min(45vw, 64dvh); }
+.phone.wide .peek-actions { max-height: 90dvh; width: 240px; }

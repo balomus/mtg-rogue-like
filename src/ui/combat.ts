@@ -15,6 +15,8 @@ function centre(element: HTMLElement) {
     x += e.offsetLeft;
     y += e.offsetTop;
   }
+  // A crowded row on a phone can be swiped sideways.
+  for (let e = element.parentElement; e; e = e.parentElement) x -= e.scrollLeft;
   return { x, y };
 }
 

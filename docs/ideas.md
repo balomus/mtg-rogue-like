@@ -120,6 +120,8 @@ Asked for on 2026-12-31: every screen should work in a phone's browser without p
 - A first visit downloads about 25 MB.
 - `scripts/browser.mjs` only emulates a desktop window.
 
+**First step built on 2026-12-31:** the match screen. See "Phone layout" under "Decisions" in [discovery.md](discovery.md).
+
 ## Small tweaks
 
 - Bought packs should be opened automatically and their cards added to the collection.

@@ -1,6 +1,6 @@
 // "Report a bug" and "Request a feature", on every screen. The report goes to our relay (relay/),
 // which files it as a GitHub issue.
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { domToJpeg } from "modern-screenshot";
 import engine from "../../engine/VERSION?raw";
 import { parseReplays, REPLAYS_KEY } from "../run/replays";
@@ -42,6 +42,9 @@ const picture = () =>
   }).catch((error) => void note(error));
 
 type Kind = "bug" | "feature";
+const ASKED = "report";
+/** Opens the form from somewhere else, such as a phone's menu, where the buttons are hidden. */
+export const askToReport = (kind: Kind) => window.dispatchEvent(new CustomEvent(ASKED, { detail: kind }));
 type Sending = { state: "writing" | "sending" } | { state: "sent"; url: string } | { state: "failed"; why: string };
 
 export function Report() {
@@ -59,6 +62,12 @@ export function Report() {
     void picture().then((taken) => setShot(taken || undefined));
     dialog.current!.showModal();
   }
+
+  useEffect(() => {
+    const asked = (event: Event) => open((event as CustomEvent<Kind>).detail);
+    window.addEventListener(ASKED, asked);
+    return () => window.removeEventListener(ASKED, asked);
+  }, []);
 
   async function send(event: FormEvent) {
     event.preventDefault();
