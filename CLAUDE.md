@@ -12,9 +12,9 @@ A free, single-player browser game: open packs, build a 40-card deck, fight AI o
 
 ## How to work
 
-The user has usage to spare: choose what finishes sooner or comes out better over what saves tokens.
+Save tokens: the user is on the Pro plan and wants usage kept low.
 
-- Use subagents when they save time or add a second view: review, research, independent pieces of work. Small edits are quicker done directly.
+- Do the work directly. Do not start subagents unless the user asks, or a skill named here needs them.
 - Run anything slow (whole games, engine builds, deploys) in the background and carry on meanwhile.
 - While working, run only the tests that cover the change. Run the whole suite once, before the pull request.
 - Check UI changes with the `check-screen` skill.
