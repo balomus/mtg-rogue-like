@@ -23,6 +23,27 @@ def patch():
         "if (allowEmpty && selected.size() < min) {\n                return new CardCollection();",
     )
 
+    # Odd or even, left or right and a sector are chosen for a card but not sent, so the screen could not show them.
+    mode = (
+        "        if (!card.getView().getChosenMode().isEmpty()) {\n"
+        "            choices.add(new CardChoiceDto_mode(card.getView().getChosenMode()));\n"
+        "        }\n"
+    )
+    replace(
+        root / "forge-harness/src/main/java/forge/harness/host/InteractiveSnapshotExtractor.java",
+        mode,
+        mode
+        + "        if (card.hasChosenEvenOdd()) {\n"
+        "            choices.add(new CardChoiceDto_mode(card.getChosenEvenOdd().toString()));\n"
+        "        }\n"
+        "        if (card.getChosenDirection() != null) {\n"
+        "            choices.add(new CardChoiceDto_mode(card.getChosenDirection().toString()));\n"
+        "        }\n"
+        "        if (card.getChosenSector() != null && !card.getChosenSector().isEmpty()) {\n"
+        "            choices.add(new CardChoiceDto_mode(card.getChosenSector()));\n"
+        "        }\n",
+    )
+
     # The engine carries no card scripts. The page passes this match's cards to startGame.
     wasm_main = root / "forge-harness/native/wasm-src/forge/harness/wasm/WasmMain.java"
     replace(
