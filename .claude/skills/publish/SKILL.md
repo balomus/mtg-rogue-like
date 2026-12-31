@@ -22,6 +22,8 @@ The user has asked Claude to handle commits and publishing for this repo. They m
 
 For now, while the project is young, merge a pull request once its feature or session is wrapped up, without asking: `gh pr merge <number> --merge`, then switch to `main` and pull.
 
+A push to `main`, a merge included, starts the Deploy workflow. Wait for that run to succeed (`gh run watch <id> --exit-status`, in the background) before calling the change live or checking the live site.
+
 Leave it open, and say why, if:
 
 - a check fails

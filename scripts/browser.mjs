@@ -3,7 +3,8 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 
@@ -57,7 +58,17 @@ export async function open({ phone = false, width = phone ? 412 : 2560, height =
 
   /** A finger on the middle of the first match of a CSS selector, for this long. */
   async function touch(selector, ms) {
-    const at = await js(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    // A finger lands on whatever is on top, so one that would miss the target is an error.
+    const at = await js(`(() => {
+      const target = document.querySelector(${JSON.stringify(selector)});
+      target.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const r = target.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      // Cards in a fan overlap, so the sides are tried too.
+      const x = [0.5, 0.15, 0.85].map((part) => r.left + r.width * part).find((x) => target.contains(document.elementFromPoint(x, y)));
+      if (x === undefined) throw new Error("Covered or out of sight: " + ${JSON.stringify(selector)});
+      return { x, y };
+    })()`);
     await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
     await sleep(ms);
     await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -73,9 +84,9 @@ export async function open({ phone = false, width = phone ? 412 : 2560, height =
     until,
     errors,
     go: (url) => send("Page.navigate", { url }),
-    /** Presses the first enabled button whose text starts with this. */
-    async click(text) {
-      const find = `[...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(${JSON.stringify(text)}) && !b.disabled)`;
+    /** Presses the first enabled button whose text starts with this, within the first match of a CSS selector. */
+    async click(text, within = "body") {
+      const find = `[...(document.querySelector(${JSON.stringify(within)})?.querySelectorAll("button") ?? [])].find((b) => b.textContent.trim().startsWith(${JSON.stringify(text)}) && !b.disabled)`;
       await until(`!!${find}`);
       await js(`${find}.click()`);
       await sleep(300);
@@ -106,4 +117,23 @@ export async function open({ phone = false, width = phone ? 412 : 2560, height =
       }
     },
   };
+}
+
+/** Puts screenshots side by side in one picture, so that several can be read at once. */
+export async function sheet(out, files, width = 412) {
+  const columns = Math.min(files.length, Math.max(1, Math.floor(1700 / (width + 10))));
+  const full = columns * (width + 10) + 30;
+  const page = await open({ width: full, height: 900 });
+  const html = join(mkdtempSync(join(tmpdir(), "mtg-sheet-")), "sheet.html");
+  const images = files.map((file) => `<img src="${pathToFileURL(resolve(file)).href}" width="${width}">`).join("");
+  writeFileSync(html, `<!doctype html><body style="margin:0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;background:#f0f">${images}`);
+  try {
+    await page.go(pathToFileURL(html).href);
+    await page.until(`document.images.length === ${files.length} && [...document.images].every((i) => i.complete && i.naturalWidth)`);
+    await page.resize(full, await page.js("document.body.scrollHeight"));
+    await page.shot(out);
+  } finally {
+    await page.close();
+    rmSync(dirname(html), { recursive: true, force: true });
+  }
 }

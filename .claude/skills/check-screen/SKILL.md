@@ -30,5 +30,9 @@ try {
 - `?dev` adds buttons to win or lose a match and add coins. The live site has none.
 - `?test=combat`, `?test=search` and `?test=hand` go straight to a match.
 - `open({ phone: true })` is a Pixel 8a held upright, with `page.tap(selector)`, `page.hold(selector)` and `page.resize(width, height)`. Sideways is 863x360.
+- `node scripts/play.mjs <test> <folder for screenshots>` plays a whole `?test=` match and says how it ended or where it stalled. `--phone`, `--sideways`, `--block` and `--url <site>` change how.
+- `sheet(out, files, width)` from `browser.mjs` puts screenshots side by side, to read several at once.
+- `page.click(text, "aside")` keeps to one part of the page: on the match screen a life total also reads "You".
+- The dev server reloads on every edit, under a running script too. Start long runs after the last edit.
 - `page.dialogs()` answers `confirm` and `prompt`, which otherwise block the page.
 - Run anything that may take over a minute, such as playing whole games, with `run_in_background`, and keep working.

@@ -273,7 +273,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 6
+Sessions since the last retro: 0
 
 **Agreed on 2026-12-31** ([ideas.md](ideas.md) 8): **a phone layout**, first just enough of the match screen to play, then the user tries a match on their phone (**next**), then the other screens.
 
@@ -283,7 +283,6 @@ It is live, and `?test=combat` gives a match without opening packs. Ask the user
 
 - **Claude's choices, not yet seen by the user:** the stack is a card thumbnail at the right edge (hold it to read its text and targets), and the bottom panel keeps one height, so long prompts scroll.
 - **Not tried:** pressing the Full screen button, a row crowded enough to swipe, Equipment on a phone, replays on a phone, and speed and memory on a real phone.
-- **In scripts:** `page.click("You")` presses the life total on a phone, not the "You" answer to "Who goes first?".
 
 The easier map ([ideas.md](ideas.md) 7) was built on 2026-12-31 and checked in headless Chrome at 1920x1080; it has not been played by hand.
 Numbers are under `map` in `content/run.json`, and are Claude's guesses: in particular `skipChance` 45 and `hardChance` 20. In a smaller window the map scrolls.
