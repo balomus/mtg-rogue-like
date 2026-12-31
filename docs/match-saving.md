@@ -1,6 +1,6 @@
 # Saving a match in progress
 
-**Status:** built on 2026-12-30, not yet played by hand. The record and replay are in `src/engine/match.ts`, the saved entry in `src/run/resume.ts`.
+**Status:** built on 2026-12-30; the user tried reloading by hand and it works. The record and replay are in `src/engine/match.ts`, the saved entry in `src/run/resume.ts`.
 
 ## What the player sees
 
@@ -66,8 +66,7 @@ If writing it fails (storage full), the match goes on and only resuming is lost.
   carries on, and a changed check is refused. The player there also taps by hand, undoes mana and cancels payments.
 - In headless Chrome across reloads, up to turn 10, once with the computer kept busy: same board. Also an old engine version,
   a changed check and conceding.
-- **Not yet:** ordering triggers, picking several targets, reloading in the middle of a payment or a search, a game played by
-  hand, Firefox.
+- **Not yet:** ordering triggers, picking several targets, reloading in the middle of a payment or a search, Firefox.
 
 ## Decided
 

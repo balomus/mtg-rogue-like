@@ -224,9 +224,9 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Agreed on 2026-12-30, in this order:
 
-1. **Play match saving by hand** ([match-saving.md](match-saving.md)), then merge its pull request.
+Nothing is agreed yet.
 
-Playtest finding L16 and opening bought packs straight away are done, and the replay experiment led to match saving.
+Playtest finding L16, opening bought packs straight away and match saving ([match-saving.md](match-saving.md)) are done.
 
 The other Low and Feel findings are fixed and merged (pull requests #33 to #36). None of it has been played by hand.
 
