@@ -9,6 +9,7 @@ with the changes below. Add to this list with every new change, including a work
 | --- | --- | --- | --- |
 | Too few cards for a "tap three" style cost backs out | It threw and ended the game | A cost that allows 0 or exactly N accepts 1 without an error | Remove the patch |
 | Card scripts are split out, and each match is given only its own | Memory and start time (see "Engine test results" in `docs/discovery.md`) | The package can be given cards at start | Remove the patch and `split` |
+| `revealHands` at start sends every hand's cards, for replays | The seat is told only how many cards the opponent holds | The engine has an option to show a seat all hands | Remove the patch and pass that option |
 | Odd or even, left or right and sector are sent as card choices | They could not be shown | `choices` in the engine's card data includes them | Remove the patch |
 
 The workflow also skips manabrew's package check, which fails on its own test game at this commit, and generates the protocol package, which npm does not have.

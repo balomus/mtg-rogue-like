@@ -44,24 +44,41 @@ def patch():
         "        }\n",
     )
 
+    # A replay shows the opponent's hand. The page asks for it at startGame; a live match does not.
+    extractor = root / "forge-harness/src/main/java/forge/harness/host/InteractiveSnapshotExtractor.java"
+    replace(
+        extractor,
+        "public final class InteractiveSnapshotExtractor {\n",
+        "public final class InteractiveSnapshotExtractor {\n    public static volatile boolean revealHands;\n\n",
+    )
+    replace(
+        extractor,
+        "            } else {\n                dto = handKnowledge.recalled(viewer, card);\n            }\n",
+        "            } else if (revealHands) {\n"
+        "                dto = toCard(game, card, ownerIndex, false, viewer, secretChoiceVisibility);\n"
+        "            } else {\n                dto = handKnowledge.recalled(viewer, card);\n            }\n",
+    )
+
     # The engine carries no card scripts. The page passes this match's cards to startGame.
     wasm_main = root / "forge-harness/native/wasm-src/forge/harness/wasm/WasmMain.java"
     replace(
         wasm_main,
         "        loadEmbeddedAssets(t0);\n",
         "        loadEmbeddedAssets(t0);\n"
-        "        writeFramed(new java.io.ByteArrayInputStream(pageCards().getBytes(StandardCharsets.UTF_8)), Path.of(\"/forge-gui\"));\n",
+        "        writeFramed(new java.io.ByteArrayInputStream(pageCards().getBytes(StandardCharsets.UTF_8)), Path.of(\"/forge-gui\"));\n"
+        "        forge.harness.host.InteractiveSnapshotExtractor.revealHands = !pageRevealsHands().isEmpty();\n",
     )
     replace(
         wasm_main,
         "    @JS(args = {\"fn\"}, value = \"globalThis.__forgeStartGame = fn;\")",
         "    @JS.Coerce\n    @JS(\"return globalThis.__forgeCards || '';\")\n    private static native String pageCards();\n\n"
+        "    @JS.Coerce\n    @JS(\"return globalThis.__forgeRevealHands ? '1' : '';\")\n    private static native String pageRevealsHands();\n\n"
         "    @JS(args = {\"fn\"}, value = \"globalThis.__forgeStartGame = fn;\")",
     )
     worker = root / "packages/forge-wasm/forge-engine.worker.js"
     text = worker.read_text()
     assert "  try {\n    await boot();" in text
-    worker.write_text(text.replace("  try {\n    await boot();", "  self.__forgeCards = (args && args.cards) || \"\";\n  try {\n    await boot();"))
+    worker.write_text(text.replace("  try {\n    await boot();", "  self.__forgeCards = (args && args.cards) || \"\";\n  self.__forgeRevealHands = args?.revealHands === true;\n  try {\n    await boot();"))
     replace(
         root / "scripts/build-forge-wasm.sh",
         'FORGE_ASSETS="$BUNDLE" ',
