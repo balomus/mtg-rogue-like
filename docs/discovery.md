@@ -256,9 +256,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 3
+Sessions since the last retro: 4
 
-Nothing is agreed next. The agreed order in [ideas.md](ideas.md) is finished.
+**Asked for on 2026-12-31** ([ideas.md](ideas.md) 7 and 8), as two tasks. The order is Claude's proposal. Both have open design choices, so grill the user first, then give a short plan and wait.
+
+1. **An easier map to read** (next).
+2. **A mobile view** (after it). It may need splitting further.
 
 Replays were built on 2026-12-31 and checked in headless Chrome; they have not been watched by hand. See [match-saving.md](match-saving.md).
 

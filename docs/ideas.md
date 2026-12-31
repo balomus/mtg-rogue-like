@@ -94,6 +94,28 @@ Watch a match back: to see why you lost, how a combo worked, why a creature died
 
 - The opponent summary is feasible: its deck is built before the match, so colours, creature count, cost curve and notable card types can be counted. A label such as "aggressive" would be a rough rule of thumb.
 
+## 7. An easier map to read
+
+Asked for on 2026-12-31. The map feels crunched and its lines are hard to follow. Look at how other roguelikes and roguelites lay theirs out.
+
+**Notes**
+
+- Code: `src/ui/Map.tsx`, the `.map` rules in `src/ui/style.css`, and `src/run/mapmaker.ts`, which decides what links to what.
+- At 1920x1080 several links from one step to the next are long and cross, mostly around the stops.
+- The map is also shown during a match, and is stored in the save, so a change to how it is drawn must still read old maps.
+
+## 8. A mobile view
+
+Asked for on 2026-12-31: every screen should work in a phone's browser without problems.
+
+**Notes**
+
+- The layouts assume a wide window, a pointer that can hover (card preview) and a keyboard (Space, Enter).
+- **The main risk is memory, not layout.** "Engine test results" in [discovery.md](discovery.md) measured about 1 GB for a match in desktop Chrome and said this ruled out phones for now.
+  Try a whole match on a real phone before designing screens. iOS Safari is untested, as is the cross-origin workaround there.
+- A first visit downloads about 25 MB.
+- `scripts/browser.mjs` only emulates a desktop window.
+
 ## Small tweaks
 
 - Bought packs should be opened automatically and their cards added to the collection.
