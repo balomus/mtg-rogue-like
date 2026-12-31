@@ -48,6 +48,37 @@ describe("the real engine", () => {
     expect(result.turns).toBeGreaterThan(2);
   });
 
+  // Our engine change (engine/README.md): upstream does not send this choice.
+  it("sends odd or even with the card it was chosen for", { timeout: 180_000 }, async () => {
+    const bot = createBot();
+    const stop = new AbortController();
+    const prompts: string[] = [];
+    let choices: unknown;
+    await runMatch({
+      deck: deck("Gollum, Riddle Master", "Swamp"),
+      opponent: deck("Grizzly Bears", "Forest"),
+      cards,
+      seed: 1,
+      concede: stop.signal,
+      player: {
+        decide(prompt, view) {
+          prompts.push(prompt.input.type);
+          return bot.decide(prompt, view);
+        },
+        onState(view) {
+          for (const zone of view.zones) {
+            for (const card of zone.cards) {
+              if (card.visibility !== "visible" || zone.zone !== "battlefield" || !card.choices?.length) continue;
+              choices = card.choices;
+              stop.abort();
+            }
+          }
+        },
+      },
+    });
+    expect(JSON.stringify(choices), prompts.join()).toMatch(/odd|even/i);
+  });
+
   it("carries on when a kicked spell's payment is cancelled", { timeout: 180_000 }, async () => {
     // One Mountain cannot pay the kicker. Cancel after Auto-pay, after tapping by hand, and at once.
     const ways = ["auto", "tap", "none"];
