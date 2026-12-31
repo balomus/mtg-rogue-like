@@ -95,6 +95,8 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Summoning sickness** (2026-12-30) shows on every creature, whoever's turn it is.
 - **Bought packs** (2026-12-30) go straight to opening after purchase, with the option to skip the animation kept.
 - **Saving mid-match** (2026-12-30) matters more than replays. A replay may be re-run from the same saved data, with its limits accepted.
+- **Online** (2026-12-30): public at <https://balomus.github.io/mtg-rogue-like/>, published from `main` by the Deploy workflow.
+- **Order of ideas** (2026-12-30): proposed as bug reports (1), saved decks (6), run map (5), unlocks (2), replays (4) when convenient. Only going online is agreed so far.
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 - **Resuming a match** (2026-12-30): by replaying it from the seed and answers. A wait of about 10 seconds is fine. Continue always resumes, with no restart option. Design: [match-saving.md](match-saving.md).
 
@@ -224,7 +226,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Agreed on 2026-12-30, in this order:
 
-Nothing is agreed yet.
+Nothing is agreed yet. The next proposed is bug and feature reports ([ideas.md](ideas.md) 1).
 
 Playtest finding L16, opening bought packs straight away and match saving ([match-saving.md](match-saving.md)) are done.
 

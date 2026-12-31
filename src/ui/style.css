@@ -243,6 +243,8 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .run button[aria-pressed="true"] { outline: 2px solid #4fa3ff; }
 .run button:disabled { opacity: 0.5; cursor: default; }
 .run.start { text-align: center; padding-top: 20vh; }
+.notice-line { max-width: 60em; margin: 4rem auto 0; color: #8b98a5; font-size: 0.85em; }
+.notice-line a { color: inherit; }
 .characters { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; margin-top: 2rem; }
 .characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
 .characters button:hover { border-color: #ffb35c; }
