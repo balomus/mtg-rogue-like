@@ -21,6 +21,7 @@ const isPlace = (value: unknown, next: number) =>
   (KINDS as readonly unknown[]).includes(value.kind) &&
   Array.isArray(value.links) &&
   (next === 0 || value.links.length > 0) &&
+  (value.row === undefined || (Number.isInteger(value.row) && (value.row as number) >= 0)) &&
   value.links.every((at) => Number.isInteger(at) && at >= 0 && at < next) &&
   (value.opponent === undefined ? !["match", "hard", "boss"].includes(value.kind as string) && value.outcome !== "match" : isOpponent(value.opponent)) &&
   (value.outcome === undefined ? value.kind !== "mystery" : (OUTCOMES as readonly unknown[]).includes(value.outcome)) &&

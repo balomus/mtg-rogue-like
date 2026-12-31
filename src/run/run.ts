@@ -2,7 +2,7 @@
 import { PACK, RULES } from "./content";
 import { change, fromEntries, type Entry } from "./deck";
 import type { Layout } from "./group";
-import { choices, isBonus, placeOf, type RunMap } from "./map";
+import { choices, isBonus, placeOf, type Destination, type RunMap } from "./map";
 import type { SetCard } from "./packs";
 
 export { RULES };
@@ -141,12 +141,18 @@ export function goTo(run: Run, at: number): Run {
   if (!choices(run).includes(at)) return run;
   const next: Run = { ...run, map: { ...run.map!, path: [...run.map!.path, at] } };
   const place = placeOf(next)!;
+  if (place.kind === "pass") return leave(next);
   if (place.opponent) return { ...next, opponent: place.opponent };
   if (place.kind === "rest" || place.outcome === "life") return leave({ ...next, lives: next.lives + 1 });
   if (place.outcome === "coins") return leave({ ...next, coins: next.coins + RULES.coins.mystery });
   if (place.outcome === "pack") return leave(addPacks(next, place.set!, place.packs!));
   return next;
 }
+
+/** The run gone by the gap before a destination, if there is one, with the destination still to go to. */
+export const approach = (run: Run, { via }: Destination): Run => (via === undefined ? run : goTo(run, via));
+
+export const travel = (run: Run, to: Destination): Run => goTo(approach(run, to), to.at);
 
 /** Takes one half of the treasure the player is at. */
 export function takeTreasure(run: Run, what: "coins" | "packs"): Run {

@@ -63,9 +63,11 @@ The run's map is set here too:
 
 | Setting | What it does |
 | --- | --- |
-| `map.fewest`, `map.most` | How many places a step has. A boss is always alone |
-| `map.stops` | After which matches there is a stop. `[]` for none |
-| `map.hardFrom`, `map.hardChance` | The first match that can have a hard one, and how often one does, in percent |
+| `map.fewest`, `map.most` | The fewest places a step may have, and how many rows the map has. A boss is always alone |
+| `map.stops` | After which matches there is a column of stops. `[]` for none |
+| `map.skipChance` | How often a route goes by a column of stops, in percent. Every route keeps at least one stop before each boss |
+| `map.rests` | The most rests any route offers before a boss |
+| `map.hardFrom`, `map.hardChance` | The first match that can be hard, and how often a place from then on is, in percent |
 | `map.treasurePacks` | How many packs a treasure offers |
 | `map.mystery` | How often a mystery holds a bonus `match`, `coins`, a `pack` or a `life`, against each other |
 | `opponent.hardPacks`, `opponent.bonusPacks` | How many more packs a hard opponent builds from, and how many a bonus one does |

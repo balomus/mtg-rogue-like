@@ -1,5 +1,5 @@
 // The bar above every screen between matches: where the run stands, and the way to the other screens.
-import { choices, isBonus, placeOf } from "../run/map";
+import { destinations, isBonus, placeOf } from "../run/map";
 import { atBoss, matchesOf, type Run } from "../run/run";
 import { shopOpen } from "../run/shop";
 
@@ -16,7 +16,8 @@ export function Nav({ run, screen, show, onAbandon }: Props) {
   const unopened = run.packs.length - run.opened;
   const steps = run.map?.steps;
   // Still at a stop, or about to choose one.
-  const stop = !!steps && (placeOf(run) ? !steps[run.map!.cleared]!.match : choices(run).length > 0 && !steps[run.map!.cleared]!.match);
+  const next = destinations(run);
+  const stop = !!steps && (placeOf(run) ? !steps[run.map!.cleared]!.match : next.length > 0 && next.every(({ step }) => !steps[step]!.match));
   return (
     <nav className="run-nav">
       {([["map", "Map"], ["deck", "Deck"], ["shop", `Shop${unopened > 0 ? ` (${unopened} unopened)` : ""}`]] as const).map(([name, label]) => {

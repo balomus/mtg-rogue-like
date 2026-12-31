@@ -11,10 +11,12 @@
   },
   "map": {
     "fewest": 2,
-    "most": 3,
-    "stops": [2, 6],
+    "most": 6,
+    "stops": [1, 2, 3, 5, 6, 7],
+    "skipChance": 45,
+    "rests": 1,
     "hardFrom": 2,
-    "hardChance": 70,
+    "hardChance": 20,
     "treasurePacks": 2,
     "mystery": { "match": 40, "coins": 20, "pack": 20, "life": 20 }
   },
