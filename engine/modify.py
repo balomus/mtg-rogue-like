@@ -59,6 +59,20 @@ def patch():
         "            } else {\n                dto = handKnowledge.recalled(viewer, card);\n            }\n",
     )
 
+    # The check a record holds for each answer is made from these views, so hands stay hidden for it.
+    replace(
+        extractor,
+        "        ParityCardMap.beginSnapshot(game);\n        try {\n            final Map<String, Object> view = buildGameView(game, castingAbility, gameId, viewer,\n",
+        "        final boolean revealing = revealHands;\n        revealHands = false;\n"
+        "        ParityCardMap.beginSnapshot(game);\n        try {\n            final Map<String, Object> view = buildGameView(game, castingAbility, gameId, viewer,\n",
+    )
+    replace(
+        extractor,
+        "            view.remove(\"snapshotRecording\");\n            return GSON.toJsonTree(view).getAsJsonObject();\n        } finally {\n",
+        "            view.remove(\"snapshotRecording\");\n            return GSON.toJsonTree(view).getAsJsonObject();\n        } finally {\n"
+        "            revealHands = revealing;\n",
+    )
+
     # The engine carries no card scripts. The page passes this match's cards to startGame.
     wasm_main = root / "forge-harness/native/wasm-src/forge/harness/wasm/WasmMain.java"
     replace(
