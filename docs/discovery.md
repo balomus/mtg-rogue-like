@@ -129,6 +129,13 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Runs in progress** keep their places and links, drawn the new way.
   - **Start:** a marker where the run sets out, leading to the first choices. Act 2 sets out from act 1's boss.
   - A phone layout may later turn the trail upright.
+- **Phone layout** (2026-12-31): designed for a phone held upright, and players are never asked to turn it. Held sideways, the match rearranges for the wider, shorter screen. The desktop layout is unchanged.
+  - **Address bar:** a Full screen button is in the menu. Installing to the home screen as an app is not decided.
+  - **First step:** everything a match can ask of the player, and the result screen. Replays, the map during a match and the other screens come after the user has tried it.
+  - **Hand:** fanned and always shown. A tap opens the large view, with a button to cast or play the card.
+  - **Battlefield:** a tap does what a click does, and press and hold opens the large view. A tap on a card with nothing to do opens it too.
+  - **On screen:** life totals, hand and library counts, graveyard and exile, turn and current step, the prompt and two buttons. The log, Full control, Concede and the report buttons are behind a menu button.
+  - **Crowded battlefield:** cards shrink as a row fills, down to a smallest readable size, then the row swipes sideways.
 - **Unlocks between runs** (2026-12-31): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
   - **Sparks:** 1 for a normal or bonus match, 2 for a hard or boss match, none for a loss. Paid at once, once for each match of a run, and kept if the run is lost or abandoned.
   - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
@@ -266,10 +273,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 5
+Sessions since the last retro: 6
 
-**Agreed on 2026-12-31** ([ideas.md](ideas.md) 8): **a phone layout** (next), first just enough of the match screen to play, then the user tries a match on their phone, then the other screens.
-It has open design choices, so grill the user first, then give a short plan and wait.
+**Agreed on 2026-12-31** ([ideas.md](ideas.md) 8): **a phone layout**, first just enough of the match screen to play, then the user tries a match on their phone (**next**), then the other screens.
+
+The match screen's first step was built on 2026-12-31, see "Phone layout" under "Decisions". It was checked with touch emulation in headless Chrome, not on a phone.
+`src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, and the layout is at the end of `style.css`.
 
 The easier map ([ideas.md](ideas.md) 7) was built on 2026-12-31 and checked in headless Chrome at 1920x1080; it has not been played by hand.
 Numbers are under `map` in `content/run.json`, and are Claude's guesses: in particular `skipChance` 45 and `hardChance` 20. In a smaller window the map scrolls.

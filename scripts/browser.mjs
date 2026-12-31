@@ -9,8 +9,8 @@ const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** A browser with an empty profile. Several can run at once. */
-export async function open({ width = 2560, height = 1300 } = {}) {
+/** A browser with an empty profile. Several can run at once. `phone` makes it a touch screen, a Pixel 8a held upright unless sized. */
+export async function open({ phone = false, width = phone ? 412 : 2560, height = phone ? 839 : 1300 } = {}) {
   const profile = mkdtempSync(join(tmpdir(), "mtg-browser-"));
   const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${width},${height}`, "about:blank"]);
   const portFile = join(profile, "DevToolsActivePort");
@@ -37,7 +37,8 @@ export async function open({ width = 2560, height = 1300 } = {}) {
   };
   const send = (method, params = {}) => new Promise((resolve) => (waiting.set(++id, resolve), socket.send(JSON.stringify({ id, method, params }))));
   await send("Runtime.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: phone ? 2.625 : 1, mobile: phone });
+  if (phone) await send("Emulation.setTouchEmulationEnabled", { enabled: true });
 
   /** The value of an expression in the page. */
   async function js(expression) {
@@ -54,7 +55,20 @@ export async function open({ width = 2560, height = 1300 } = {}) {
     throw new Error(`Timed out waiting for: ${expression}`);
   }
 
+  /** A finger on the middle of the first match of a CSS selector, for this long. */
+  async function touch(selector, ms) {
+    const at = await js(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    await sleep(ms);
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await sleep(300);
+  }
+
   return {
+    tap: (selector) => touch(selector, 50),
+    hold: (selector) => touch(selector, 700),
+    /** Turns a phone, or resizes the window. */
+    resize: (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: phone ? 2.625 : 1, mobile: phone }),
     js,
     until,
     errors,

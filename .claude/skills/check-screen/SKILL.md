@@ -29,5 +29,6 @@ try {
 
 - `?dev` adds buttons to win or lose a match and add coins. The live site has none.
 - `?test=combat`, `?test=search` and `?test=hand` go straight to a match.
+- `open({ phone: true })` is a Pixel 8a held upright, with `page.tap(selector)`, `page.hold(selector)` and `page.resize(width, height)`. Sideways is 863x360.
 - `page.dialogs()` answers `confirm` and `prompt`, which otherwise block the page.
 - Run anything that may take over a minute, such as playing whole games, with `run_in_background`, and keep working.
