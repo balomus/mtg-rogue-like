@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { loadSet, SETS } from "../src/run/content";
-import { collect, size } from "../src/run/deck";
+import { collect, size, type Entry } from "../src/run/deck";
 import type { SetCard } from "../src/run/packs";
-import { finishMatch, startRun, type Run } from "../src/run/run";
+import { addDeck, deleteDeck, editDeck, finishMatch, startRun, type Run } from "../src/run/run";
 import { parse, serialize } from "../src/run/save";
-import { buyPack, extras, packSet, sell, sellable, sellExtras, shopOpen, shopSets } from "../src/run/shop";
+import { buyPack, decksOver, extras, packSet, sell, sellable, sellExtras, sellUnused, shopOpen, shopSets, unused } from "../src/run/shop";
 
 const card = (number: string, rarity = "common", type = "Creature", name = `Card ${number}`): SetCard => ({ set: "TRK", number, name, art: "x", rarity, colors: "W", mv: 1, cost: "{W}", type });
 const fresh = () => startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] });
 /** A run after one loss, which opens the shop. */
-const shopping = (changes: Partial<Run> = {}): Run => ({ ...finishMatch(fresh(), "lost"), coins: 250, ...changes });
+const shopping = ({ picks, ...changes }: Partial<Run> & { picks?: Entry[] } = {}): Run => ({ ...finishMatch(fresh(), "lost"), coins: 250, ...(picks && { decks: [deck("Deck 1", picks)] }), ...changes });
+const deck = (name: string, picks: Entry[]) => ({ name, picks, lands: "TRK" });
 const codes = SETS.map((set) => set.code);
 
 describe("the shop", () => {
@@ -64,9 +65,9 @@ describe("the shop", () => {
     const rare = card("1", "rare");
     const run = shopping({ pool: [{ card: rare, count: 2 }], picks: [{ card: rare, count: 2 }] });
     const after = sell(run, rare);
-    expect(after).toMatchObject({ coins: 275, pool: [{ count: 1 }], picks: [{ count: 1 }] });
+    expect(after).toMatchObject({ coins: 275, pool: [{ count: 1 }], decks: [{ picks: [{ count: 1 }] }] });
     const none = sell(after, rare, 5);
-    expect(none).toMatchObject({ coins: 300, pool: [], picks: [] });
+    expect(none).toMatchObject({ coins: 300, pool: [], decks: [{ picks: [] }] });
     expect(sell(none, rare)).toBe(none);
   });
 
@@ -84,8 +85,51 @@ describe("the shop", () => {
     const other = card("5", "uncommon", "Creature", "Bear");
     const run = shopping({ pool: [{ card: one, count: 4 }, { card: other, count: 3 }], picks: [{ card: one, count: 3 }] });
     expect(extras(run)).toEqual([{ card: one, count: 1 }, { card: other, count: 2 }]);
-    expect(sellExtras(run)).toMatchObject({ coins: 262, pool: [{ count: 3 }, { count: 1 }], picks: [{ count: 3 }] });
+    expect(sellExtras(run)).toMatchObject({ coins: 262, pool: [{ count: 3 }, { count: 1 }], decks: [{ picks: [{ count: 3 }] }] });
     const decked = shopping({ pool: [{ card: one, count: 6 }], picks: [{ card: one, count: 6 }] });
     expect(sellExtras(decked)).toBe(decked);
+  });
+
+  it("keeps what any deck uses, and takes a sold copy from every deck using it", () => {
+    const rare = card("1", "rare");
+    const other = card("2");
+    const decks = [deck("A", [{ card: rare, count: 1 }]), deck("B", [{ card: rare, count: 2 }])];
+    const run = shopping({ pool: [{ card: rare, count: 3 }, { card: other, count: 2 }], decks });
+    expect([...unused(run).values()]).toEqual([{ card: rare, count: 1 }, { card: other, count: 2 }]);
+    expect(decksOver(run, rare, 1).map((d) => d.name)).toEqual(["B"]);
+    expect(sell(run, rare, 2).decks.map((d) => d.picks[0]!.count)).toEqual([1, 1]);
+    const after = sellUnused(run);
+    expect(after.pool).toEqual([{ card: rare, count: 2 }]);
+    expect(after.decks).toEqual(decks);
+  });
+});
+
+describe("several decks", () => {
+  const run = editDeck(fresh(), { picks: [{ card: card("1"), count: 1 }], lands: "FRA" });
+
+  it("adds an empty deck or a copy, and shows it", () => {
+    const added = addDeck(run);
+    expect(added.deck).toBe(1);
+    expect(added.decks[1]).toEqual({ name: "Deck 2", picks: [], lands: "FRA" });
+    expect(addDeck(run, true).decks[1]).toEqual({ ...run.decks[0], name: "Deck 1 copy" });
+  });
+
+  it("deletes the deck showing, but never the last", () => {
+    const two = addDeck(run);
+    expect(deleteDeck(two)).toEqual(run);
+    expect(deleteDeck(run)).toBe(run);
+  });
+
+  it("loads a save from when there was one deck", () => {
+    const { decks, deck: _, ...rest } = run;
+    const old = { ...rest, picks: decks[0]!.picks, manual: { Plains: 3 }, lands: "FRA" };
+    const loaded = parse(JSON.stringify(old));
+    expect(loaded).toEqual({ ...run, decks: [{ ...decks[0], manual: { Plains: 3 } }] });
+  });
+
+  it("refuses a broken list of decks", () => {
+    expect(parse(serialize({ ...run, decks: [] }))).toBeUndefined();
+    expect(parse(serialize({ ...run, deck: 1 }))).toBeUndefined();
+    expect(parse(serialize({ ...run, decks: [{ name: "A" }] as never }))).toBeUndefined();
   });
 });

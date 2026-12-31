@@ -100,6 +100,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Bug and feature reports** (2026-12-30): sent through our own relay on Cloudflare ([relay/README.md](../relay/README.md)). The text is public on GitHub; the picture, log and saves are kept by the relay.
 - **Match result** (2026-12-30): shows what was earned and stays until the player clicks.
 - **Resuming a match** (2026-12-30): by replaying it from the seed and answers. A wait of about 10 seconds is fine. Continue always resumes, with no restart option. Design: [match-saving.md](match-saving.md).
+- **Several saved decks** (2026-12-31): a run holds any number of decks, and the one showing is played. A card can be in any of them. The shop lists cards not in a deck by default, asks before taking a copy from one, and can sell all the rest. The opponent's colours, spell counts and mana curve are shown, with no "aggressive" style label.
 
 ## Run loop
 
@@ -225,7 +226,9 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-**Proposed:** several saved decks ([ideas.md](ideas.md) 6). Claude offered it on 2026-12-31 and the user ended the session next, so give a short plan and wait.
+**Proposed:** the run map ([ideas.md](ideas.md) 5), next in the agreed order. Give a short plan and wait.
+
+Several saved decks was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand. `parse()` in `save.ts` turns a save with one deck into "Deck 1".
 
 Done on 2026-12-30 and 31: playtest finding L16, opening bought packs straight away, match saving ([match-saving.md](match-saving.md)),
 putting the game online, and bug reports ([relay/README.md](../relay/README.md)).

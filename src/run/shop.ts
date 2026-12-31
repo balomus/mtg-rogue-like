@@ -53,25 +53,52 @@ export function sellable(run: Run): Cards {
   return cards;
 }
 
-/** Sells up to `count` of a card. Copies that were in the deck leave it too. */
+/** How many of each card the deck with the most of it uses. */
+export function inDecks(run: Run): Map<string, number> {
+  const used = new Map<string, number>();
+  for (const { picks } of run.decks) {
+    for (const { card, count } of picks) used.set(cardKey(card), Math.max(used.get(cardKey(card)) ?? 0, count));
+  }
+  return used;
+}
+
+/** The decks that would lose a copy if only `left` of the card were owned. */
+export const decksOver = (run: Run, card: SetCard, left: number) => run.decks.filter(({ picks }) => (fromEntries(picks).get(cardKey(card))?.count ?? 0) > left);
+
+/** The copies that may be sold without taking any from a deck. */
+export function unused(run: Run): Cards {
+  const used = inDecks(run);
+  const owned = fromEntries(run.pool);
+  let cards: Cards = new Map();
+  for (const [key, { card, count }] of sellable(run)) cards = change(cards, card, Math.min(count, owned.get(key)!.count - (used.get(key) ?? 0)));
+  return cards;
+}
+
+export const sellUnused = (run: Run) => [...unused(run).values()].reduce((now, { card, count }) => sell(now, card, count), run);
+
+/** Sells up to `count` of a card. Copies that were in a deck leave it too. */
 export function sell(run: Run, card: SetCard, count = 1): Run {
   const sold = Math.min(count, sellable(run).get(cardKey(card))?.count ?? 0);
   if (!shopOpen(run) || sold <= 0) return run;
   const pool = change(fromEntries(run.pool), card, -sold);
-  const picks = fromEntries(run.picks);
-  const over = (picks.get(cardKey(card))?.count ?? 0) - (pool.get(cardKey(card))?.count ?? 0);
-  return { ...run, coins: run.coins + sold * sellPrice(card), pool: [...pool.values()], picks: [...(over > 0 ? change(picks, card, -over) : picks).values()] };
+  const left = pool.get(cardKey(card))?.count ?? 0;
+  const decks = run.decks.map((deck) => {
+    const picks = fromEntries(deck.picks);
+    const over = (picks.get(cardKey(card))?.count ?? 0) - left;
+    return over > 0 ? { ...deck, picks: [...change(picks, card, -over).values()] } : deck;
+  });
+  return { ...run, coins: run.coins + sold * sellPrice(card), pool: [...pool.values()], decks };
 }
 
-/** Copies beyond the fourth of a name, cheapest first. The deck's copies are never among them. */
+/** Copies beyond the fourth of a name, cheapest first. No deck's copies are among them. */
 export function extras(run: Run): { card: SetCard; count: number }[] {
-  const picks = fromEntries(run.picks);
+  const free = unused(run);
   const excess = new Map<string, number>();
   for (const { card, count } of run.pool) excess.set(card.name, (excess.get(card.name) ?? -KEEP) + count);
-  return [...sellable(run)]
+  return [...free]
     .sort(([, a], [, b]) => sellPrice(a.card) - sellPrice(b.card))
-    .flatMap(([key, { card, count }]) => {
-      const spare = Math.min(count, excess.get(card.name)!, count - (picks.get(key)?.count ?? 0));
+    .flatMap(([, { card, count }]) => {
+      const spare = Math.min(count, excess.get(card.name)!);
       if (spare <= 0) return [];
       excess.set(card.name, excess.get(card.name)! - spare);
       return [{ card, count: spare }];
