@@ -47,6 +47,11 @@ Close the tab on turn 4, reopen, choose to continue, and be exactly where you we
 - The engine has promising tools, seen in its interface but **not tried**: a fixed shuffle seed, a journal of every decision (with checks of the game state and random numbers), and rewind.
 - The likely way: save the seed and decisions, and replay them quickly on reload. The open questions are whether the opponent's AI repeats its choices exactly, and how long catching up takes late in a match.
 - Needs a short experiment before any promise.
+- **Tried on 2026-12-30** (headless Chrome, bot against Forge's AI, engine-1ec00ac): the seed plus the player's answers, fed to a new engine after a page reload, gave the same board at every prompt, AI included.
+  Six matches with `forgeAiPolicy: "deterministic-v1"` and six without, 11 to 19 turns. Catch-up took 7 to 13 s, about 45 ms per answer.
+- Use that setting anyway: without it the AI has a time limit per decision, so a slower or busy computer could play differently. It was not seen here.
+- A saved match will not survive an engine update: the engine's notes (manabrew `docs/DECISION_REPLAY.md`) say replay needs the same build.
+- Not tried: a person's answers (undoing mana, cancelling, ordering), a slow computer, Firefox. Design: [match-saving.md](match-saving.md).
 
 ## 4. Replays
 
