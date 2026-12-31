@@ -4,6 +4,8 @@ A free, single-player web game: open booster packs, build a 40-card deck, and fi
 
 **Play it:** <https://balomus.github.io/mtg-rogue-like/> (a desktop browser, ideally Chrome; the first visit downloads tens of megabytes).
 
+Found a problem, or want something? Use **Report a bug** or **Request a feature** at the top of any screen.
+
 **Status:** early development. You can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. Between matches a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). Saves can be exported and imported, and your own characters, sets, bosses and settings can be loaded as a [content pack](docs/content-packs.md). See [docs/discovery.md](docs/discovery.md).
 
 ## Development
@@ -28,6 +30,8 @@ To change the engine build, edit [engine/modify.py](engine/modify.py) or the wor
 Every push to `main` is checked, built and published by [the Deploy workflow](.github/workflows/deploy.yml).
 
 ## Credits
+
+[modern-screenshot](https://github.com/qq15725/modern-screenshot) (MIT) takes the picture sent with a bug report.
 
 [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) 0.1.7 by Guido Zuidhof (MIT) is copied into [public/](public/coi-serviceworker.js).
 

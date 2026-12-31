@@ -320,7 +320,23 @@ pre { white-space: pre-wrap; font-size: 11px; }
 /* Margins are a share of the width: this leaves the name and cost showing. */
 .column .card.printed + .card.printed { margin-top: -123%; }
 .column .card.printed:hover { border-color: #3fe0ff; }
+/* Clear of the report buttons. */
+.builder aside { padding-top: 1.2em; }
 .builder aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
 .builder aside > * { flex: none; }
 .basic { display: grid; grid-template-columns: 1fr 2.2em 2em 2.2em; align-items: center; text-align: center; }
 .basic span { text-align: left; }
+
+/* Bug reports and feature requests. */
+.report > button { position: fixed; z-index: 5; top: 4px; right: 130px; padding: 2px 8px; font-size: 0.8em; opacity: 0.6; cursor: pointer; }
+.report > button:first-child { right: 4px; }
+.report > button:hover { opacity: 1; }
+.report dialog { width: min(34em, 90vw); padding: 16px 20px; background: #1a2027; color: inherit; border: 1px solid #4fa3ff; border-radius: 10px; }
+.report dialog::backdrop { background: #000a; }
+.report form, .report form > div { display: flex; gap: 10px; }
+.report form { flex-direction: column; }
+.report form > div { justify-content: flex-end; }
+.report h2, .report p { margin: 0; }
+.report textarea { font: inherit; padding: 6px; resize: vertical; }
+.report img { max-width: 100%; max-height: 30vh; object-fit: contain; }
+.report form button { padding: 6px 16px; cursor: pointer; }

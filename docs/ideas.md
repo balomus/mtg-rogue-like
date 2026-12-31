@@ -6,6 +6,8 @@ The user's list, added 2026-12-30. Nothing here is designed or scheduled yet. Wh
 
 ## 1. Submit Bug and Submit Feature Request buttons
 
+**Built on 2026-12-31:** `src/ui/Report.tsx` and the relay in [relay/](../relay/README.md).
+
 For testers, until a full release.
 
 - **Submit Bug:** on every screen. Creates an issue on the GitHub repository, with a text field for details.
