@@ -104,6 +104,9 @@ Asked for on 2026-12-31. The map feels crunched and its lines are hard to follow
 - At 1920x1080 several links from one step to the next are long and cross, mostly around the stops.
 - The map is also shown during a match, and is stored in the save, so a change to how it is drawn must still read old maps.
 
+**Built on 2026-12-31:** see "Easier run map" under "Decisions" in [discovery.md](discovery.md).
+New kinds of stop, such as a shop or a card reward, are for later.
+
 ## 8. A mobile view
 
 Asked for on 2026-12-31: every screen should work in a phone's browser without problems.

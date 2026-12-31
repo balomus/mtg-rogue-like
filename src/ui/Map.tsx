@@ -1,10 +1,10 @@
-// The run's map, left to right: where the player has been, and where to go next.
-// Clicking a place shows what is there; going to it is a button of its own.
+// The run's map, a trail from left to right, an act at a time: where the player has been, and where to go next.
+// Pointing at a place lights the routes on from it, clicking shows what is there, and going is a button of its own.
 import { useState, type CSSProperties } from "react";
 import { SETS } from "../run/content";
 import { isLand } from "../run/deck";
 import { rarityRank } from "../run/group";
-import { choices, placeOf, type Place } from "../run/map";
+import { choices, destinations, placeOf, type Destination, type Place, type RunMap as Trail } from "../run/map";
 import type { Replay } from "../run/replays";
 import { RULES, type Opponent, type Run } from "../run/run";
 import { WatchButton } from "./Replays";
@@ -26,7 +26,7 @@ function artOf({ art, deck }: Opponent) {
 interface Props {
   run: Run;
   /** Left out during a match, when the map can only be looked at. */
-  onGo?(at: number): void;
+  onGo?(to: Destination): void;
   onTake?(what: "coins" | "packs"): void;
   onDeck?(): void;
   /** This run's finished matches. Left out during a match, as is `onWatch`. */
@@ -35,54 +35,141 @@ interface Props {
   onWatch?(replay: Replay): void;
 }
 
+type Spot = { step: number; at: number };
+
+const key = (step: number, at: number) => `${step}:${at}`;
+
+/** The steps of each act. An act ends at its boss. */
+function actsOf({ steps }: Trail) {
+  const ends = steps.flatMap(({ match, places }, i) => (places.length === 1 && (places[0]!.kind === "boss" || (places[0]!.kind === "past" && RULES.bosses.includes(match!))) ? [i] : []));
+  if (ends.at(-1) !== steps.length - 1) ends.push(steps.length - 1);
+  return ends.map((to, i) => ({ from: i ? ends[i - 1]! + 1 : 0, to }));
+}
+
+/** The place itself and every place a route from it leads on to. No place means the start. */
+function onFrom({ steps }: Trail, spot: Spot | undefined) {
+  const found = new Set(spot ? [key(spot.step, spot.at)] : (steps[0]?.places.map((_, at) => key(0, at)) ?? []));
+  for (let i = spot?.step ?? 0; i < steps.length - 1; i++) {
+    steps[i]!.places.forEach((place, at) => found.has(key(i, at)) && place.links.forEach((to) => found.add(key(i + 1, to))));
+  }
+  return found;
+}
+
 export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWatch }: Props) {
-  const [picked, setPicked] = useState<{ step: number; at: number }>();
-  const { steps, path, cleared } = run.map!;
+  const [picked, setPicked] = useState<Spot>();
+  const [pointed, setPointed] = useState<Spot>();
+  const [turned, setTurned] = useState<number>();
+  const map = run.map!;
+  const { steps, path, cleared } = map;
   const here = placeOf(run);
-  const open = onGo ? choices(run) : [];
+  const open = onGo ? destinations(run) : [];
+  const ahead = onGo ? choices(run) : [];
   const chosen = picked ?? (here && { step: cleared, at: path[cleared]! });
   const place = chosen && steps[chosen.step]!.places[chosen.at]!;
   const isHere = !!chosen && !!here && chosen.step === cleared && chosen.at === path[cleared];
-  const canGo = !!chosen && chosen.step === cleared && open.includes(chosen.at);
-  /** Where a place stands, in hundredths of the map. */
-  const x = (step: number) => ((step + 0.5) / steps.length) * 100;
+  const way = chosen && open.find((to) => to.step === chosen.step && to.at === chosen.at);
   /** The matches played at the picked place: each try, when it took more than one. */
   const played = chosen && path[chosen.step] === chosen.at ? replays.filter((r) => r.run.step === chosen.step && (r.info.place ?? chosen.at) === chosen.at) : [];
-  const y = (step: number, at: number) => ((at + 0.5) / steps[step]!.places.length) * 100;
+
+  /** Where the player stands: at a place, or after the last one. None before the first. */
+  const last = here ? cleared : cleared - 1;
+  const stand = last < 0 ? undefined : { step: last, at: path[last]! };
+  const focus = [pointed, picked].find((spot) => spot && spot.step >= last) ?? stand;
+  const lit = onFrom(map, focus);
+  const pointing = focus?.step !== stand?.step || focus?.at !== stand?.at;
+
+  const acts = actsOf(map);
+  const now = acts.findIndex((act) => cleared <= act.to);
+  const shown = turned ?? (now < 0 ? acts.length - 1 : now);
+  const { from, to: end } = acts[shown]!;
+  /** An act is drawn from where it sets out: the start, or the boss before it. */
+  const columns = end - from + 2;
+  const rows = Math.max(1, ...steps.flatMap((step) => step.places.map((p) => (p.row ?? 0) + 1)));
+  /** Where a place stands, in hundredths of the map. */
+  const x = (step: number) => ((step - from + 1.5) / columns) * 100;
+  const y = (step: number, at: number) => {
+    const { row } = steps[step]!.places[at]!;
+    const count = steps[step]!.places.length;
+    if (count === 1) return 50;
+    if (row === undefined) return ((at + 0.5) / count) * 100;
+    // A little off true, so that it reads as a trail and not a grid.
+    return ((row + 0.5) / rows) * 100 + (((step * 7 + row * 5) % 3) - 1) * 1.2;
+  };
+
+  /** How the path between two places is drawn. */
+  function trail(step: number, at: number, next: number) {
+    if (path[step] === at && path[step + 1] === next) return "taken";
+    // From where the player stands to every next place, and on across a gap.
+    const opens = (step === last && path[step] === at && ahead.includes(next)) || (step === cleared && ahead.includes(at) && steps[step]!.places[at]!.kind === "pass");
+    if (opens && !pointing) return "open";
+    return lit.has(key(step, at)) && lit.has(key(step + 1, next)) ? (pointing ? "open" : "") : "off";
+  }
+
+  const turn = (act: number) => (setTurned(act), setPicked(undefined), setPointed(undefined));
 
   return (
     <div className="map">
+      {acts.length > 1 && (
+        <div className="map-acts">
+          {acts.map((_, i) => (
+            <button key={i} type="button" aria-pressed={i === shown} onClick={() => turn(i)}>
+              Act {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="map-scroll">
-        <div className="map-board" style={{ "--steps": steps.length } as CSSProperties}>
+        <div className="map-board" style={{ "--columns": columns, "--rows": rows } as CSSProperties}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {steps.flatMap((step, i) =>
-              step.places.flatMap((from, at) =>
-                from.links.map((to) => (
-                  <line key={`${i}-${at}-${to}`} className={path[i] === at && path[i + 1] === to ? "taken" : path[i] === at && i === cleared - 1 && open.includes(to) ? "open" : ""} x1={x(i)} y1={y(i, at)} x2={x(i + 1)} y2={y(i + 1, to)} />
-                )),
-              ),
+            {from === 0 &&
+              steps[0]!.places.map((_, at) => (
+                <line key={`start-${at}`} className={path[0] === at ? "taken" : !pointing && open.some((d) => d.step === 0 && d.at === at) ? "open" : lit.has(key(0, at)) ? (pointing ? "open" : "") : "off"} x1={x(-1)} y1={50} x2={x(0)} y2={y(0, at)} />
+              ))}
+            {steps.slice(0, end).flatMap((step, i) =>
+              i < from - 1
+                ? []
+                : step.places.flatMap((place, at) => place.links.map((next) => <line key={`${i}-${at}-${next}`} className={trail(i, at, next)} x1={x(i)} y1={y(i, at)} x2={x(i + 1)} y2={y(i + 1, next)} />)),
             )}
           </svg>
-          {steps.map((step, i) =>
-            step.places.map((node, at) => {
-              const taken = path[i] === at;
-              const now = taken && i === cleared;
-              const state = now ? "here" : taken ? "taken" : i < path.length ? "missed" : i === cleared && open.includes(at) ? "open" : "";
-              return (
-                <button
-                  key={`${i}-${at}`}
-                  type="button"
-                  className={`place is-${node.kind} ${state}`}
-                  style={{ left: `${x(i)}%`, top: `${y(i, at)}%` }}
-                  aria-pressed={chosen?.step === i && chosen.at === at}
-                  aria-label={`${step.match ? `Match ${step.match}` : "Stop"}: ${titleOf(node)}${now ? ", you are here" : taken ? ", visited" : state === "open" ? ", can be chosen" : ""}`}
-                  onClick={() => setPicked({ step: i, at })}
-                >
-                  <Picture place={node} />
-                  <span>{shortName(node)}</span>
-                </button>
-              );
-            }),
+          {from === 0 && (
+            <div className={`map-start ${last < 0 ? "here" : ""}`} style={{ left: `${x(-1)}%`, top: "50%" }} role="img" aria-label={last < 0 ? "Start, you are here" : "Start"}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 2h2v1h12l-3 5 3 5H7v9H5z" />
+              </svg>
+              <span>Start</span>
+            </div>
+          )}
+          {steps.slice(0, end + 1).flatMap((step, i) =>
+            i < from - 1
+              ? []
+              : step.places.map((node, at) => {
+                  // A route going by is only the line through where the place would be.
+                  if (node.kind === "pass") return null;
+                  const taken = path[i] === at;
+                  const stands = taken && i === last;
+                  const canGo = open.some((d) => d.step === i && d.at === at);
+                  const state = stands ? "here" : taken ? "taken" : canGo && !pointing ? "open" : !lit.has(key(i, at)) ? "off" : canGo ? "open" : "";
+                  const point = () => setPointed({ step: i, at });
+                  const leave = () => setPointed(undefined);
+                  return (
+                    <button
+                      key={`${i}-${at}`}
+                      type="button"
+                      className={`place is-${node.kind} ${state}`}
+                      style={{ left: `${x(i)}%`, top: `${y(i, at)}%` }}
+                      aria-pressed={chosen?.step === i && chosen.at === at}
+                      aria-label={`${step.match ? `Match ${step.match}` : "Stop"}: ${titleOf(node)}${stands ? ", you are here" : taken ? ", visited" : canGo ? ", can be chosen" : ""}`}
+                      onClick={() => setPicked({ step: i, at })}
+                      onPointerEnter={point}
+                      onPointerLeave={leave}
+                      onFocus={point}
+                      onBlur={leave}
+                    >
+                      <Picture place={node} />
+                      {shortName(node) && <span>{shortName(node)}</span>}
+                    </button>
+                  );
+                }),
           )}
         </div>
       </div>
@@ -95,10 +182,10 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
                 {titleOf(place)}
               </h2>
               <Detail run={run} place={place} known={path[chosen.step] === chosen.at} />
-              {!canGo && !isHere && open.length > 0 && <p>Choose where to go next among the lit places.</p>}
+              {!way && !isHere && open.length > 0 && <p>Choose where to go next among the glowing places.</p>}
               {/* It stays picked, which tells what was found there. */}
-              {canGo && (
-                <button type="button" className="done" onClick={() => (setPicked(chosen), onGo!(chosen.at))}>
+              {way && (
+                <button type="button" className="done" onClick={() => (setPicked(chosen), setTurned(undefined), onGo!(way))}>
                   Go here
                 </button>
               )}
@@ -125,7 +212,7 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
             {place.opponent && (place.kind !== "mystery" || path[chosen.step] === chosen.at) && <Scouting deck={place.opponent.deck} />}
           </>
         ) : (
-          <p>{open.length ? "Choose where to go next. The places you can reach are lit; click any place to see what is there." : "Click any place to see what is there."}</p>
+          <p>{open.length ? "Choose where to go next: the glowing places. Point at any place to see where it leads, and click it to see what is there." : "Click any place to see what is there."}</p>
         )}
       </section>
     </div>
@@ -137,7 +224,7 @@ function titleOf(place: Place) {
   if (kind === "boss") return `${opponent?.name ?? setName(opponent?.set)} (boss)`;
   if (kind === "past") return "Already behind you";
   if (kind === "match" || kind === "hard") return `${setName(opponent?.set)}${kind === "hard" ? " (hard)" : ""}`;
-  return { treasure: "Treasure", rest: "Rest", mystery: "Mystery" }[kind];
+  return { treasure: "Treasure", rest: "Rest", mystery: "Mystery", pass: "" }[kind];
 }
 
 const shortName = (place: Place) => (place.kind === "past" ? "" : ["match", "hard"].includes(place.kind) ? setName(place.opponent?.set) : place.kind === "boss" ? (place.opponent?.name ?? "Boss") : titleOf(place));

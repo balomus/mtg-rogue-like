@@ -119,6 +119,16 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Look:** opponents are shown by art from their best card, stops by icons, the path taken is highlighted.
   - **Runs from before the map** keep their match and opponent, and branch from there. Horde mode and more bosses are left for later.
 
+- **Easier run map** (2026-12-31): replaces the path widths, stops, hard matches and look above where they differ.
+  - **Look:** a trail, left to right: round art-only places joined by dotted lines. The places that can be chosen next are named; others show their name when pointed at or clicked. The routes on from a pointed-at or picked place light up and the rest dims.
+  - **Acts:** two, of 4 matches each, each on its own screen. Either can be looked at at any time; the map opens on the current one.
+  - **Shape:** up to 6 rows, as few as 2 or 3 in places, 1 or 2 links on from a place, so that a choice shuts other routes off, as in Slay the Spire.
+  - **Stops:** three stop columns per act, after matches 1, 2 and 3 of it. Every route gets 1 to 3 stops per act, and at most one rest. Still treasure, rest and mystery only.
+  - **Matches:** 8 on every route, bonus matches not counted. A route may be made easier by choosing it.
+  - **Hard matches:** about one match in five, never match 1.
+  - **Runs in progress** keep their places and links, drawn the new way.
+  - **Start:** a marker where the run sets out, leading to the first choices. Act 2 sets out from act 1's boss.
+  - A phone layout may later turn the trail upright.
 - **Unlocks between runs** (2026-12-31): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
   - **Sparks:** 1 for a normal or bonus match, 2 for a hard or boss match, none for a loss. Paid at once, once for each match of a run, and kept if the run is lost or abandoned.
   - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
@@ -258,10 +268,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Sessions since the last retro: 4
 
-**Agreed on 2026-12-31** ([ideas.md](ideas.md) 7 and 8), in this order. Both have open design choices, so grill the user first, then give a short plan and wait.
+**Agreed on 2026-12-31** ([ideas.md](ideas.md) 8): **a phone layout** (next), first just enough of the match screen to play, then the user tries a match on their phone, then the other screens.
+It has open design choices, so grill the user first, then give a short plan and wait.
 
-1. **An easier map to read** (next).
-2. **A phone layout**: first just enough of the match screen to play, then the user tries a match on their phone, then the other screens.
+The easier map ([ideas.md](ideas.md) 7) was built on 2026-12-31 and checked in headless Chrome at 1920x1080; it has not been played by hand.
+Numbers are under `map` in `content/run.json`, and are Claude's guesses: in particular `skipChance` 45 and `hardChance` 20. In a smaller window the map scrolls.
+Noticed and not done: the map shows art without naming its artist, which Scryfall's image rules ask for (see "Card data and art").
 
 Replays were built on 2026-12-31 and checked in headless Chrome; they have not been watched by hand. See [match-saving.md](match-saving.md).
 
@@ -271,8 +283,8 @@ Unlocks between runs were built on 2026-12-31 and checked in headless Chrome; th
 The run map was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand.
 
 - `src/run/map.ts` has its rules, `mapmaker.ts` draws it from the run's seed, `src/ui/Map.tsx` shows it and `src/ui/Nav.tsx` is the bar between matches. Numbers are under `map`, `coins` and `opponent` in `content/run.json`.
-- The whole map, with every deck and found pack, is in the save (127 KB early in a run). `settle()` brings a run without a map, or one played on in a tab with the old version, level with it.
-- Claude's guess, to judge by playing: a step from match 2 on has a hard match 70% of the time (`hardChance`).
+- A route going by a column of stops is a place of kind `pass`, which is never drawn or stopped at.
+- The whole map, with every deck and found pack, is in the save (185 KB early in a run). `settle()` brings a run without a map, or one played on in a tab with the old version, level with it.
 
 Several saved decks was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand. `parse()` in `save.ts` turns a save with one deck into "Deck 1".
 

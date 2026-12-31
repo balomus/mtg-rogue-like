@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { BUILT_IN, SETS } from "../src/run/content";
 import { size, fromEntries } from "../src/run/deck";
-import { choices, isBonus, placeOf, settle, type Place, type RunMap } from "../src/run/map";
-import { connect, makeMap } from "../src/run/mapmaker";
+import { choices, destinations, isBonus, placeOf, settle, type Place, type RunMap } from "../src/run/map";
+import { drawRoutes, makeMap } from "../src/run/mapmaker";
 import { checkPack } from "../src/run/pack";
 import { seeded } from "../src/run/random";
 import { parseMatch } from "../src/run/resume";
-import { finishMatch, goTo, RULES, startRun, takeTreasure, type Run } from "../src/run/run";
+import { finishMatch, goTo, RULES, startRun, takeTreasure, travel, type Run } from "../src/run/run";
 import { importSave, parse, serialize } from "../src/run/save";
 import { shopOpen } from "../src/run/shop";
 
@@ -36,55 +36,67 @@ beforeAll(async () => {
 }, 120_000);
 
 describe("a map", () => {
-  it("has eight matches and two stops on every path", () => {
+  it("has eight matches on every route, with 1 to 3 stops and at most one rest in each act", () => {
+    const counts = new Set<number>();
     for (const map of maps) {
+      expect(map.steps.map((step) => step.match)).toEqual([1, undefined, 2, undefined, 3, undefined, 4, 5, undefined, 6, undefined, 7, undefined, 8]);
       for (const path of paths(map)) {
         const kinds = path.map((at, step) => map.steps[step]!.places[at]!.kind);
-        expect(kinds).toHaveLength(10);
         expect(kinds.filter((kind) => ["match", "hard", "boss"].includes(kind))).toHaveLength(8);
-        expect([kinds[4], kinds[9]]).toEqual(["boss", "boss"]);
-      }
-      expect(map.steps.map((step) => step.match)).toEqual([1, 2, undefined, 3, 4, 5, 6, undefined, 7, 8]);
-    }
-  });
-
-  it("leaves no place out of reach, and crosses no paths", () => {
-    for (let from = 1; from <= 4; from++) {
-      for (let to = 1; to <= 4; to++) {
-        for (let seed = 0; seed < 50; seed++) {
-          const links = connect(from, to, seeded(seed));
-          expect(links.every((list) => list.length > 0)).toBe(true);
-          expect(new Set(links.flat()).size).toBe(to);
-          links.slice(1).forEach((list, i) => expect(Math.min(...list)).toBeGreaterThanOrEqual(Math.max(...links[i]!)));
+        expect([kinds[6], kinds[13]]).toEqual(["boss", "boss"]);
+        for (const act of [kinds.slice(0, 6), kinds.slice(7, 13)]) {
+          const stops = act.filter((kind, i) => i % 2 === 1 && kind !== "pass");
+          counts.add(stops.length);
+          expect(stops.filter((kind) => kind === "rest").length).toBeLessThanOrEqual(1);
         }
       }
     }
+    expect([...counts].sort()).toEqual([1, 2, 3]);
   });
 
-  it("has different sets in a step, and at most one hard match, from match 2", () => {
+  it("draws routes that cross nowhere, fork two ways at most and leave no place out of reach", () => {
+    let widest = 0;
+    for (const [lanes, fewest] of [[6, 2], [4, 4], [3, 1], [1, 1]] as const) {
+      for (let seed = 0; seed < 100; seed++) {
+        const { rows, links } = drawRoutes(6, lanes, fewest, seeded(seed));
+        for (const column of rows) {
+          expect(column.length).toBeGreaterThanOrEqual(fewest);
+          expect(column.length).toBeLessThanOrEqual(lanes);
+          widest = Math.max(widest, column.length);
+        }
+        links.forEach((column, c) => {
+          expect(column.every((list) => list.length === 1 || list.length === 2)).toBe(true);
+          expect(new Set(column.flat()).size).toBe(rows[c + 1]!.length);
+          column.slice(1).forEach((list, i) => expect(Math.min(...list)).toBeGreaterThanOrEqual(Math.max(...column[i]!)));
+        });
+      }
+    }
+    expect(widest).toBe(6);
+  });
+
+  it("has different sets in a step, and some hard matches, none of them the first", () => {
     let hard = 0;
+    let matches = 0;
     for (const { steps } of maps) {
       for (const { match, places } of steps) {
-        if (!match) {
-          expect(new Set(places.map((place) => place.kind)).size).toBe(places.length);
-          continue;
-        }
+        if (!match) continue;
         expect(new Set(places.map((place) => place.opponent!.set)).size).toBe(places.length);
         for (const { opponent } of places) {
           expect(size(fromEntries(opponent!.deck))).toBeGreaterThanOrEqual(40);
           expect(opponent!.deck.some(({ card }) => card.art === opponent!.art)).toBe(true);
         }
         const found = places.filter((place) => place.kind === "hard").length;
-        expect(found).toBeLessThanOrEqual(match === 1 ? 0 : 1);
-        hard += found;
+        if (match === 1) expect(found).toBe(0);
+        else if (places[0]!.kind !== "boss") (hard += found), (matches += places.length);
       }
     }
-    expect(hard).toBeGreaterThan(0);
+    expect(hard / matches).toBeGreaterThan(0.15);
+    expect(hard / matches).toBeLessThan(0.25);
   });
 
   it("holds every kind of stop and every outcome, and is the same for the same seed", async () => {
     const places = maps.flatMap((map) => map.steps.flatMap((step) => step.places));
-    expect(new Set(places.map((place) => place.kind)).size).toBe(6);
+    expect(new Set(places.map((place) => place.kind)).size).toBe(7);
     expect(new Set(places.map((place) => place.outcome)).size).toBe(5);
     for (const place of places.filter((p) => p.kind === "treasure")) expect(place.packs).toHaveLength(RULES.map.treasurePacks);
     expect(await makeMap(7)).toEqual(maps[7]);
@@ -107,8 +119,8 @@ describe("a run on the map", () => {
       for (const choose of [(o: number[]) => o[0]!, (o: number[]) => o.at(-1)!]) {
         const run = play(fresh(map), choose);
         expect(run).toMatchObject({ status: "won", match: 8 });
-        expect(run.map!.cleared).toBe(10);
-        expect(run.lives).toBeLessThanOrEqual(5);
+        expect(run.map!.cleared).toBe(14);
+        expect(run.lives).toBeLessThanOrEqual(9);
       }
     }
   });
@@ -125,29 +137,40 @@ describe("a run on the map", () => {
     expect(choices(finishMatch(lost, "won"))).toEqual(maps[0]!.steps[0]!.places[0]!.links);
   });
 
+  it("goes past a column of stops to the match beyond it", () => {
+    const map = structuredClone(maps[0]!);
+    const gap: Place = { kind: "pass", links: [0] };
+    map.steps[0]!.places[0]!.links = [0];
+    map.steps[1]!.places[0] = gap;
+    const run = finishMatch(goTo(fresh(map), 0), "won");
+    expect(destinations(run)).toEqual([{ step: 2, at: 0, via: 0 }]);
+    const there = travel(run, destinations(run)[0]!);
+    expect(there).toMatchObject({ match: 2, lives: run.lives, coins: run.coins, map: { path: [0, 0, 0], cleared: 2 } });
+    expect(there.opponent).toBe(map.steps[2]!.places[0]!.opponent);
+  });
+
   /** A run about to choose the first stop, where the place reached is this one. */
   const before = (place: Partial<Place>): Run => {
     const map = structuredClone(maps[0]!);
-    map.steps[2]!.places = [{ ...map.steps[2]!.places[0]!, opponent: undefined, outcome: undefined, packs: undefined, set: undefined, ...place }];
-    map.steps[1]!.places.forEach((p) => (p.links = [0]));
-    let run = fresh(map);
-    for (let i = 0; i < 2; i++) run = finishMatch(goTo(run, choices(run)[0]!), "won");
+    map.steps[1]!.places = [{ ...map.steps[1]!.places[0]!, opponent: undefined, outcome: undefined, packs: undefined, set: undefined, ...place }];
+    map.steps[0]!.places.forEach((p) => (p.links = [0]));
+    const run = finishMatch(goTo(fresh(map), 0), "won");
     return { ...run, coins: 0 };
   };
   const pack = () => maps.flatMap((m) => m.steps.flatMap((s) => s.places)).find((p) => p.kind === "treasure")!;
 
   it("gives what a stop has", () => {
-    expect(goTo(before({ kind: "rest" }), 0)).toMatchObject({ lives: 4, match: 3, map: { cleared: 3 } });
+    expect(goTo(before({ kind: "rest" }), 0)).toMatchObject({ lives: 4, match: 2, map: { cleared: 2 } });
     expect(goTo(before({ kind: "mystery", outcome: "life" }), 0)).toMatchObject({ lives: 4 });
-    expect(goTo(before({ kind: "mystery", outcome: "coins" }), 0)).toMatchObject({ coins: 100, map: { cleared: 3 } });
+    expect(goTo(before({ kind: "mystery", outcome: "coins" }), 0)).toMatchObject({ coins: 100, map: { cleared: 2 } });
     const { packs, set } = pack();
     const found = goTo(before({ kind: "mystery", outcome: "pack", packs: [packs![0]!], set }), 0);
-    expect(found).toMatchObject({ packs: [packs![0]], bought: [set], opened: 0, map: { cleared: 3 } });
+    expect(found).toMatchObject({ packs: [packs![0]], bought: [set], opened: 0, map: { cleared: 2 } });
 
     const at = goTo(before({ kind: "treasure", packs, set }), 0);
-    expect(at).toMatchObject({ coins: 0, map: { cleared: 2 } });
+    expect(at).toMatchObject({ coins: 0, map: { cleared: 1 } });
     expect(choices(at)).toEqual([]);
-    expect(takeTreasure(at, "coins")).toMatchObject({ coins: 150, packs: [], map: { cleared: 3 } });
+    expect(takeTreasure(at, "coins")).toMatchObject({ coins: 150, packs: [], map: { cleared: 2 } });
     const taken = takeTreasure(at, "packs");
     expect(taken).toMatchObject({ coins: 0, packs, bought: [set, set] });
     expect(taken.pool.reduce((sum, entry) => sum + entry.count, 0)).toBe(packs!.flat().length);
@@ -160,27 +183,26 @@ describe("a run on the map", () => {
     expect(isBonus(at)).toBe(true);
     expect(at.opponent).toEqual(opponent);
     expect(shopOpen(at)).toBe(true);
-    expect(finishMatch(at, "won")).toMatchObject({ coins: 150, lives: 3, match: 3, map: { cleared: 3 } });
+    expect(finishMatch(at, "won")).toMatchObject({ coins: 150, lives: 3, match: 2, map: { cleared: 2 } });
     const lost = finishMatch({ ...at, lives: 1 }, "lost");
-    expect(lost).toMatchObject({ coins: 0, lives: 1, match: 3, status: "playing", map: { cleared: 3 } });
+    expect(lost).toMatchObject({ coins: 0, lives: 1, match: 2, status: "playing", map: { cleared: 2 } });
     expect(lost.opponent).toBeUndefined();
     expect(finishMatch(at, "failed")).toBe(at);
   });
 
   it("pays more for a hard match", () => {
-    const map = maps.find((m) => m.steps[1]!.places.some((p) => p.kind === "hard"))!;
-    const way = paths(map).find((path) => map.steps[1]!.places[path[1]!]!.kind === "hard")!;
-    const run = goTo(finishMatch(goTo(fresh(map), way[0]!), "won"), way[1]!);
-    expect(finishMatch(run, "won").coins).toBe(275);
+    const map = structuredClone(maps[0]!);
+    map.steps[0]!.places[0]!.kind = "hard";
+    expect(finishMatch(goTo(fresh(map), 0), "won").coins).toBe(175);
   });
 
   it("tells a bonus match in progress from the match after it", () => {
     const { opponent } = maps[0]!.steps[0]!.places[0]!;
     const at = goTo(before({ kind: "mystery", outcome: "match", opponent }), 0);
-    const saved = (step?: number) => JSON.stringify({ version: 1, engine: "x", run: { seed: 1, match: 3, lives: 3, step }, decks: { player: { cards: [] }, opponent: { cards: [] } }, seed: 2, answers: [], checks: [] });
-    expect(parseMatch(saved(2), at)).toBeDefined();
+    const saved = (step?: number) => JSON.stringify({ version: 1, engine: "x", run: { seed: 1, match: 2, lives: 3, step }, decks: { player: { cards: [] }, opponent: { cards: [] } }, seed: 2, answers: [], checks: [] });
+    expect(parseMatch(saved(1), at)).toBeDefined();
     const after = finishMatch(at, "won");
-    expect(parseMatch(saved(2), goTo(after, choices(after)[0]!))).toBeUndefined();
+    expect(parseMatch(saved(1), goTo(after, choices(after)[0]!))).toBeUndefined();
     // One saved before there was a map.
     expect(parseMatch(saved(), at)).toBeDefined();
   });
@@ -241,12 +263,12 @@ describe("a run from before the map", () => {
       (m: any) => (m.steps = []),
       (m: any) => (m.steps[0].places[0].links = [7]),
       (m: any) => (m.steps[0].places[0].links = []),
-      (m: any) => delete m.steps[3].places[0].opponent,
+      (m: any) => delete m.steps[2].places[0].opponent,
       (m: any) => (m.steps[0].places[0].kind = "shop"),
       (m: any) => (m.path = [9]),
       (m: any) => (m.cleared = 5),
     ]) expect(parse(broken(change)), String(change)).toBeUndefined();
     expect(importSave(serialize(run), undefined, codes)).toHaveProperty("run");
-    expect(importSave(broken((m) => (m.steps[3].places[0].opponent.set = "XYZ")), undefined, codes)).toHaveProperty("problem");
+    expect(importSave(broken((m) => (m.steps[2].places[0].opponent.set = "XYZ")), undefined, codes)).toHaveProperty("problem");
   });
 });

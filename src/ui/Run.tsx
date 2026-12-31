@@ -10,7 +10,7 @@ import { openPack, type CardSet, type SetCard } from "../run/packs";
 import { seeded } from "../run/random";
 import { addReplay, parseReplays, REPLAYS_KEY, storeReplays, type Replay } from "../run/replays";
 import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
-import { activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
+import { approach, activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
 import { countMatch, countPack, countStop, holdCoins, newProgress, parseProgress, perks, PROGRESS_KEY, unlockedCharacters, type Progress } from "../run/unlocks";
@@ -472,7 +472,11 @@ export function Run() {
               <h1>Map</h1>
               {error && <p className="error">{error}</p>}
               {run.map ? (
-                <RunMap run={run} replays={replays.filter((r) => r.run.seed === run.seed)} playable={playable} onWatch={watch} onGo={(at) => (setProgress((now) => countStop(now, run, at)), moved(goTo(run, at)))} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
+                <RunMap run={run} replays={replays.filter((r) => r.run.seed === run.seed)} playable={playable} onWatch={watch} onGo={(to) => {
+                  const from = approach(run, to);
+                  setProgress((now) => countStop(now, from, to.at));
+                  moved(goTo(from, to.at));
+                }} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
               ) : error ? (
                 <button type="button" onClick={() => (setError(undefined), setTries(tries + 1))}>
                   Try again

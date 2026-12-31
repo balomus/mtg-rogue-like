@@ -3,14 +3,19 @@
 import type { SetCard } from "./packs";
 import type { Opponent, Run } from "./run";
 
-export const KINDS = ["match", "hard", "boss", "treasure", "rest", "mystery", "past"] as const;
+export const KINDS = ["match", "hard", "boss", "treasure", "rest", "mystery", "past", "pass"] as const;
 export const OUTCOMES = ["match", "coins", "pack", "life"] as const;
 
 export interface Place {
-  /** "past" is one a run went by before it had a map: what was there is not known. */
+  /**
+   * "past" is one a run went by before it had a map: what was there is not known.
+   * "pass" is nothing at all: a route that goes by a column of stops.
+   */
   kind: (typeof KINDS)[number];
   /** The places of the next step that can be reached from here. */
   links: number[];
+  /** How far down the map it is drawn. A map from before rows spaces each step's places evenly. */
+  row?: number;
   /** Whoever is played here. For a mystery, only when it holds a bonus match. */
   opponent?: Opponent;
   /** What a mystery holds. */
@@ -42,6 +47,24 @@ const reachable = ({ steps, path }: RunMap) => (path.length ? steps[path.length 
 
 /** The places of the next step the player may go to now. */
 export const choices = (run: Run): number[] => (!run.map || run.status !== "playing" || placeOf(run) || run.map.cleared >= run.map.steps.length ? [] : reachable(run.map));
+
+/** A place that can be gone to now: at the next step, or beyond the gap a route has there. */
+export interface Destination {
+  step: number;
+  at: number;
+  /** The gap that is passed on the way. */
+  via?: number;
+}
+
+export function destinations(run: Run): Destination[] {
+  const found = choices(run).map((at): Destination => {
+    const { steps, cleared } = run.map!;
+    const place = steps[cleared]!.places[at]!;
+    return place.kind === "pass" ? { step: cleared + 1, at: place.links[0]!, via: at } : { step: cleared, at };
+  });
+  // Two routes past the same column may end at the same place.
+  return found.filter((a, i) => found.findIndex((b) => b.step === a.step && b.at === a.at) === i);
+}
 
 /** Whether this is a bonus match: one try, and nothing to lose. */
 export const isBonus = (run: Run) => placeOf(run)?.kind === "mystery";
