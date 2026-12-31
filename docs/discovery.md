@@ -251,7 +251,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Sessions since the last retro: 3
 
-**Proposed:** replays ([ideas.md](ideas.md) 4), the last in the agreed order, or what playing by hand turns up.
+**Agreed on 2026-12-31:** replays ([ideas.md](ideas.md) 4), the last in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
 
 Unlocks between runs were built on 2026-12-31 and checked in headless Chrome; they have not been played by hand. Prices, goals and the character names are Claude's guesses.
 `src/run/unlocks.ts` has the rules, `content/unlocks.json` the list, `src/ui/Unlocks.tsx` and `Keep.tsx` the screens. A new kind of goal needs a total counted in `unlocks.ts`.

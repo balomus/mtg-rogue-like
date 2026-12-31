@@ -40,6 +40,8 @@ Ask before force-pushing, rewriting pushed history, deleting a remote branch, ma
 
 If a push is rejected, fetch and look at what changed. Do not force it.
 
+If the Deploy workflow fails at its publishing step, start a fresh run with `gh workflow run Deploy`. Re-running the failed one leaves two builds in it, and publishing then refuses both.
+
 ## First-time setup
 
 Skip this if `git remote -v` shows a GitHub remote.
