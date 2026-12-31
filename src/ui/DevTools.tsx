@@ -10,16 +10,20 @@ export const DEV = import.meta.env.DEV && new URLSearchParams(location.search).h
 interface Props {
   run: Run;
   setRun(change: (run: Run) => Run): void;
+  /** A match finished with these buttons counts towards unlocks. */
+  onFinish(outcome: "won" | "lost"): void;
+  onSparks(): void;
   show(screen: "map" | "deck"): void;
   onError(message: string): void;
 }
 
-export function DevTools({ run, setRun, show, onError }: Props) {
+export function DevTools({ run, setRun, onFinish, onSparks, show, onError }: Props) {
   const fail = (cause: Error) => onError(cause.message);
 
   /** As if the match had been played. */
   function finish(outcome: "won" | "lost") {
     const next = finishMatch(run, outcome);
+    onFinish(outcome);
     setRun(() => next);
     show("map");
   }
@@ -47,6 +51,9 @@ export function DevTools({ run, setRun, show, onError }: Props) {
       </button>
       <button type="button" onClick={() => setRun((now) => ({ ...now, lives: now.lives + 1 }))}>
         +1 life
+      </button>
+      <button type="button" onClick={onSparks}>
+        +50 sparks
       </button>
       <select aria-label="Go to match" value="" onChange={(event) => setRun((now) => settle({ ...now, match: Number(event.target.value), opponent: undefined }))}>
         <option value="">Go to match…</option>

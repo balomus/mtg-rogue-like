@@ -10,7 +10,7 @@ import { finishMatch, goTo, RULES, startRun, takeTreasure, type Run } from "../s
 import { importSave, parse, serialize } from "../src/run/save";
 import { shopOpen } from "../src/run/shop";
 
-const fresh = (map?: RunMap): Run => ({ ...startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] }), ...(map && { map }) });
+const fresh = (map?: RunMap): Run => ({ ...startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] }, { lives: 2 }), ...(map && { map }) });
 const codes = SETS.map((set) => set.code);
 
 /** Every way from the first step to the last. */

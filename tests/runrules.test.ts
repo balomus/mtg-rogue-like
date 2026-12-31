@@ -7,7 +7,7 @@ import { seeded } from "../src/run/random";
 import { finishMatch, opponentPacks, RULES, startRun, type Run } from "../src/run/run";
 import { parse, serialize } from "../src/run/save";
 
-const fresh = () => startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] });
+const fresh = () => startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] }, { lives: 2 });
 const facing = (run: Run): Run => ({ ...run, opponent: { set: "TRK", deck: [] } });
 
 describe("a run", () => {

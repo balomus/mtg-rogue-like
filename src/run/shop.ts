@@ -3,13 +3,13 @@
 import { cardKey, change, collect, fromEntries, isBasic, type Cards } from "./deck";
 import { openPack, type CardSet, type SetCard } from "./packs";
 import { seeded } from "./random";
-import { addPacks, RULES, type Run } from "./run";
+import { addPacks, RULES, startingLives, type Run } from "./run";
 
 /** How many copies of a card "sell extras" keeps. */
 export const KEEP = 4;
 
 /** Open once a match has been won or lost, and until the run is over. */
-export const shopOpen = (run: Run) => run.status === "playing" && (run.match > 1 || run.lives < RULES.lives);
+export const shopOpen = (run: Run) => run.status === "playing" && (run.match > 1 || run.lives < startingLives(run));
 
 /** The character's own sets. */
 const ownSets = (run: Run) => run.sets ?? [run.set];
@@ -40,7 +40,10 @@ export function buyPack(run: Run, set: CardSet): Run {
   return addPacks({ ...run, coins: run.coins - RULES.shop.packPrice }, set.code, [pack]);
 }
 
-export const sellPrice = (card: SetCard): number => (isBasic(card) ? 0 : ((RULES.shop.sell as Record<string, number>)[card.rarity] ?? 0));
+export function sellPrice(run: Run, card: SetCard): number {
+  const price = isBasic(card) ? 0 : ((RULES.shop.sell as Record<string, number>)[card.rarity] ?? 0);
+  return Math.round((price * (100 + (run.perks?.sellPay ?? 0))) / 100);
+}
 
 /** The cards that may be sold: all but the basic lands and those still in a sealed pack. */
 export function sellable(run: Run): Cards {
@@ -86,7 +89,7 @@ export function sell(run: Run, card: SetCard, count = 1): Run {
     const over = (picks.get(cardKey(card))?.count ?? 0) - left;
     return over > 0 ? { ...deck, picks: [...change(picks, card, -over).values()] } : deck;
   });
-  return { ...run, coins: run.coins + sold * sellPrice(card), pool: [...pool.values()], decks };
+  return { ...run, coins: run.coins + sold * sellPrice(run, card), pool: [...pool.values()], decks };
 }
 
 /** Copies beyond the fourth of a name, cheapest first. No deck's copies are among them. */
@@ -95,7 +98,7 @@ export function extras(run: Run): { card: SetCard; count: number }[] {
   const excess = new Map<string, number>();
   for (const { card, count } of run.pool) excess.set(card.name, (excess.get(card.name) ?? -KEEP) + count);
   return [...free]
-    .sort(([, a], [, b]) => sellPrice(a.card) - sellPrice(b.card))
+    .sort(([, a], [, b]) => sellPrice(run, a.card) - sellPrice(run, b.card))
     .flatMap(([, { card, count }]) => {
       const spare = Math.min(count, excess.get(card.name)!);
       if (spare <= 0) return [];

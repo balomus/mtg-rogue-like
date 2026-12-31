@@ -1,27 +1,34 @@
 // The start screen: continue or begin a run, move saves in and out, and load a content pack.
 import { useState } from "react";
-import { BUILT_IN, CHARACTERS, loadBuiltInSet, PACK, SETS } from "../run/content";
-import { checkPack, PACK_KEY } from "../run/pack";
+import { BUILT_IN, loadBuiltInSet, PACK, SETS } from "../run/content";
+import { checkPack, PACK_KEY, type Character } from "../run/pack";
 import { matchesOf, type Run } from "../run/run";
 import { importSave, SAVE_KEY, serialize } from "../run/save";
+import { parseProgress, type Progress } from "../run/unlocks";
+import { sparks } from "./Unlocks";
 
 /** How many of a pack's problems are listed at once. */
 const SHOWN = 8;
 
 interface Props {
   run?: Run;
+  /** The built-in ones, the pack's and those unlocked. */
+  characters: Character[];
+  progress: Progress;
+  onUnlocks(): void;
+  onProgress(progress: Progress): void;
   /** There was a saved run, but it could not be read. */
   broken?: boolean;
   error?: string;
   /** False while an older run is being given its map. */
   ready: boolean;
   onContinue(): void;
-  onBegin(character: (typeof CHARACTERS)[number]): void;
+  onBegin(character: Character): void;
   onAbandon(): void;
   onImport(run: Run): void;
 }
 
-export function Menu({ run, broken, error, ready, onContinue, onBegin, onAbandon, onImport }: Props) {
+export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport }: Props) {
   const [problems, setProblems] = useState<string[]>([]);
   const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
   const losing = run ? " Your current run will be abandoned." : "";
@@ -47,10 +54,18 @@ export function Menu({ run, broken, error, ready, onContinue, onBegin, onAbandon
     }
   }
 
-  function exportSave(run: Run) {
-    const address = URL.createObjectURL(new Blob([serialize(run)], { type: "application/json" }));
-    Object.assign(document.createElement("a"), { href: address, download: `mtg-roguelike-match-${run.match}.json` }).click();
+  function download(text: string, name: string) {
+    const address = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: address, download: name }).click();
     setTimeout(() => URL.revokeObjectURL(address), 1000);
+  }
+
+  async function readProgress(file: File) {
+    const imported = parseProgress(await file.text());
+    if (!imported) return setProblems(["This file is not saved progress, or it is damaged."]);
+    if (!window.confirm(`Replace your unlocks and sparks with those in "${file.name}"?`)) return;
+    setProblems([]);
+    onProgress(imported);
   }
 
   async function readSave(file: File) {
@@ -61,7 +76,7 @@ export function Menu({ run, broken, error, ready, onContinue, onBegin, onAbandon
     onImport(result.run);
   }
 
-  const character = run && CHARACTERS.find((c) => c.id === run.character);
+  const character = run && characters.find((c) => c.id === run.character);
   return (
     <main className="run start">
       {run ? (
@@ -84,7 +99,7 @@ export function Menu({ run, broken, error, ready, onContinue, onBegin, onAbandon
         <>
           <h1>Choose your character</h1>
           <div className="characters">
-            {CHARACTERS.map((character) => (
+            {characters.map((character) => (
               <button key={character.id} type="button" onClick={() => onBegin(character)}>
                 <b>{character.name}</b>
                 <span>{character.sets.map(setName).join(", ")}</span>
@@ -95,8 +110,17 @@ export function Menu({ run, broken, error, ready, onContinue, onBegin, onAbandon
         </>
       )}
       <div className="menu-actions">
+        <button type="button" onClick={onUnlocks}>
+          Unlocks ({sparks(progress.sparks)})
+        </button>
+        <button type="button" onClick={() => download(JSON.stringify(progress), "mtg-roguelike-progress.json")}>
+          Export progress
+        </button>
+        <FileButton label="Import progress" onFile={(file) => void readProgress(file)} />
+      </div>
+      <div className="menu-actions">
         {run && (
-          <button type="button" onClick={() => exportSave(run)}>
+          <button type="button" onClick={() => download(serialize(run), `mtg-roguelike-match-${run.match}.json`)}>
             Export save
           </button>
         )}

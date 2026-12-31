@@ -21,7 +21,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - Master of the Elements: Avatar: The Last Airbender
 - **Card pool:** all current Standard sets that stay after the January 2027 rotation, including the licensed ones. See "Card pool".
 - **Starting packs:** 6 packs from one set, like a prerelease. Each character has their own set.
-- **Lives:** 3 per run, to be adjusted through playtesting.
+- **Lives** (2026-12-31): a run starts with 1, and unlocks add up to 3 more (before this it was 3).
 - **Losing:** a lost match costs a life. You must beat an opponent to move on. With no lives left, the run ends and you start over.
 - **No way to rewatch matches** is needed.
 - **Coins:** starting values, to be adjusted through playtesting. See "Coin values".
@@ -112,11 +112,19 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Look:** opponents are shown by art from their best card, stops by icons, the path taken is highlighted.
   - **Runs from before the map** keep their match and opponent, and branch from there. Horde mode and more bosses are left for later.
 
+- **Unlocks between runs** (2026-12-31): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
+  - **Sparks:** 1 for a normal or bonus match, 2 for a hard or boss match, none for a loss. Paid at once, once for each match of a run, and kept if the run is lost or abandoned.
+  - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
+  - **Goals:** some unlocks cannot be bought until a goal is met. No two share a goal.
+  - **First ones:** lives (the second costs 1 spark, so one win buys it), starting coins, match pay, sale price, a 7th and 8th starting pack, keeping cards, and a character for each of the 11 other sets.
+  - **Keeping cards:** as a run is won, lost or abandoned, pick a card from it to start the next run with, whichever character. It is used up by that run. The run must have a match won. A second slot can be unlocked.
+  - **Progress** is stored apart from the run, and can be exported and imported.
+
 ## Run loop
 
 **Agreed on 2026-12-28.** A starting point that may change.
 
-- **Run shape:** 8 matches, bosses at 4 and 8, best of one, 20 life, 3 lives.
+- **Run shape:** 8 matches, bosses at 4 and 8, best of one, 20 life, 1 life plus unlocked ones.
 - **After a win:** collect coins (see "Coin values"), visit the shop, face the next opponent.
 - **After a loss:** collect coins, visit the shop, face the same opponent with the same deck. The payout is kept low, so that winning is what pays.
 - **Closing the tab mid-match** loses nothing: Continue resumes it. See [match-saving.md](match-saving.md).
@@ -241,9 +249,12 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 2
+Sessions since the last retro: 3
 
-**Proposed:** unlocks between runs ([ideas.md](ideas.md) 2), next in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
+**Proposed:** replays ([ideas.md](ideas.md) 4), the last in the agreed order, or what playing by hand turns up.
+
+Unlocks between runs were built on 2026-12-31 and checked in headless Chrome; they have not been played by hand. Prices, goals and the character names are Claude's guesses.
+`src/run/unlocks.ts` has the rules, `content/unlocks.json` the list, `src/ui/Unlocks.tsx` and `Keep.tsx` the screens. A new kind of goal needs a total counted in `unlocks.ts`.
 
 The run map was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand.
 

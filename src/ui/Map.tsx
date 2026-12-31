@@ -13,7 +13,7 @@ const lives = (n: number) => `${n} ${n === 1 ? "life" : "lives"}`;
 const packs = (place: Place) => `${place.packs!.length} ${setName(place.set)} ${place.packs!.length === 1 ? "pack" : "packs"}`;
 
 /** What a bonus match is worth, said before and during it. */
-export const BONUS = `Win ${RULES.coins.bonusWin} coins, or move on without losing a life.`;
+export const bonusTerms = (run: Run) => `Win ${Math.round((RULES.coins.bonusWin * (100 + (run.perks?.winPay ?? 0))) / 100)} coins, or move on without losing a life.`;
 
 /** The art of the opponent's best card. A deck from an older save has none named, so its rarest will do. */
 function artOf({ art, deck }: Opponent) {
@@ -86,7 +86,7 @@ export function RunMap({ run, onGo, onTake, onDeck }: Props) {
                 {steps[chosen.step]!.match ? `Match ${steps[chosen.step]!.match}: ` : ""}
                 {titleOf(place)}
               </h2>
-              <Detail place={place} known={path[chosen.step] === chosen.at} />
+              <Detail run={run} place={place} known={path[chosen.step] === chosen.at} />
               {!canGo && !isHere && open.length > 0 && <p>Choose where to go next among the lit places.</p>}
               {/* It stays picked, which tells what was found there. */}
               {canGo && (
@@ -131,7 +131,7 @@ function titleOf(place: Place) {
 const shortName = (place: Place) => (place.kind === "past" ? "" : ["match", "hard"].includes(place.kind) ? setName(place.opponent?.set) : place.kind === "boss" ? (place.opponent?.name ?? "Boss") : titleOf(place));
 
 /** What is known of a place. A mystery keeps its secret until it has been visited. */
-function Detail({ place, known }: { place: Place; known: boolean }) {
+function Detail({ run, place, known }: { run: Run; place: Place; known: boolean }) {
   const { coins, opponent } = RULES;
   switch (place.kind) {
     case "past":
@@ -144,10 +144,10 @@ function Detail({ place, known }: { place: Place; known: boolean }) {
       );
     case "rest":
       if (known) return <p>You gained a life.</p>;
-      return <p>Gain a life, even beyond the {RULES.lives} you start with.</p>;
+      return <p>Gain a life, even beyond those you start with.</p>;
     case "mystery":
       if (!known) return <p>Coins, a pack, a life, or a bonus match against a weaker opponent. You find out by going there.</p>;
-      if (place.outcome === "match") return <p>A bonus match against a {setName(place.opponent!.set)} deck. {BONUS}</p>;
+      if (place.outcome === "match") return <p>A bonus match against a {setName(place.opponent!.set)} deck. {bonusTerms(run)}</p>;
       return <p>You found {place.outcome === "coins" ? `${coins.mystery} coins` : place.outcome === "life" ? lives(1) : packs(place)}.</p>;
     default:
       return (
