@@ -4,3 +4,5 @@ dist/
 .env.local
 .claude/settings.local.json
 vendor/
+# Attachments of bug reports, fetched by scripts/get-report.mjs. They are private.
+reports/
