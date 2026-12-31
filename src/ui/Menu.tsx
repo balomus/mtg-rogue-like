@@ -116,6 +116,17 @@ export function Menu({ run, broken, error, onContinue, onBegin, onAbandon, onImp
           {problems.length > SHOWN + 1 && <p>…and {problems.length - SHOWN - 1} more.</p>}
         </div>
       )}
+      <footer className="notice-line">
+        <p>
+          MTG Roguelike is unofficial Fan Content permitted under the{" "}
+          <a href="https://company.wizards.com/en/legal/fancontentpolicy" target="_blank" rel="noreferrer">Fan Content Policy</a>. Not approved/endorsed by Wizards. Portions of the
+          materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+        </p>
+        <p>
+          Free software under AGPL-3.0:{" "}
+          <a href="https://github.com/balomus/mtg-rogue-like" target="_blank" rel="noreferrer">source code and credits</a>
+        </p>
+      </footer>
     </main>
   );
 }

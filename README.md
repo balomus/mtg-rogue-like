@@ -2,7 +2,9 @@
 
 A free, single-player web game: open booster packs, build a 40-card deck, and fight your way through a run of computer opponents in real games of Magic: The Gathering.
 
-**Status:** early development. Locally, you can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. Between matches a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). Saves can be exported and imported, and your own characters, sets, bosses and settings can be loaded as a [content pack](docs/content-packs.md). See [docs/discovery.md](docs/discovery.md).
+**Play it:** <https://balomus.github.io/mtg-rogue-like/> (a desktop browser, ideally Chrome; the first visit downloads tens of megabytes).
+
+**Status:** early development. You can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. Between matches a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). Saves can be exported and imported, and your own characters, sets, bosses and settings can be loaded as a [content pack](docs/content-packs.md). See [docs/discovery.md](docs/discovery.md).
 
 ## Development
 
@@ -21,7 +23,13 @@ The card lists and booster odds in [content/sets/](content/sets/) are generated:
 
 To change the engine build, edit [engine/modify.py](engine/modify.py) or the workflow, and raise the number in [engine/VERSION](engine/VERSION). Pushing that builds it and publishes a new release.
 
+## Publishing
+
+Every push to `main` is checked, built and published by [the Deploy workflow](.github/workflows/deploy.yml).
+
 ## Credits
+
+[coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) 0.1.7 by Guido Zuidhof (MIT) is copied into [public/](public/coi-serviceworker.js).
 
 Card lists and booster odds come from [MTGJSON](https://mtgjson.com/) (MIT). Pack pictures load from [TCGplayer](https://www.tcgplayer.com/) and are not part of this project.
 
