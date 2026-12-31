@@ -4,7 +4,7 @@ import type { SetCard } from "../src/run/packs";
 import { finishMatch, startRun, winCoins, type Run } from "../src/run/run";
 import { parse, serialize } from "../src/run/save";
 import { sell, sellPrice, shopOpen } from "../src/run/shop";
-import { buy, canBuy, countMatch, countPack, countStop, keepSlots, newProgress, parseProgress, perks, toggle, unlockedCharacters, UNLOCKS, type Progress } from "../src/run/unlocks";
+import { buy, canBuy, countMatch, countPack, countStop, newProgress, parseProgress, perks, toggle, unlockedCharacters, UNLOCKS, type Progress } from "../src/run/unlocks";
 
 const start = { seed: 1, character: "captain", set: "TRK", packs: [], pool: [] };
 const fresh = () => startRun(start);
@@ -109,13 +109,6 @@ describe("a run with unlocks", () => {
     expect(sellPrice(run, card)).toBe(38);
     expect(sell(run, card).coins).toBe(38);
     expect(parse(serialize(run))).toEqual(run);
-  });
-
-  it("lets a card be kept only after a win", () => {
-    const owner = rich({ owned: ["carry-1"] });
-    expect(keepSlots(owner, fresh())).toBe(0);
-    expect(keepSlots(owner, finishMatch(fresh(), "won"))).toBe(1);
-    expect(keepSlots(newProgress(), finishMatch(fresh(), "won"))).toBe(0);
   });
 });
 

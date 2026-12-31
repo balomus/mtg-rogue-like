@@ -1,10 +1,9 @@
 // Picking the cards to keep, as a run ends.
 import { useState } from "react";
-import { cardKey } from "../run/deck";
+import { cardKey, isBasic } from "../run/deck";
 import { rarityRank } from "../run/group";
 import type { SetCard } from "../run/packs";
 import type { Run } from "../run/run";
-import { sellable } from "../run/shop";
 import { Preview } from "./Preview";
 import { Printed } from "./Printed";
 
@@ -20,9 +19,9 @@ export function Keep({ run, slots, onKeep, onBack }: Props) {
   /** Places in the list of copies. */
   const [picked, setPicked] = useState<string[]>([]);
   const [search, setSearch] = useState("");
-  // What could be sold can be kept: not the basic lands, nor what is still sealed.
+  // The whole collection but the basic lands, which are free anyway.
   // A card owned more than once is listed as often as there are slots for it.
-  const copies = [...sellable(run).values()].flatMap(({ card, count }) => Array.from({ length: Math.min(count, slots) }, (_, i) => ({ card, id: `${cardKey(card)}/${i}` })));
+  const copies = run.pool.filter(({ card }) => !isBasic(card)).flatMap(({ card, count }) => Array.from({ length: Math.min(count, slots) }, (_, i) => ({ card, id: `${cardKey(card)}/${i}` })));
   const shown = copies
     .filter(({ card }) => `${card.name} ${card.type}`.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => rarityRank(b.card) - rarityRank(a.card) || a.card.name.localeCompare(b.card.name));

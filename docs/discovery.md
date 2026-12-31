@@ -117,7 +117,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
   - **Goals:** some unlocks cannot be bought until a goal is met. No two share a goal.
   - **First ones:** lives (the second costs 1 spark, so one win buys it), starting coins, match pay, sale price, a 7th and 8th starting pack, keeping cards, and a character for each of the 11 other sets.
-  - **Keeping cards:** as a run is won, lost or abandoned, pick a card from it to start the next run with, whichever character. It is used up by that run. The run must have a match won. A second slot can be unlocked.
+  - **Keeping cards:** whenever a run ends or is replaced, however far it got, pick any card from its collection to start the next run with, whichever character. It is used up by that run, and can be picked again from it. No win is needed: the user chose this on 2026-12-31, knowing a card can be fished for by abandoning runs. A second slot can be unlocked.
   - **Progress** is stored apart from the run, and can be exported and imported.
 
 ## Run loop

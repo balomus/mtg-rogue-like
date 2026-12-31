@@ -20,7 +20,7 @@ function effectOf({ effect, sets }: Unlock): string {
     startingPacks && `${startingPacks} more starting pack`,
     winPay && `Won matches pay ${winPay}% more`,
     sellPay && `Cards sell for ${sellPay}% more`,
-    carry && `Keep ${carry} more card from a finished run for the next`,
+    carry && `Keep ${carry} more card from a run you finish or give up, for the next`,
   ]
     .filter(Boolean)
     .join(". ");

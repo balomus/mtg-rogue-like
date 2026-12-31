@@ -26,9 +26,11 @@ interface Props {
   onBegin(character: Character): void;
   onAbandon(): void;
   onImport(run: Run): void;
+  /** Before the run is thrown away some other way. */
+  onLeave(then: () => void): void;
 }
 
-export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport }: Props) {
+export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport, onLeave }: Props) {
   const [problems, setProblems] = useState<string[]>([]);
   const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
   const losing = run ? " Your current run will be abandoned." : "";
@@ -38,7 +40,7 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
     const { pack, problems } = await checkPack(text, BUILT_IN, loadBuiltInSet);
     if (!pack) return setProblems([`"${file.name}" was not loaded.`, ...problems]);
     if (run && !window.confirm(`Load "${pack.name}"?${losing}`)) return;
-    use(JSON.stringify(pack));
+    onLeave(() => use(JSON.stringify(pack)));
   }
 
   /** Changes the content pack, which ends the run, and starts the game again with it. */
@@ -127,7 +129,7 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
         <FileButton label="Import save" onFile={(file) => void readSave(file)} />
         <FileButton label="Load content pack" onFile={(file) => void load(file)} />
         {PACK && (
-          <button type="button" onClick={() => window.confirm(`Remove the content pack?${losing}`) && use(undefined)}>
+          <button type="button" onClick={() => window.confirm(`Remove the content pack?${losing}`) && onLeave(() => use(undefined))}>
             Remove content pack
           </button>
         )}

@@ -115,8 +115,6 @@ export const countPack = (progress: Progress, run: Run) => count(progress, `${ru
 export const holdCoins = (progress: Progress, coins: number): Progress =>
   coins > (progress.stats.coinsHeld ?? 0) ? { ...progress, stats: { ...progress.stats, coinsHeld: coins } } : progress;
 
-/** How many cards may be kept from a run that is ending. It must have a match won. */
-export const keepSlots = (progress: Progress, run: Run) => (run.match > 1 || run.status === "won" ? perks(progress).carry : 0);
 
 export function parseProgress(text: string): Progress | undefined {
   let value: unknown;

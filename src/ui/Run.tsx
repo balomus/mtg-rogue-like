@@ -6,13 +6,13 @@ import { collect, fromEntries, toDeck } from "../run/deck";
 import engine from "../../engine/VERSION?raw";
 import { isBonus, placeOf, settle } from "../run/map";
 import { makeMap } from "../run/mapmaker";
-import { openPack, type CardSet } from "../run/packs";
+import { openPack, type CardSet, type SetCard } from "../run/packs";
 import { seeded } from "../run/random";
 import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
 import { activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
-import { countMatch, countPack, countStop, holdCoins, keepSlots, newProgress, parseProgress, perks, PROGRESS_KEY, unlockedCharacters, type Progress } from "../run/unlocks";
+import { countMatch, countPack, countStop, holdCoins, newProgress, parseProgress, perks, PROGRESS_KEY, unlockedCharacters, type Progress } from "../run/unlocks";
 import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
 import { Decks } from "./Decks";
@@ -91,8 +91,8 @@ export function Run() {
   const [opening, setOpening] = useState<number>();
   const [progress, setProgress] = useState(readProgress);
   const [unlocking, setUnlocking] = useState(false);
-  /** Choosing what to keep, on the way out of a run. */
-  const [keeping, setKeeping] = useState(false);
+  /** Choosing what to keep, on the way out of a run, and what to do after. */
+  const [keeping, setKeeping] = useState<{ then(): void }>();
   const set = useSet(run && packSet(run, run.opened), setError);
   const lands = useSet(run && activeDeck(run).lands, setError);
 
@@ -171,19 +171,36 @@ export function Run() {
     setScreen("menu");
     setOpening(undefined);
     setError(undefined);
-    setKeeping(false);
+    setKeeping(undefined);
   }
 
-  /** Ends the run, offering to keep a card from it first. */
-  const finish = () => (run && keepSlots(progress, run) ? setKeeping(true) : end());
+  const slots = perks(progress).carry;
+  /** Every way out of a run comes through here, so that a card can always be kept from it. */
+  const leaveRun = (then: () => void) => (run && slots ? setKeeping({ then }) : then());
+  const finish = () => leaveRun(end);
+
+  function keep(cards: SetCard[], then: () => void) {
+    // Cards of a content pack's own sets wait for that pack. Any other goes to whatever run is next.
+    const own = cards.some((card) => PACK?.sets?.some((set) => set.code === card.set));
+    const next = { ...progress, kept: cards, keptPack: own ? PACK?.name : undefined };
+    try {
+      // At once, as what follows may reload the page.
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+    } catch {
+      // Reported by the effect that saves it.
+    }
+    setProgress(next);
+    setKeeping(undefined);
+    then();
+  }
 
   if (run && keeping) {
     return (
       <Keep
         run={run}
-        slots={keepSlots(progress, run)}
-        onKeep={(cards) => (setProgress((now) => ({ ...now, kept: cards, keptPack: run.pack })), end())}
-        onBack={() => setKeeping(false)}
+        slots={slots}
+        onKeep={(cards) => keep(cards, keeping.then)}
+        onBack={() => setKeeping(undefined)}
       />
     );
   }
@@ -209,7 +226,8 @@ export function Run() {
         }}
         onBegin={(character) => void begin(character)}
         onAbandon={finish}
-        onImport={(imported) => (end(), setRun(imported))}
+        onImport={(imported) => leaveRun(() => (end(), setRun(imported)))}
+        onLeave={leaveRun}
       />
     );
   }
