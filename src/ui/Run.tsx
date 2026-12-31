@@ -9,15 +9,17 @@ import { buildOpponent } from "../run/opponent";
 import { openPack, type CardSet } from "../run/packs";
 import { seeded } from "../run/random";
 import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
-import { finishMatch, isBoss, RULES, startRun, type Run as RunState } from "../run/run";
+import { activeDeck, editDeck, finishMatch, isBoss, RULES, startRun, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
-import { buyPack, packSet, sell, sellExtras, shopOpen, shopSets } from "../run/shop";
+import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
 import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
+import { Decks } from "./Decks";
 import { DEV, DevTools } from "./DevTools";
 import { Menu } from "./Menu";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
+import { Scouting } from "./Scouting";
 import { Shop } from "./Shop";
 import { startMatch } from "./store";
 
@@ -69,7 +71,7 @@ export function Run() {
   /** The first of the bought packs being opened now. */
   const [opening, setOpening] = useState<number>();
   const set = useSet(run && packSet(run, run.opened), setError);
-  const lands = useSet(run?.lands, setError);
+  const lands = useSet(run && activeDeck(run).lands, setError);
 
   useEffect(() => {
     if (!run) return;
@@ -144,7 +146,8 @@ export function Run() {
     );
   }
 
-  const build: Build | undefined = lands && { picks: fromEntries(run.picks), manual: run.manual, lands, layout: run.layout };
+  const deck = activeDeck(run);
+  const build: Build | undefined = lands && { picks: fromEntries(deck.picks), manual: deck.manual, lands, layout: run.layout };
   const opponent = run.opponent;
 
   /** Resumes the saved match if there is one, and otherwise starts a new one. */
@@ -235,6 +238,7 @@ export function Run() {
         </p>
       )}
       <p>{opponent ? `Opponent plays ${SETS.find((s) => s.code === opponent.set)?.name}` : "Finding an opponent…"}</p>
+      {opponent && <Scouting deck={opponent.deck} />}
       {error && <p className="error">{error}</p>}
     </section>
   );
@@ -275,16 +279,22 @@ export function Run() {
           onOpen={() => setOpening(run.opened)}
           onSell={(card) => setRun((now) => now && sell(now, card))}
           onSellExtras={() => setRun((now) => now && sellExtras(now))}
+          onSellUnused={() => setRun((now) => now && sellUnused(now))}
           onDone={() => setScreen("deck")}
         />
       ) : (
         <Builder
           pool={fromEntries(run.pool)}
           build={build}
-          setBuild={(next) => change({ picks: [...next.picks.values()], manual: next.manual, lands: next.lands.code, layout: next.layout })}
+          setBuild={(next) => {
+            // Until this deck's lands have loaded, the last deck's set is still here and must not be saved to it.
+            const art = next.lands === build.lands ? deck.lands : next.lands.code;
+            setRun({ ...editDeck(run, { picks: [...next.picks.values()], manual: next.manual, lands: art }), layout: next.layout });
+          }}
+          decks={<Decks run={run} setRun={setRun} />}
           onPlay={play}
           status={status}
-          ready={!!opponent}
+          ready={!!opponent && build.lands.code === deck.lands}
         />
       )}
       {DEV && !starting && opening === undefined && (

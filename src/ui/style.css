@@ -261,6 +261,11 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .run-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid #3a4652; }
 .run-status h2, .run-status p { margin: 0; }
 .run-status p { width: 100%; }
+.run-status .scouting { width: 100%; }
+.curve { display: flex; gap: 4px; margin-top: 6px; text-align: center; font-size: 0.85em; }
+.curve div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+.curve i { display: block; background: #4fa3ff; border-radius: 2px 2px 0 0; }
+.curve b { border-top: 1px solid #3a4652; font-weight: 400; color: #8b98a5; }
 .grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .card.printed { display: block; width: var(--printed); cursor: pointer; }
 
@@ -312,6 +317,7 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .builder .cards { min-height: 0; overflow: auto; padding: 2px; }
 .builder h2, .builder aside h3, .builder aside p { margin: 0; }
 .builder .cards header { position: sticky; top: -2px; z-index: 2; margin: 0 0 8px; padding: 6px 0; background: #14181d; }
+.builder .decks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
 .builder .cards header.filters { margin-top: 24px; border-top: 1px solid #3a4652; }
 .columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
 .column { width: var(--column); }

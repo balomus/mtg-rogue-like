@@ -33,11 +33,13 @@ interface Props {
   onPlay(): void;
   /** Where the run stands, above the rest of the side column. */
   status?: ReactNode;
+  /** The choice of saved decks, above this one. */
+  decks?: ReactNode;
   /** False while there is no one to play yet. */
   ready?: boolean;
 }
 
-export function Builder({ pool, build, setBuild, onPlay, status, ready = true }: Props) {
+export function Builder({ pool, build, setBuild, onPlay, status, decks, ready = true }: Props) {
   const [colors, setColors] = useState<string[]>([]);
   const [type, setType] = useState("");
   const [search, setSearch] = useState("");
@@ -77,6 +79,7 @@ export function Builder({ pool, build, setBuild, onPlay, status, ready = true }:
     <main className="run builder">
       <section className="cards">
         <header>
+          {decks}
           <label>
             Sort by{" "}
             <select value={build.layout} onChange={(event) => setBuild({ ...build, layout: event.target.value as Layout })}>
