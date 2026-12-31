@@ -58,7 +58,16 @@ If writing it fails (storage full), the match goes on and only resuming is lost.
 - The brief damage number beside a life total.
 - "End turn" and targets picked but not yet sent: the game asks again. "Full control" resets on reload, as it does today.
 - Exported saves do not include a match in progress.
-- Watching replays and undo. The same data could serve both later.
+- Undo. The same data could serve it later.
+
+## Replays
+
+Built on 2026-12-31. A finished match's saved entry is kept, with its result, in `mtg-roguelike-replays` (`src/run/replays.ts`): every match of the last two runs.
+
+- Watching sends the record to a new engine and asks nobody (`watch` in `src/engine/match.ts`). The screen paces the boards, with pause and speed.
+- The engine shows every hand while watching. Its check of the game still leaves them hidden, so the record matches.
+- A record only plays on the engine build that made it. To look into one from an older build, check out a commit whose `engine/VERSION` names it.
+- Bug reports attach the kept replays. `node scripts/get-report.mjs <issue>` writes `attachments.json`, which "Load report (dev)" on the start screen takes (dev server, `?dev`).
 
 ## Checked
 

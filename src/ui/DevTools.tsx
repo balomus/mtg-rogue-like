@@ -3,9 +3,26 @@ import { bossOpponent } from "../run/boss";
 import { BOSSES, loadSet, RULES } from "../run/content";
 import { isBonus, placeOf, settle } from "../run/map";
 import { finishMatch, type Run } from "../run/run";
+import { REPLAYS_KEY } from "../run/replays";
+import { MATCH_KEY } from "../run/resume";
+import { SAVE_KEY } from "../run/save";
 
 /** Always false in a built game, which leaves all of this out of it. */
 export const DEV = import.meta.env.DEV && new URLSearchParams(location.search).has("dev");
+
+/**
+ * Puts back what came with a bug report (`attachments.json` from scripts/get-report.mjs):
+ * Continue then carries on its unfinished match, and its replays can be watched.
+ */
+export function loadReport(text: string) {
+  const { run, match, replays } = JSON.parse(text) as { run?: string; match?: string; replays?: unknown[] };
+  if (!run && !replays) throw new Error("it holds neither a run nor replays");
+  const put = (key: string, value: string | undefined) => (value ? localStorage.setItem(key, value) : localStorage.removeItem(key));
+  put(SAVE_KEY, run);
+  put(MATCH_KEY, match);
+  put(REPLAYS_KEY, replays && JSON.stringify(replays));
+  location.reload();
+}
 
 interface Props {
   run: Run;

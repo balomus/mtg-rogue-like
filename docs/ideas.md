@@ -59,6 +59,8 @@ Close the tab on turn 4, reopen, choose to continue, and be exactly where you we
 
 ## 4. Replays
 
+**Built on 2026-12-31:** see "Replays" under "Decisions" in [discovery.md](discovery.md). Stepping through a replay is not built.
+
 Watch a match back: to see why you lost, how a combo worked, why a creature died, and to help with bug reports. How hard?
 
 **Notes**

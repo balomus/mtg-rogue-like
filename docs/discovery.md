@@ -23,7 +23,14 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Starting packs:** 6 packs from one set, like a prerelease. Each character has their own set.
 - **Lives** (2026-12-31): a run starts with 1, and unlocks add up to 3 more (before this it was 3).
 - **Losing:** a lost match costs a life. You must beat an opponent to move on. With no lives left, the run ends and you start over.
-- **No way to rewatch matches** is needed.
+- **Replays** (2026-12-31): finished matches can be watched again. This replaces "no way to rewatch matches is needed".
+  - **Kept:** every match of the current run and of the previous one. A run pushes out the previous one only once it has a finished match.
+  - **Opened from:** the match result screen, a completed node on the map, and a list on the start screen.
+  - **Controls:** play, pause and speed (1x, 2x, 4x). Stepping and turn jumps are left out for now.
+  - **Opponent's hand:** face up in replays, with a switch to hide it. Live matches are unchanged.
+  - **Engine updates:** older replays stay listed, marked as from an older version, and cannot be played in the game.
+  - **Bug reports** attach every kept replay and the match in progress, dropping the oldest if too large. A crashed match's record is kept too.
+  - **Developer tool:** loads a report's attachments, to watch its replays or carry on its unfinished match. No replay export or import for players.
 - **Coins:** starting values, to be adjusted through playtesting. See "Coin values".
 - **Selling:** players can sell cards for coins. Buying single cards is left out for now.
 - **Opponents:** early ones build decks from simulated packs, later ones use stronger ready-made decks. See "Opponent decks".
@@ -251,7 +258,9 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Sessions since the last retro: 3
 
-**Agreed on 2026-12-31:** replays ([ideas.md](ideas.md) 4), the last in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
+Nothing is agreed next. The agreed order in [ideas.md](ideas.md) is finished.
+
+Replays were built on 2026-12-31 and checked in headless Chrome; they have not been watched by hand. See [match-saving.md](match-saving.md).
 
 Unlocks between runs were built on 2026-12-31 and checked in headless Chrome; they have not been played by hand. Prices, goals and the character names are Claude's guesses.
 `src/run/unlocks.ts` has the rules, `content/unlocks.json` the list, `src/ui/Unlocks.tsx` and `Keep.tsx` the screens. A new kind of goal needs a total counted in `unlocks.ts`.

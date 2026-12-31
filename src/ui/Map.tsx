@@ -5,7 +5,9 @@ import { SETS } from "../run/content";
 import { isLand } from "../run/deck";
 import { rarityRank } from "../run/group";
 import { choices, placeOf, type Place } from "../run/map";
+import type { Replay } from "../run/replays";
 import { RULES, type Opponent, type Run } from "../run/run";
+import { WatchButton } from "./Replays";
 import { Scouting } from "./Scouting";
 
 const setName = (code: string | undefined) => SETS.find((set) => set.code === code)?.name ?? code;
@@ -27,9 +29,13 @@ interface Props {
   onGo?(at: number): void;
   onTake?(what: "coins" | "packs"): void;
   onDeck?(): void;
+  /** This run's finished matches. Left out during a match, as is `onWatch`. */
+  replays?: Replay[];
+  playable?(replay: Replay): boolean;
+  onWatch?(replay: Replay): void;
 }
 
-export function RunMap({ run, onGo, onTake, onDeck }: Props) {
+export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWatch }: Props) {
   const [picked, setPicked] = useState<{ step: number; at: number }>();
   const { steps, path, cleared } = run.map!;
   const here = placeOf(run);
@@ -40,6 +46,8 @@ export function RunMap({ run, onGo, onTake, onDeck }: Props) {
   const canGo = !!chosen && chosen.step === cleared && open.includes(chosen.at);
   /** Where a place stands, in hundredths of the map. */
   const x = (step: number) => ((step + 0.5) / steps.length) * 100;
+  /** The matches played at the picked place: each try, when it took more than one. */
+  const played = chosen && path[chosen.step] === chosen.at ? replays.filter((r) => r.run.step === chosen.step) : [];
   const y = (step: number, at: number) => ((at + 0.5) / steps[step]!.places.length) * 100;
 
   return (
@@ -109,6 +117,10 @@ export function RunMap({ run, onGo, onTake, onDeck }: Props) {
                   Prepare your deck
                 </button>
               )}
+              {onWatch &&
+                played.map((replay, i) => (
+                  <WatchButton key={replay.info.at} replay={replay} label={played.length > 1 ? `Watch attempt ${i + 1} (${replay.info.outcome})` : "Watch replay"} playable={!playable || playable(replay)} onWatch={onWatch} />
+                ))}
             </div>
             {place.opponent && (place.kind !== "mystery" || path[chosen.step] === chosen.at) && <Scouting deck={place.opponent.deck} />}
           </>

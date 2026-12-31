@@ -8,6 +8,7 @@ import { isBonus, placeOf, settle } from "../run/map";
 import { makeMap } from "../run/mapmaker";
 import { openPack, type CardSet, type SetCard } from "../run/packs";
 import { seeded } from "../run/random";
+import { addReplay, parseReplays, REPLAYS_KEY, storeReplays, type Replay } from "../run/replays";
 import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
 import { activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
@@ -23,10 +24,11 @@ import { Menu } from "./Menu";
 import { Nav, type Screen } from "./Nav";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
+import { endingOf, Replays, titleOf } from "./Replays";
 import { Scouting } from "./Scouting";
 import { Shop } from "./Shop";
 import { sparks, Unlocks } from "./Unlocks";
-import { startMatch } from "./store";
+import { closeReplay, startMatch } from "./store";
 
 /** The saved run, and whether there was one that could not be read. */
 function read(): { run?: RunState; broken?: boolean } {
@@ -78,6 +80,19 @@ function writeMatch(saved: SavedMatch | undefined) {
   }
 }
 
+function readReplays(): Replay[] {
+  try {
+    return parseReplays(localStorage.getItem(REPLAYS_KEY));
+  } catch {
+    return [];
+  }
+}
+
+/** Keeps a finished match to be watched again, and returns it. */
+function keepReplay(saved: SavedMatch, info: Replay["info"]): Replay[] {
+  return storeReplays(localStorage, addReplay(readReplays(), { ...saved, info }));
+}
+
 export function Run() {
   /** What the match just played was worth, for its result screen. */
   const [rewards, setRewards] = useState<Rewards>();
@@ -93,6 +108,9 @@ export function Run() {
   const [unlocking, setUnlocking] = useState(false);
   /** Choosing what to keep, on the way out of a run, and what to do after. */
   const [keeping, setKeeping] = useState<{ then(): void }>();
+  const [replays, setReplays] = useState(readReplays);
+  /** The replay being watched, and how many times it has been started. */
+  const [watched, setWatched] = useState<{ replay: Replay; time: number }>();
   const set = useSet(run && packSet(run, run.opened), setError);
   const lands = useSet(run && activeDeck(run).lands, setError);
 
@@ -194,6 +212,34 @@ export function Run() {
     then();
   }
 
+  function watch(replay: Replay) {
+    // The match just played is left behind, as the replay takes over the screen's memory.
+    setPlaying(false);
+    setScreen((now) => (playing ? "map" : now));
+    setWatched((now) => ({ replay, time: (now?.time ?? 0) + 1 }));
+    // Nothing is recorded: the record is only played.
+    void startMatch(replay.decks, { seed: replay.seed, replay, watch: true });
+  }
+
+  if (watched) {
+    const { replay, time } = watched;
+    return (
+      <App
+        key={`replay-${time}`}
+        onAgain={() => watch(replay)}
+        replay={{
+          title: titleOf(replay),
+          ending: endingOf(replay),
+          onAgain: () => watch(replay),
+          onClose: () => (closeReplay(), setWatched(undefined)),
+        }}
+      />
+    );
+  }
+
+  /** What can be watched: only what this build of the engine recorded. */
+  const playable = (replay: Replay) => replay.engine === ENGINE;
+
   if (run && keeping) {
     return (
       <Keep
@@ -228,6 +274,7 @@ export function Run() {
         onAbandon={finish}
         onImport={(imported) => leaveRun(() => (end(), setRun(imported)))}
         onLeave={leaveRun}
+        replays={<Replays replays={replays} run={run?.seed} playable={playable} onWatch={watch} />}
       />
     );
   }
@@ -259,15 +306,24 @@ export function Run() {
     let latest = saved;
     writeMatch(saved);
     const saving = { seed: saved.seed, replay: saved.answers.length ? saved : undefined, onRecord: (record: Pick<SavedMatch, "answers" | "checks">) => writeMatch((latest = { ...saved, ...record })) };
+    const { opponent } = before;
+    const info = {
+      opponent: opponent?.name ?? SETS.find((s) => s.code === opponent?.set)?.name ?? "Opponent",
+      ...(isBonus(before) && { bonus: true }),
+    };
+    const record = (outcome: Replay["info"]["outcome"], turns: number) => setReplays(keepReplay(latest, { ...info, outcome, turns, at: new Date().toISOString() }));
     void startMatch(saved.decks, saving, notice).then((result) => {
       if (!result) return;
       if (result.outcome === "failed") {
+        // Kept for looking into, unless the engine never started.
+        if (result.saved !== "keep" && latest.answers.length) record("failed", result.turns);
         if (result.saved === "restart") return restart(saved, "Your saved match could not be restored, so it starts again.");
         // A crash would only happen again on replaying. An engine that never started leaves the match as it was.
         if (result.saved !== "keep" || !latest.answers.length) writeMatch(undefined);
         return;
       }
       writeMatch(undefined);
+      record(result.conceded ? "conceded" : result.outcome, result.turns);
       // Counted the moment the match ends, so that reloading cannot undo it.
       const rewards = rewardsOf(before, finishMatch(before, result.outcome), result.outcome);
       const earned = countMatch(progress, before, result.outcome);
@@ -291,6 +347,8 @@ export function Run() {
         onAgain={play}
         onDeck={() => (setPlaying(false), setScreen("deck"))}
         onContinue={() => (setPlaying(false), setScreen("map"))}
+        // Kept by now: it is recorded as the result appears.
+        onWatch={rewards && replays.length ? () => watch(replays[replays.length - 1]!) : undefined}
       />
     );
   }
@@ -413,7 +471,7 @@ export function Run() {
               <h1>Map</h1>
               {error && <p className="error">{error}</p>}
               {run.map ? (
-                <RunMap run={run} onGo={(at) => (setProgress((now) => countStop(now, run, at)), moved(goTo(run, at)))} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
+                <RunMap run={run} replays={replays.filter((r) => r.run.seed === run.seed)} playable={playable} onWatch={watch} onGo={(at) => (setProgress((now) => countStop(now, run, at)), moved(goTo(run, at)))} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
               ) : error ? (
                 <button type="button" onClick={() => (setError(undefined), setTries(tries + 1))}>
                   Try again

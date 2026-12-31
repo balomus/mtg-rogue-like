@@ -40,7 +40,8 @@ const save = (name, data) => {
 
 console.log(`#${issue}: ${title}`);
 save("report.md", `# ${title}\n\n${body}\n`);
-const { screenshot, log, errors, run: saved, match } = kept;
+const { screenshot, ...attached } = kept;
+const { log, errors, run: saved, match, replays } = attached;
 const picture = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(screenshot ?? "");
 if (picture) save("screenshot.jpg", Buffer.from(picture[1], "base64"));
 if (log?.length) save("log.txt", `${log.join("\n")}\n`);
@@ -48,6 +49,9 @@ if (errors?.length) save("errors.txt", `${errors.join("\n\n")}\n`);
 // As the browser held them, so they can be put back.
 if (saved) save("run.json", saved);
 if (match) save("match.json", match);
+if (replays?.length) save("replays.json", JSON.stringify(replays));
+// All of it in one file, for "Load report (dev)" on the start screen of the dev server with ?dev.
+save("attachments.json", JSON.stringify(attached));
 
 function fail(message) {
   console.error(message);

@@ -403,3 +403,19 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .report textarea { font: inherit; padding: 6px; resize: vertical; }
 .report img { max-width: 100%; max-height: 30vh; object-fit: contain; }
 .report form button { padding: 6px 16px; cursor: pointer; }
+
+.replay { gap: 8px; }
+.speeds button { min-width: 0; }
+.replay label { box-sizing: border-box; }
+/* A replay with the opponent's hand face up brings the whole of it into view. */
+.match.showing .hand.theirs { --size: calc(var(--hand) * 0.7); height: calc(var(--size) * 1.45); align-items: flex-start; }
+/* Flat, as the curve of a fan would lift the outer cards out of the window. */
+.match.showing .hand.theirs { padding-top: 6px; }
+.match.showing .hand.theirs .fan { transform: none; }
+.speeds { display: flex; gap: 6px; }
+.speeds button { flex: 1; }
+.speeds button[aria-pressed="true"] { outline: 2px solid #ffd34f; }
+.replays { width: min(40rem, 90vw); margin: 16px auto; }
+.replays summary { cursor: pointer; }
+.replays ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.replays li { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }

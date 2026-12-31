@@ -13,7 +13,7 @@ import { Preview } from "./Preview";
 import type { Prepared } from "./prepared";
 import { Symbols } from "./Symbols";
 import { answers, brief, castLabel, declineLabel, letters, plain, stackText } from "./words";
-import { noAttack, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
+import { noAttack, pauseReplay, replaySpeed, update, useMatch, visibleCards, type Pending, type State, concede } from "./store";
 
 /** What the player has picked so far for the current prompt. */
 interface Picks {
@@ -64,6 +64,18 @@ interface Props {
   bonus?: string;
   /** The run's map, to look at. */
   map?: ReactNode;
+  /** A finished match is being watched, so there is nothing to decide. */
+  replay?: Watching;
+  /** Watches the match that has just ended. */
+  onWatch?(): void;
+}
+
+export interface Watching {
+  /** Which match this is, and how it ended. */
+  title: string;
+  ending: string;
+  onAgain(): void;
+  onClose(): void;
 }
 
 export interface Rewards {
@@ -74,7 +86,7 @@ export interface Rewards {
   bonus?: boolean;
 }
 
-export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props) {
+export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, onWatch }: Props) {
   const match = useMatch();
   const [stored, setPicks] = useState<Picks>({ number: 0, ids: [], assigned: {} });
   const { view, pending, result, error } = match;
@@ -103,6 +115,8 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
   const [mapOpen, setMapOpen] = useState(false);
   /** A bonus match says what is at stake before anything else. Not again when it is resumed. */
   const [told, setTold] = useState(!bonus || !!match.catching);
+  /** In a replay the opponent's hand can be turned face down, to see what was seen at the time. */
+  const [showHand, setShowHand] = useState(true);
   const blocks = useRef<{ blockerId: string; attackerId: string }[]>([]);
   useLayoutEffect(() => placeBlockers(blocks.current));
   /** Cards already on the battlefield, so that only a newcomer drops in. */
@@ -118,6 +132,13 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
     window.addEventListener("resize", again);
     return () => window.removeEventListener("resize", again);
   }, []);
+  if (error && replay) {
+    return (
+      <p className="loading">
+        Could not play the replay: {error} <button type="button" onClick={replay.onClose}>Close</button>
+      </p>
+    );
+  }
   if (error) {
     return (
       <p className="loading">
@@ -133,7 +154,14 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
       </p>
     );
   }
-  if (!view) return <p className="loading">{result ? <Result result={result} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} /> : "Loading the engine…"}</p>;
+  if (!view) {
+    return (
+      <p className="loading">
+        {result ? <Result result={result} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} /> : "Loading the engine…"}
+        {replay && <button type="button" onClick={replay.onClose}>Close</button>}
+      </p>
+    );
+  }
 
   const number = pending?.number ?? 0;
   const picks = stored.number === number ? stored : { number, ids: [], assigned: {} };
@@ -141,7 +169,9 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
   const me = view.players.find((p) => p.isHuman)!;
   const endTurn = endTurnOf(view, me.id, pending);
   // A key must not play the match from behind what covers it.
-  keys.current = !told ? { primary: () => setTold(true), endTurn: () => setTold(true) } : mapOpen ? {} : { primary: controls.primary, endTurn };
+  const watching = match.watching;
+  const pause = () => pauseReplay(!watching?.paused);
+  keys.current = replay ? { primary: pause } : !told ? { primary: () => setTold(true), endTurn: () => setTold(true) } : mapOpen ? {} : { primary: controls.primary, endTurn };
   blocks.current = controls.blocks ?? view.combatAssignments;
   const them = view.players.find((p) => !p.isHuman)!;
   /** A prepared creature's spell shows on the creature, not as a card in exile. */
@@ -229,7 +259,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
   const hand = (player: PlayerDto) => {
     const held = zone("hand", player.id);
     // The engine only counts the cards it hides, so the rest are drawn as backs.
-    const seen = held?.cards ?? [];
+    const seen = player !== me && !showHand ? [] : (held?.cards ?? []);
     const cards: CardView[] = [...seen, ...Array.from({ length: (held?.count ?? 0) - seen.length }, (_, i) => ({ visibility: "hidden" as const, id: `hidden-${i}` }))];
     return (
       <div className={`hand ${player === me ? "mine" : "theirs"}`} style={{ "--n": cards.length } as CSSProperties}>
@@ -281,7 +311,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
   );
 
   return (
-    <div className="match">
+    <div className={replay && showHand ? "match showing" : "match"}>
       <div className="info">
         {playerBar(them)}
         <details className="logbox">
@@ -351,10 +381,39 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
         )}
       </main>
       <aside>
+        {replay && watching && (
+          <div className="prompt replay">
+            {match.recent.length > 0 && (
+              <ul className="recent">{match.recent.map((line, i) => <li key={i}><Symbols text={line} /></li>)}</ul>
+            )}
+            <h2>Replay: {replay.title}</h2>
+            {watching.over ? (
+              <>
+                <p>{replay.ending}</p>
+                <button type="button" onClick={replay.onAgain}>Watch again</button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="done" onClick={pause}>{watching.paused ? "Play (Space)" : "Pause (Space)"}</button>
+                <div className="speeds" role="group" aria-label="Speed">
+                  {[1, 2, 4].map((speed) => (
+                    <button key={speed} type="button" aria-pressed={watching.speed === speed} onClick={() => replaySpeed(speed)}>
+                      {speed}x
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <label className="toggle">
+              <input type="checkbox" checked={showHand} onChange={(e) => setShowHand(e.target.checked)} /> Show the opponent's hand
+            </label>
+            <button type="button" onClick={replay.onClose}>Close replay</button>
+          </div>
+        )}
         {match.notice && (
           <button type="button" className="notice" onClick={() => update({ notice: undefined })}><Symbols text={match.notice} /></button>
         )}
-        {!result && (
+        {!result && !replay && (
           <div className="prompt">
             {match.recent.length > 0 && (
               <ul className="recent">{match.recent.map((line, i) => <li key={i}><Symbols text={line} /></li>)}</ul>
@@ -364,16 +423,18 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
             {controls.body}
           </div>
         )}
-        <label className="toggle">
-          <input type="checkbox" checked={match.fullControl} onChange={(e) => update({ fullControl: e.target.checked })} /> Full control (stop everywhere)
-        </label>
-        {!result && (
+        {!replay && (
+          <label className="toggle">
+            <input type="checkbox" checked={match.fullControl} onChange={(e) => update({ fullControl: e.target.checked })} /> Full control (stop everywhere)
+          </label>
+        )}
+        {!result && !replay && (
           <div className="actions">
             {endTurn && <button type="button" onClick={endTurn}>End turn (Enter)</button>}
             {controls.main}
           </div>
         )}
-        {!result && <Concede cost={bonus ? "You move on without losing a life." : "This counts as a loss."} />}
+        {!result && !replay && <Concede cost={bonus ? "You move on without losing a life." : "This counts as a loss."} />}
         {map && !result && (
           <button type="button" className="open-map" onClick={() => setMapOpen(true)}>
             Map
@@ -413,7 +474,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map }: Props)
       )}
       {result && (
         <div className="result-screen">
-          <Result result={result} why={whyOver(view)} rewards={rewards} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} />
+          <Result result={result} why={whyOver(view)} rewards={rewards} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} onWatch={onWatch} />
         </div>
       )}
       <Preview />
@@ -470,7 +531,7 @@ function endTurnOf(view: GameViewDto, me: string, pending: Pending | undefined):
   };
 }
 
-function Result({ result, why, rewards, onAgain, onDeck, onContinue }: { result: NonNullable<State["result"]>; why?: string } & Props) {
+function Result({ result, why, rewards, onAgain, onDeck, onContinue, onWatch }: { result: NonNullable<State["result"]>; why?: string } & Props) {
   return (
     <div className={`result ${result.outcome}`}>
       <h2>{result.outcome === "won" ? "You won" : result.outcome === "lost" ? "You lost" : "The match failed"}</h2>
@@ -497,6 +558,7 @@ function Result({ result, why, rewards, onAgain, onDeck, onContinue }: { result:
           {onDeck && <button type="button" onClick={onDeck}>Change deck</button>}
         </>
       )}
+      {onWatch && result.outcome !== "failed" && <button type="button" onClick={onWatch}>Watch replay</button>}
     </div>
   );
 }

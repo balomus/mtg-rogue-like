@@ -1,10 +1,11 @@
 // The start screen: continue or begin a run, move saves in and out, and load a content pack.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BUILT_IN, loadBuiltInSet, PACK, SETS } from "../run/content";
 import { checkPack, PACK_KEY, type Character } from "../run/pack";
 import { matchesOf, type Run } from "../run/run";
 import { importSave, SAVE_KEY, serialize } from "../run/save";
 import { parseProgress, type Progress } from "../run/unlocks";
+import { DEV, loadReport } from "./DevTools";
 import { sparks } from "./Unlocks";
 
 /** How many of a pack's problems are listed at once. */
@@ -28,9 +29,11 @@ interface Props {
   onImport(run: Run): void;
   /** Before the run is thrown away some other way. */
   onLeave(then: () => void): void;
+  /** The list of finished matches. */
+  replays: ReactNode;
 }
 
-export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport, onLeave }: Props) {
+export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport, onLeave, replays }: Props) {
   const [problems, setProblems] = useState<string[]>([]);
   const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
   const losing = run ? " Your current run will be abandoned." : "";
@@ -135,6 +138,24 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
         )}
       </div>
       {PACK && <p>Content pack: {PACK.name}</p>}
+      {DEV && (
+        <div className="menu-actions">
+          <FileButton
+            label="Load report (dev)"
+            onFile={(file) =>
+              void file.text().then((text) => {
+                if (!window.confirm("Replace your run, match and replays with those in this report?")) return;
+                try {
+                  loadReport(text);
+                } catch (cause) {
+                  setProblems([`The report could not be loaded: ${(cause as Error).message}`]);
+                }
+              })
+            }
+          />
+        </div>
+      )}
+      {replays}
       {error && <p className="error">{error}</p>}
       {problems.length > 0 && (
         <div className="error" role="alert">
