@@ -258,10 +258,10 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Sessions since the last retro: 4
 
-**Asked for on 2026-12-31** ([ideas.md](ideas.md) 7 and 8), as two tasks. The order is Claude's proposal. Both have open design choices, so grill the user first, then give a short plan and wait.
+**Agreed on 2026-12-31** ([ideas.md](ideas.md) 7 and 8), in this order. Both have open design choices, so grill the user first, then give a short plan and wait.
 
 1. **An easier map to read** (next).
-2. **A mobile view** (after it). It may need splitting further.
+2. **A phone layout**: first just enough of the match screen to play, then the user tries a match on their phone, then the other screens.
 
 Replays were built on 2026-12-31 and checked in headless Chrome; they have not been watched by hand. See [match-saving.md](match-saving.md).
 
