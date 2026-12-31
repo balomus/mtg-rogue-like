@@ -17,8 +17,17 @@ export interface MatchPlayer {
   onState?(view: GameViewDto): void;
   /** Answer a prompt. May take as long as it likes. */
   decide(prompt: Prompt, view: GameViewDto): PromptOutput | Promise<PromptOutput>;
+  /** A saved answer is about to be sent again, in place of asking `decide`. */
+  onReplay?(prompt: Prompt, view: GameViewDto, done: number, total: number): void | Promise<void>;
   /** The engine refused the last answer. */
   onRejected?(error: ProtocolError | Error): void;
+}
+
+/** What a match was told. With the same decks and seed, a new engine arrives at the same place. */
+export interface MatchRecord {
+  answers: PromptOutput[];
+  /** The engine's check of the game at each answer. */
+  checks: string[];
 }
 
 export interface MatchOptions {
@@ -29,6 +38,10 @@ export interface MatchOptions {
   startingLife?: number;
   /** Pins the shuffle. A positive integer. */
   seed?: number;
+  /** An earlier record of this match to catch up with before asking the player. */
+  replay?: MatchRecord;
+  /** The record so far, each time it grows. */
+  onRecord?(record: MatchRecord): void;
   /** Abandons the match, for example when the player leaves it. */
   signal?: AbortSignal;
   /** Aborted when the player gives the match up, which counts as a loss. */
@@ -48,7 +61,13 @@ export type MatchResult = {
 } & (
   | { outcome: "won" | "lost" }
   /** No winner, so neither a win nor a loss. */
-  | { outcome: "failed"; reason: string; log: string[] }
+  | {
+      outcome: "failed";
+      reason: string;
+      log: string[];
+      /** For the saved match: "keep" if the engine never started, "restart" if it could not be caught up with. */
+      saved?: "keep" | "restart";
+    }
 );
 
 const MAX_REJECTIONS = 20;
@@ -67,8 +86,15 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
   const unsupported = new Set<string>();
   const log: string[] = [];
   let view: GameViewDto | undefined;
+  const answers = [...(options.replay?.answers ?? [])];
+  const checks = [...(options.replay?.checks ?? [])];
+  const replaying = answers.length;
+  let sent = 0;
+  let differs = false;
+  const record = () => options.onRecord?.({ answers, checks });
   const failed = (reason: string): MatchResult => ({
     outcome: "failed",
+    saved: !view ? "keep" : differs || sent < replaying ? "restart" : undefined,
     reason,
     log,
     turns: view?.turn ?? 0,
@@ -99,6 +125,10 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
     resolve(value);
   };
   const fail = (reason: string) => finish(failed(reason));
+  const diverge = () => {
+    differs = true;
+    fail("the saved match could not be replayed");
+  };
 
   /** (Re)starts the clock on the engine. It does not run while the player decides. */
   const watch = () => {
@@ -131,8 +161,20 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
     deciding = true;
     clearTimeout(timer);
     try {
-      const output = await player.decide(prompt, board);
+      let output: PromptOutput;
+      if (sent < replaying) {
+        output = answers[sent]!;
+        if (output.type !== prompt.input.type) return diverge();
+        await player.onReplay?.(prompt, board, sent + 1, replaying);
+      } else {
+        output = await player.decide(prompt, board);
+      }
       if (done || number !== promptNumber) return;
+      if (sent >= replaying) {
+        answers.push(output);
+        record();
+      }
+      sent++;
       deciding = false;
       // The protocol types this as a string, the engine as a number; hand it back untouched.
       engine!.respond(prompt.promptId as unknown as number, output);
@@ -183,6 +225,15 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
         log.push(`${level}: ${text}`);
         if (log.length > LOG_LINES) log.shift();
       }
+      if (event === "forge:journal") {
+        const { entries } = payload as { entries: { sequence: number; verification: { state: string; rng: string } }[] };
+        for (const { sequence, verification } of entries) {
+          const check = `${verification.state} ${verification.rng}`;
+          if (checks[sequence] === undefined) checks[sequence] = check;
+          else if (checks[sequence] !== check) return diverge();
+        }
+        record();
+      }
       if (event === "game:forced_end") fail(`the engine crashed: ${(payload as { message: string }).message}`);
       if (event === "game:over") {
         clearTimeout(timer);
@@ -211,6 +262,11 @@ export async function runMatch(options: MatchOptions): Promise<MatchResult> {
       seed: options.seed,
       // Without this the opponent is a much simpler bot, not Forge's AI.
       forgeAi: true,
+      // So that a match can be played again from its record: the AI works to a fixed
+      // amount rather than a time limit, and the engine gives a check for each answer.
+      forgeAiPolicy: "deterministic-v1",
+      decisionJournal: true,
+      gameId: "match",
       // Read by our build of the engine (engine/modify.py).
       ...{ cards: cards.select(names) },
     });

@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { bossOpponent, chooseBoss } from "../run/boss";
 import { CHARACTERS, loadRanking, loadSet, PACK, SETS } from "../run/content";
 import { collect, fromEntries, toDeck } from "../run/deck";
+import engine from "../../engine/VERSION?raw";
 import { buildOpponent } from "../run/opponent";
 import { openPack, type CardSet } from "../run/packs";
 import { seeded } from "../run/random";
+import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
 import { finishMatch, isBoss, RULES, startRun, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, shopOpen, shopSets } from "../run/shop";
@@ -28,6 +30,30 @@ function read(): { run?: RunState; broken?: boolean } {
     return run ? { run } : { broken: true };
   } catch {
     return { broken: true };
+  }
+}
+
+const ENGINE = engine.trim();
+
+/** A shuffle, as the engine takes it: a positive integer. */
+const newShuffle = () => (crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1) || 1;
+
+/** The match this run was in the middle of. */
+function readMatch(run: RunState): SavedMatch | undefined {
+  try {
+    return parseMatch(localStorage.getItem(MATCH_KEY), run);
+  } catch {
+    return;
+  }
+}
+
+/** Without it only resuming is lost, so a failure is left alone. */
+function writeMatch(saved: SavedMatch | undefined) {
+  try {
+    if (saved) localStorage.setItem(MATCH_KEY, JSON.stringify(saved));
+    else localStorage.removeItem(MATCH_KEY);
+  } catch {
+    // The match goes on.
   }
 }
 
@@ -92,6 +118,7 @@ export function Run() {
     } catch {
       // Nothing was saved, so there is nothing to remove.
     }
+    writeMatch(undefined);
     setRun(undefined);
     setPlaying(false);
     setScreen("menu");
@@ -105,7 +132,11 @@ export function Run() {
         run={run}
         broken={saved.broken}
         error={error}
-        onContinue={() => setScreen("deck")}
+        onContinue={() => {
+          setScreen("deck");
+          // A match in progress is always resumed.
+          if (readMatch(run!)) play();
+        }}
         onBegin={(character) => void begin(character)}
         onAbandon={end}
         onImport={(imported) => (end(), setRun(imported))}
@@ -116,17 +147,40 @@ export function Run() {
   const build: Build | undefined = lands && { picks: fromEntries(run.picks), manual: run.manual, lands, layout: run.layout };
   const opponent = run.opponent;
 
+  /** Resumes the saved match if there is one, and otherwise starts a new one. */
   function play() {
+    const saved = readMatch(run!);
+    if (saved) return saved.engine === ENGINE ? begun(saved) : restart(saved, "The game has been updated, so your match starts again.");
     if (!build || !opponent) return;
-    setMatch(match + 1);
+    const decks = { player: toDeck(deckOf(build), "Your deck"), opponent: toDeck(fromEntries(opponent.deck), "Opponent") };
+    const { seed, match: at, lives } = run!;
+    begun({ version: 1, engine: ENGINE, run: { seed, match: at, lives }, decks, seed: newShuffle(), answers: [], checks: [] });
+  }
+
+  /** The same decks, shuffled afresh. */
+  function restart(saved: SavedMatch, notice: string) {
+    begun({ ...saved, engine: ENGINE, seed: newShuffle(), answers: [], checks: [] }, notice);
+  }
+
+  function begun(saved: SavedMatch, notice?: string) {
+    setMatch((now) => now + 1);
     setPlaying(true);
     setRewards(undefined);
     const before = run!;
-    const decks = { player: toDeck(deckOf(build), "Your deck"), opponent: toDeck(fromEntries(opponent.deck), "Opponent") };
-    // Counted the moment the match ends, so that reloading cannot undo it.
-    void startMatch(decks).then((result) => {
+    let latest = saved;
+    writeMatch(saved);
+    const saving = { seed: saved.seed, replay: saved.answers.length ? saved : undefined, onRecord: (record: Pick<SavedMatch, "answers" | "checks">) => writeMatch((latest = { ...saved, ...record })) };
+    void startMatch(saved.decks, saving, notice).then((result) => {
       if (!result) return;
-      if (result.outcome !== "failed") setRewards(rewardsOf(before, finishMatch(before, result.outcome)));
+      if (result.outcome === "failed") {
+        if (result.saved === "restart") return restart(saved, "Your saved match could not be restored, so it starts again.");
+        // A crash would only happen again on replaying. An engine that never started leaves the match as it was.
+        if (result.saved !== "keep" || !latest.answers.length) writeMatch(undefined);
+        return;
+      }
+      writeMatch(undefined);
+      // Counted the moment the match ends, so that reloading cannot undo it.
+      setRewards(rewardsOf(before, finishMatch(before, result.outcome)));
       setRun((now) => now && finishMatch(now, result.outcome));
     });
   }

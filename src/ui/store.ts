@@ -5,7 +5,7 @@ import cardsUrl from "../../vendor/forge-wasm/cards.txt?url";
 import normalDecks from "../../content/decks.json";
 import timing from "../../content/pacing.json";
 import { createBot } from "../../tests/bot";
-import { createCardIndex, runMatch, type CardIndex, type Deck, type MatchResult } from "../engine";
+import { createCardIndex, runMatch, type CardIndex, type Deck, type MatchResult, type MatchRecord } from "../engine";
 import { isHit, strike, zap } from "./combat";
 import { events, type GameEvent } from "./events";
 import { rankFor, type Rank } from "./likely";
@@ -51,6 +51,8 @@ export interface State extends Settings {
   view?: GameViewDto;
   pending?: Pending;
   result?: MatchResult;
+  /** A saved match is being replayed: how many of its answers have been sent. */
+  catching?: { done: number; total: number };
   /** Cards to draw the eye to as this board appears. */
   pulse: string[];
   /** What the board is being held on. */
@@ -136,10 +138,19 @@ let conceding = new AbortController();
 /** Gives up the match being played. */
 export const concede = () => conceding.abort();
 
+export interface Saving {
+  /** The shuffle. */
+  seed: number;
+  /** What to catch up with, when resuming. */
+  replay?: MatchRecord;
+  onRecord(record: MatchRecord): void;
+}
+
 /** Resolves to how the match ended, or to nothing if it could not be run. */
-export async function startMatch(decks: Decks): Promise<MatchResult | undefined> {
+export async function startMatch(decks: Decks, saving?: Saving, notice?: string): Promise<MatchResult | undefined> {
+  const total = saving?.replay?.answers.length ?? 0;
   // Images already found are still good, and "Full control" is the player's choice.
-  state = { ...blank(), images: state.images, fullControl: state.fullControl };
+  state = { ...blank(), images: state.images, fullControl: state.fullControl, notice, catching: total ? { done: 0, total } : undefined };
   listeners.forEach((listener) => listener());
   const given = (conceding = new AbortController());
   const bot = createBot();
@@ -156,18 +167,19 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
   };
   /** Boards are shown one at a time, each held long enough to follow. */
   let shown = Promise.resolve();
-  const show = async (view: GameViewDto, found: GameEvent[]) => {
+  /** While catching up, boards only rebuild what the screen remembers: nothing is animated or held. */
+  const show = async (view: GameViewDto, found: GameEvent[], quiet: boolean) => {
     const before = state.view;
-    if (before && view.step === "combatFirstStrikeDamage" && isHit(before, view)) await announce("First-strike damage");
+    if (!quiet && before && view.step === "combatFirstStrikeDamage" && isHit(before, view)) await announce("First-strike damage");
     // The attackers hit first, then the board shows what that did.
-    if (before) await strike(before, view, blocked);
+    if (!quiet && before) await strike(before, view, blocked);
     if (!view.step.startsWith("combat")) {
       blocked.clear();
       announced = false;
     }
     for (const pair of view.combatAssignments) blocked.add(pair.attackerId);
-    if (before) await zap(before, view);
-    const held = found.filter((event) => event.ms);
+    if (!quiet && before) await zap(before, view);
+    const held = quiet ? [] : found.filter((event) => event.ms);
     const prepared = pairPrepared(state.prepared, before, view);
     // The copy has no picture of its own: it is drawn as the card it comes from.
     for (const [id, spell] of prepared) {
@@ -177,6 +189,10 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
     }
     update({ view, prepared, marked: trackMarks(state.marked, before, view), pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
     addLog(...found.map((event) => event.text));
+    if (quiet) {
+      update({ recent: [...state.recent, ...found.filter((e) => e.ms).map((e) => e.text)].slice(-8) });
+      return;
+    }
     // The player's own attacks and blocks need only long enough to be seen moving.
     const moved =
       view.combatAssignments.length > (before?.combatAssignments.length ?? 0) ||
@@ -227,6 +243,9 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
       opponent: decks.opponent,
       cards,
       concede: given.signal,
+      seed: saving?.seed,
+      replay: saving?.replay,
+      onRecord: saving?.onRecord,
       player: {
         onState(view) {
           pacer.see(view);
@@ -235,7 +254,18 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
           if (made.length) void loadImages(made.map(({ identity }) => ({ name: identity.name, set: identity.setCode, isToken: true })));
           const found = events(latest, view);
           latest = view;
-          shown = shown.then(() => show(view, found));
+          const quiet = !!state.catching;
+          shown = shown.then(() => show(view, found, quiet));
+        },
+        async onReplay(prompt, view, done) {
+          await shown;
+          const { input } = prompt;
+          // What `decide` would have remembered for the prompts that follow.
+          held = input.type === "revealCards" && (input.zone === "library" || input.zone === "hand") ? { prompt, cards: input.cards } : undefined;
+          if (input.type === "chooseAction" && view.step === "combatDeclareBlockers" && !blocked.size && visibleCards(view).some((card) => card.isAttacking)) announced = true;
+          // An automatic pass leaves the list of what the opponent did, as it did the first time.
+          const automatic = input.type === "chooseAction" && !pacer.pace(input, view, state).stop;
+          update({ recent: automatic ? state.recent : [], catching: done < total ? { done, total } : undefined });
         },
         async decide(prompt, view) {
           await shown;
@@ -320,7 +350,7 @@ export async function startMatch(decks: Decks): Promise<MatchResult | undefined>
     });
     await shown;
     console.log("Match result", result);
-    update({ result, pending: undefined });
+    update({ result, pending: undefined, catching: undefined });
     return result;
   } catch (error) {
     update({ error: error instanceof Error ? error.message : String(error) });

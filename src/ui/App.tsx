@@ -117,6 +117,13 @@ export function App({ onAgain, onDeck, onContinue, rewards }: Props) {
       </p>
     );
   }
+  if (match.catching && !result) {
+    return (
+      <p className="loading">
+        Resuming your match… <progress value={match.catching.done} max={match.catching.total} />
+      </p>
+    );
+  }
   if (!view) return <p className="loading">{result ? <Result result={result} onAgain={onAgain} onDeck={onDeck} onContinue={onContinue} /> : "Loading the engine…"}</p>;
 
   const number = pending?.number ?? 0;
