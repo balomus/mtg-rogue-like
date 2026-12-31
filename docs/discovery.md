@@ -279,6 +279,11 @@ Sessions since the last retro: 6
 
 The match screen's first step was built on 2026-12-31, see "Phone layout" under "Decisions". It was checked with touch emulation in headless Chrome, not on a phone.
 `src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, and the layout is at the end of `style.css`.
+It is live, and `?test=combat` gives a match without opening packs. Ask the user what felt wrong before building anything more on it.
+
+- **Claude's choices, not yet seen by the user:** the stack is a card thumbnail at the right edge (hold it to read its text and targets), and the bottom panel keeps one height, so long prompts scroll.
+- **Not tried:** pressing the Full screen button, a row crowded enough to swipe, Equipment on a phone, replays on a phone, and speed and memory on a real phone.
+- **In scripts:** `page.click("You")` presses the life total on a phone, not the "You" answer to "Who goes first?".
 
 The easier map ([ideas.md](ideas.md) 7) was built on 2026-12-31 and checked in headless Chrome at 1920x1080; it has not been played by hand.
 Numbers are under `map` in `content/run.json`, and are Claude's guesses: in particular `skipChance` 45 and `hardChance` 20. In a smaller window the map scrolls.
