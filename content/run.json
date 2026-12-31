@@ -2,7 +2,7 @@
   "startingPacks": 6,
   "matches": 8,
   "bosses": [4, 8],
-  "lives": 3,
+  "lives": 1,
   "coins": { "start": 0, "win": 100, "hardWin": 175, "bossWin": 200, "loss": 25, "bonusWin": 150, "treasure": 150, "mystery": 100 },
   "shop": {
     "packPrice": 100,

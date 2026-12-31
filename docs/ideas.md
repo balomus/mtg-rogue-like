@@ -28,6 +28,8 @@ For testers, until a full release.
 
 ## 2. Unlocks and upgrades between runs
 
+**Built on 2026-12-31:** see "Unlocks between runs" under "Decisions" in [discovery.md](discovery.md). A reroll, choosing a changing shop set and extra bosses are not built.
+
 Either spend the existing coins, or a rarer currency (say 1 per win, 2 per boss).
 
 - **Must not arcade-ify the match itself:** no extra starting life, no one-use damage items and the like.

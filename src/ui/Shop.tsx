@@ -35,9 +35,9 @@ export function Shop({ run, codes, error, onBuy, onOpen, onSell, onSellExtras, o
     .sort((a, b) => rarityRank(b.card) - rarityRank(a.card) || a.card.name.localeCompare(b.card.name));
   const spare = extras(run);
   const spareCount = spare.reduce((sum, { count }) => sum + count, 0);
-  const spareCoins = spare.reduce((sum, { card, count }) => sum + count * sellPrice(card), 0);
+  const spareCoins = spare.reduce((sum, { card, count }) => sum + count * sellPrice(run, card), 0);
   const freeCount = size(free);
-  const freeCoins = [...free.values()].reduce((sum, { card, count }) => sum + count * sellPrice(card), 0);
+  const freeCoins = [...free.values()].reduce((sum, { card, count }) => sum + count * sellPrice(run, card), 0);
 
   /** Asks first when the copy sold would come out of a deck. */
   function sellOne(card: SetCard) {
@@ -100,7 +100,7 @@ export function Shop({ run, codes, error, onBuy, onOpen, onSell, onSellExtras, o
                 {inDeck ? ` · ${inDeck} in deck` : ""}
               </span>
               <button type="button" onClick={() => sellOne(card)}>
-                Sell for {sellPrice(card)}
+                Sell for {sellPrice(run, card)}
               </button>
             </div>
           );

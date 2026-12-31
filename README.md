@@ -6,7 +6,7 @@ A free, single-player web game: open booster packs, build a 40-card deck, and fi
 
 Found a problem, or want something? Use **Report a bug** or **Request a feature** at the top of any screen.
 
-**Status:** early development. You can pick a character, open six packs, build a deck and play a run of eight matches with three lives. The run is saved in the browser. Between matches you choose your way on a map of opponents and stops, and a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). Saves can be exported and imported, and your own characters, sets, bosses and settings can be loaded as a [content pack](docs/content-packs.md). See [docs/discovery.md](docs/discovery.md).
+**Status:** early development. You can pick a character, open six packs, build a deck and play a run of eight matches, starting with one life. The run is saved in the browser. Between matches you choose your way on a map of opponents and stops, and a shop sells packs and buys cards. Matches 4 and 8 are against bosses with ready-made decks, set in [content/bosses.json](content/bosses.json). Lives, coins, prices and opponent strength are set in [content/run.json](content/run.json). Wins earn sparks, which unlock more lives, upgrades and characters for later runs ([content/unlocks.json](content/unlocks.json)). Saves and unlocks can be exported and imported, and your own characters, sets, bosses and settings can be loaded as a [content pack](docs/content-packs.md). See [docs/discovery.md](docs/discovery.md).
 
 ## Development
 

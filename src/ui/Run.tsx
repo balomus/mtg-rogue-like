@@ -12,17 +12,20 @@ import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
 import { activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
+import { countMatch, countPack, countStop, holdCoins, keepSlots, newProgress, parseProgress, perks, PROGRESS_KEY, unlockedCharacters, type Progress } from "../run/unlocks";
 import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
 import { Decks } from "./Decks";
 import { DEV, DevTools } from "./DevTools";
-import { BONUS, RunMap } from "./Map";
+import { Keep } from "./Keep";
+import { bonusTerms, RunMap } from "./Map";
 import { Menu } from "./Menu";
 import { Nav, type Screen } from "./Nav";
 import { Packs } from "./Packs";
 import { Preview } from "./Preview";
 import { Scouting } from "./Scouting";
 import { Shop } from "./Shop";
+import { sparks, Unlocks } from "./Unlocks";
 import { startMatch } from "./store";
 
 /** The saved run, and whether there was one that could not be read. */
@@ -35,6 +38,20 @@ function read(): { run?: RunState; broken?: boolean } {
   } catch {
     return { broken: true };
   }
+}
+
+/** What has been earned so far. Text that cannot be read is put aside, not written over. */
+function readProgress(): Progress {
+  try {
+    const text = localStorage.getItem(PROGRESS_KEY);
+    if (!text) return newProgress();
+    const progress = parseProgress(text);
+    if (progress) return progress;
+    localStorage.setItem(`${PROGRESS_KEY}-broken`, text);
+  } catch {
+    // Without storage nothing is kept, the run included.
+  }
+  return newProgress();
 }
 
 const ENGINE = engine.trim();
@@ -72,6 +89,10 @@ export function Run() {
   const [screen, setScreen] = useState<Screen>("menu");
   /** The first of the bought or found packs being opened now. */
   const [opening, setOpening] = useState<number>();
+  const [progress, setProgress] = useState(readProgress);
+  const [unlocking, setUnlocking] = useState(false);
+  /** Choosing what to keep, on the way out of a run. */
+  const [keeping, setKeeping] = useState(false);
   const set = useSet(run && packSet(run, run.opened), setError);
   const lands = useSet(run && activeDeck(run).lands, setError);
 
@@ -83,6 +104,28 @@ export function Run() {
       setError(`The run could not be saved: ${(cause as Error).message}`);
     }
   }, [run]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch (cause) {
+      setError(`Your unlocks could not be saved: ${(cause as Error).message}`);
+    }
+  }, [progress]);
+
+  // Another tab's earnings are taken up, so that this one does not write over them.
+  useEffect(() => {
+    const changed = ({ key, newValue }: StorageEvent) => {
+      const next = key === PROGRESS_KEY && newValue ? parseProgress(newValue) : undefined;
+      if (next) setProgress(next);
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+
+  useEffect(() => {
+    if (run) setProgress((now) => holdCoins(now, run.coins));
+  }, [run?.coins]);
 
   // A new run is drawn its map while the first packs are opened. A run from before there were maps gets one here too.
   const mapless = run?.status === "playing" && !run.map;
@@ -100,10 +143,16 @@ export function Run() {
       const own = await Promise.all(character.sets.map(loadSet));
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
       const random = seeded(seed);
-      const packs = Array.from({ length: RULES.startingPacks }, (_, i) => openPack(own[i % own.length]!, random));
+      const extra = perks(progress);
+      const packs = Array.from({ length: RULES.startingPacks + extra.startingPacks }, (_, i) => openPack(own[i % own.length]!, random));
       const sets = character.sets.length > 1 ? character.sets : undefined;
+      // Kept cards wait while their slot is switched off, or the pack they came from is not loaded.
+      const usable = progress.keptPack === undefined || progress.keptPack === PACK?.name;
+      const kept = usable ? progress.kept.slice(0, extra.carry) : [];
+      const pool = [...collect([...packs.flat(), ...kept]).values()];
       setError(undefined);
-      setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool: [...collect(packs.flat()).values()] }));
+      setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool }, { ...extra, kept: kept.length > 0 }));
+      if (kept.length) setProgress((now) => ({ ...now, kept: now.kept.slice(kept.length) }));
       setScreen("map");
     } catch (cause) {
       setError(`Could not load the set: ${(cause as Error).message}`);
@@ -122,11 +171,32 @@ export function Run() {
     setScreen("menu");
     setOpening(undefined);
     setError(undefined);
+    setKeeping(false);
   }
+
+  /** Ends the run, offering to keep a card from it first. */
+  const finish = () => (run && keepSlots(progress, run) ? setKeeping(true) : end());
+
+  if (run && keeping) {
+    return (
+      <Keep
+        run={run}
+        slots={keepSlots(progress, run)}
+        onKeep={(cards) => (setProgress((now) => ({ ...now, kept: cards, keptPack: run.pack })), end())}
+        onBack={() => setKeeping(false)}
+      />
+    );
+  }
+
+  if (unlocking) return <Unlocks progress={progress} setProgress={setProgress} onClose={() => setUnlocking(false)} />;
 
   if (!run || screen === "menu") {
     return (
       <Menu
+        characters={[...CHARACTERS, ...(PACK?.onlyOwn?.includes("characters") ? [] : unlockedCharacters(progress))]}
+        progress={progress}
+        onUnlocks={() => setUnlocking(true)}
+        onProgress={setProgress}
         run={run}
         broken={saved.broken}
         error={error}
@@ -138,7 +208,7 @@ export function Run() {
           if (run!.map && readMatch(run!)) play();
         }}
         onBegin={(character) => void begin(character)}
-        onAbandon={end}
+        onAbandon={finish}
         onImport={(imported) => (end(), setRun(imported))}
       />
     );
@@ -181,7 +251,12 @@ export function Run() {
       }
       writeMatch(undefined);
       // Counted the moment the match ends, so that reloading cannot undo it.
-      setRewards(rewardsOf(before, finishMatch(before, result.outcome), result.outcome));
+      const rewards = rewardsOf(before, finishMatch(before, result.outcome), result.outcome);
+      const earned = countMatch(progress, before, result.outcome);
+      const gained = earned.sparks - progress.sparks;
+      if (gained) rewards.notes.push(`+${sparks(gained)}: you have ${earned.sparks}.`);
+      setRewards(rewards);
+      setProgress((now) => countMatch(now, before, result.outcome));
       setRun((now) => now && finishMatch(now, result.outcome));
     });
   }
@@ -193,7 +268,7 @@ export function Run() {
         key={match}
         rewards={rewards}
         // From the run as it was when the match began: winning moves it on.
-        bonus={isBonus(run) || rewards?.bonus ? BONUS : undefined}
+        bonus={isBonus(run) || rewards?.bonus ? bonusTerms(run) : undefined}
         map={run.map && <RunMap run={run} />}
         onAgain={play}
         onDeck={() => (setPlaying(false), setScreen("deck"))}
@@ -209,7 +284,8 @@ export function Run() {
         <p>
           {run.status === "won" ? `You won all ${matchesOf(run)} matches with ${run.lives} ${run.lives === 1 ? "life" : "lives"} left` : `You were stopped at match ${run.match} of ${matchesOf(run)}`}, holding {run.coins} coins.
         </p>
-        <button type="button" className="done" onClick={end}>
+        <p>You have {sparks(progress.sparks)} to spend under Unlocks.</p>
+        <button type="button" className="done" onClick={finish}>
           New run
         </button>
       </main>
@@ -231,7 +307,7 @@ export function Run() {
             {faced?.kind === "hard" && " (hard)"}
           </h2>
           {opponent.theme && <p>{opponent.theme}</p>}
-          {isBonus(run) ? <p className="bonus">Bonus match. {BONUS}</p> : opponent.name && <p>Opponent plays {SETS.find((s) => s.code === opponent.set)?.name}</p>}
+          {isBonus(run) ? <p className="bonus">Bonus match. {bonusTerms(run)}</p> : opponent.name && <p>Opponent plays {SETS.find((s) => s.code === opponent.set)?.name}</p>}
           <Scouting deck={opponent.deck} />
         </>
       ) : (
@@ -248,7 +324,13 @@ export function Run() {
   const buy = (code: string) =>
     void loadSet(code).then(
       (bought) => {
-        setRun((now) => now && buyPack(now, bought));
+        setRun((now) => {
+          if (!now) return now;
+          const next = buyPack(now, bought);
+          // Counted by which pack it is, so running this twice does no harm.
+          if (next !== now) setProgress((progress) => countPack(progress, now));
+          return next;
+        });
         // Straight to opening it.
         setOpening(run.opened);
       },
@@ -282,7 +364,7 @@ export function Run() {
         />
       ) : (
         <div className="between">
-          <Nav run={run} screen={screen} show={setScreen} onAbandon={end} />
+          <Nav run={run} screen={screen} show={setScreen} onAbandon={finish} />
           {screen === "shop" && shopOpen(run) ? (
             <Shop
               run={run}
@@ -313,7 +395,7 @@ export function Run() {
               <h1>Map</h1>
               {error && <p className="error">{error}</p>}
               {run.map ? (
-                <RunMap run={run} onGo={(at) => moved(goTo(run, at))} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
+                <RunMap run={run} onGo={(at) => (setProgress((now) => countStop(now, run, at)), moved(goTo(run, at)))} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
               ) : error ? (
                 <button type="button" onClick={() => (setError(undefined), setTries(tries + 1))}>
                   Try again
@@ -326,7 +408,14 @@ export function Run() {
         </div>
       )}
       {DEV && !starting && opening === undefined && (
-        <DevTools run={run} setRun={(next) => setRun((now) => now && next(now))} show={setScreen} onError={setError} />
+        <DevTools
+          run={run}
+          setRun={(next) => setRun((now) => now && next(now))}
+          onFinish={(outcome) => setProgress((now) => countMatch(now, run, outcome))}
+          onSparks={() => setProgress((now) => ({ ...now, sparks: now.sparks + 50 }))}
+          show={setScreen}
+          onError={setError}
+        />
       )}
       <Preview />
     </>

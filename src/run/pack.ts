@@ -54,7 +54,8 @@ function overlay<T>(built: T, own: unknown): T {
 export function applyPack(built: Content, pack: ContentPack | undefined): Content {
   if (!pack) return built;
   const only = (list: "characters" | "bosses") => pack.onlyOwn?.includes(list);
-  const characters = (pack.characters ?? []).map((c) => ({ id: `pack:${c.name}`, name: c.name, sets: c.sets }));
+  // One that replaces a built-in character keeps its id, which unlock goals go by.
+  const characters = (pack.characters ?? []).map((c) => ({ id: built.characters.find((own) => own.name === c.name)?.id ?? `pack:${c.name}`, name: c.name, sets: c.sets }));
   return {
     characters: merge(only("characters") ? [] : built.characters, characters, (c) => c.name),
     sets: merge(built.sets, (pack.sets ?? []).map(({ code, name }) => ({ code, name })), (s) => s.code),

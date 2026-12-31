@@ -7,7 +7,7 @@ import { parse, serialize } from "../src/run/save";
 import { buyPack, decksOver, extras, packSet, sell, sellable, sellExtras, sellUnused, shopOpen, shopSets, unused } from "../src/run/shop";
 
 const card = (number: string, rarity = "common", type = "Creature", name = `Card ${number}`): SetCard => ({ set: "TRK", number, name, art: "x", rarity, colors: "W", mv: 1, cost: "{W}", type });
-const fresh = () => startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] });
+const fresh = () => startRun({ seed: 1, character: "captain", set: "TRK", packs: [], pool: [] }, { lives: 2 });
 /** A run after one loss, which opens the shop. */
 const shopping = ({ picks, ...changes }: Partial<Run> & { picks?: Entry[] } = {}): Run => ({ ...finishMatch(fresh(), "lost"), coins: 250, ...(picks && { decks: [deck("Deck 1", picks)] }), ...changes });
 const deck = (name: string, picks: Entry[]) => ({ name, picks, lands: "TRK" });

@@ -61,7 +61,9 @@ export function parse(text: string): Run | undefined {
   const bought = run.bought === undefined || (Array.isArray(run.bought) && run.bought.every((code) => typeof code === "string"));
   const own = run.sets === undefined || (Array.isArray(run.sets) && run.sets.length > 0 && run.sets.every((code) => typeof code === "string"));
   const pack = run.pack === undefined || typeof run.pack === "string";
-  if (numbers && words && cards && decks && opponent && bought && own && pack && map && ["playing", "won", "lost"].includes(run.status as string)) return settle(run as unknown as Run);
+  const extra = run.perks;
+  const perks = extra === undefined || (isObject(extra) && ["lives", "winPay", "sellPay"].every((key) => typeof extra[key] === "number"));
+  if (numbers && words && cards && perks && decks && opponent && bought && own && pack && map && ["playing", "won", "lost"].includes(run.status as string)) return settle(run as unknown as Run);
 }
 
 /** A saved run from a file, if it can be played with the content in use now. */

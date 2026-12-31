@@ -25,7 +25,7 @@ A comma after the last item of a list is the usual mistake.
 `name` is required, and at least one of `characters`, `sets`, `bosses` and `run`. Leave out what you do not need.
 
 What you add joins the built-in content. An entry with the same name as a built-in one replaces it (for sets, the same `code`).
-`onlyOwn` is optional: list `"characters"`, `"bosses"` or both to use only yours.
+`onlyOwn` is optional: list `"characters"`, `"bosses"` or both to use only yours. Leaving out the built-in characters also leaves out the unlockable ones.
 
 ## Characters
 
@@ -54,6 +54,8 @@ Give only the settings to change, in the shape of [content/run.json](../content/
 ```json
 { "lives": 5, "coins": { "win": 150 } }
 ```
+
+`lives` and `coins.start` are what a run has before unlocks add to them.
 
 A list, such as `bosses` or `opponent.packs`, replaces the built-in list.
 

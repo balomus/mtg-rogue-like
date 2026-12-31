@@ -1,5 +1,5 @@
 // The rules of a run. Everything in it is plain data, so it can be saved as it is.
-import { RULES } from "./content";
+import { PACK, RULES } from "./content";
 import { change, fromEntries, type Entry } from "./deck";
 import type { Layout } from "./group";
 import { choices, isBonus, placeOf, type RunMap } from "./map";
@@ -51,6 +51,8 @@ export interface Run {
   layout: Layout;
   coins: number;
   lives: number;
+  /** What the unlocks gave this run when it began. Missing from a run older than they are. */
+  perks?: Perks;
   /** Counted from 1. */
   match: number;
   /** Missing until it has been drawn, and in a save from before there was one. */
@@ -60,15 +62,35 @@ export interface Run {
   status: "playing" | "won" | "lost";
 }
 
-export const startRun = (start: Pick<Run, "seed" | "character" | "set" | "sets" | "pack" | "packs" | "pool">): Run => ({
+export interface Perks {
+  /** The lives it began with. */
+  lives: number;
+  /** Percent more for a won match, and for a sold card. */
+  winPay: number;
+  sellPay: number;
+  /** It began with a card kept from an earlier run. */
+  kept?: boolean;
+}
+
+/** Every run had this many lives before there were unlocks, unless its content pack said otherwise. */
+const OLD_LIVES = (PACK?.run?.lives as number | undefined) ?? 3;
+
+export const startingLives = (run: Run) => run.perks?.lives ?? OLD_LIVES;
+
+/** A new run. `extra` is what the unlocks add. */
+export const startRun = (
+  start: Pick<Run, "seed" | "character" | "set" | "sets" | "pack" | "packs" | "pool">,
+  extra: { lives?: number; startCoins?: number; winPay?: number; sellPay?: number; kept?: boolean } = {},
+): Run => ({
   version: 1,
   ...start,
+  perks: { lives: RULES.lives + (extra.lives ?? 0), winPay: extra.winPay ?? 0, sellPay: extra.sellPay ?? 0, ...(extra.kept && { kept: true }) },
   opened: 0,
   decks: [{ name: "Deck 1", picks: [], lands: start.set }],
   deck: 0,
   layout: "mv",
-  coins: RULES.coins.start,
-  lives: RULES.lives,
+  coins: RULES.coins.start + (extra.startCoins ?? 0),
+  lives: RULES.lives + (extra.lives ?? 0),
   match: 1,
   status: "playing",
 });
@@ -136,8 +158,8 @@ export function takeTreasure(run: Run, what: "coins" | "packs"): Run {
 /** What winning the match at hand pays. */
 export function winCoins(run: Run): number {
   const { win, hardWin, bossWin, bonusWin } = RULES.coins;
-  if (isBonus(run)) return bonusWin;
-  return atBoss(run) ? bossWin : placeOf(run)?.kind === "hard" ? hardWin : win;
+  const pay = isBonus(run) ? bonusWin : atBoss(run) ? bossWin : placeOf(run)?.kind === "hard" ? hardWin : win;
+  return Math.round((pay * (100 + (run.perks?.winPay ?? 0))) / 100);
 }
 
 /** The run after a match. A failed one, with no winner, changes nothing and is played again. */
