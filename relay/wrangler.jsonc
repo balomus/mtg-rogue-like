@@ -1,0 +1,14 @@
+{
+  "name": "mtg-reports",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "vars": {
+    "REPO": "balomus/mtg-rogue-like",
+    "ORIGINS": "https://balomus.github.io http://localhost:5173"
+  },
+  "kv_namespaces": [{ "binding": "REPORTS", "id": "83f695b4b121405996a56bc3927f40b1" }],
+  "ratelimits": [{ "name": "PER_ADDRESS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}
