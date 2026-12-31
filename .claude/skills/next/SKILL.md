@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Next
 
-The user is ending this session to save tokens. Do the steps in order. Do not use subagents, and do not start the next task.
+The user is ending this session, so the next task starts with a clean context. Do the steps in order, and do not start the next task.
 
 If arguments were given, they name the next task. If not, use the one this conversation agreed on, and ask only if there is none.
 
@@ -31,7 +31,7 @@ Write a prompt of at most 1500 characters for a session that has not seen this o
 - what was learned here that the repo does not show
 - whether to build straight away or give a short plan and wait
 
-Leave out secrets and personal details.
+Leave out secrets and personal details, and any instruction to save tokens or avoid subagents: `CLAUDE.md` says how to work.
 
 Show the prompt in a code block. If `mcp__claude-vscode__suggestSession` is available, also offer it with that tool, so one button starts the new session.
 
