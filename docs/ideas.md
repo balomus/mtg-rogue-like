@@ -112,7 +112,8 @@ Asked for on 2026-12-31: every screen should work in a phone's browser without p
 
 - The layouts assume a wide window, a pointer that can hover (card preview) and a keyboard (Space, Enter).
 - **The main risk is memory, not layout.** "Engine test results" in [discovery.md](discovery.md) measured about 1 GB for a match in desktop Chrome and said this ruled out phones for now.
-  Try a whole match on a real phone before designing screens. iOS Safari is untested, as is the cross-origin workaround there.
+  iOS Safari is untested, as is the cross-origin workaround there.
+- The user tried a phone on 2026-12-31: the hand cannot be seen, so no match can be played. So the first step is just enough of a match layout for a phone to play one, then the memory test, then the other screens.
 - A first visit downloads about 25 MB.
 - `scripts/browser.mjs` only emulates a desktop window.
 
