@@ -226,7 +226,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 0
+Sessions since the last retro: 1
 
 **Proposed:** the run map ([ideas.md](ideas.md) 5), next in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
 
