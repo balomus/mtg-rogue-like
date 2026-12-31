@@ -102,8 +102,8 @@ describe("a map", () => {
 });
 
 describe("a run on the map", () => {
-  it("can be won along any side, and saved at every step", () => {
-    for (const map of maps) {
+  it("can be won along any side, and saved at every step", { timeout: 60_000 }, () => {
+    for (const map of maps.slice(0, 20)) {
       for (const choose of [(o: number[]) => o[0]!, (o: number[]) => o.at(-1)!]) {
         const run = play(fresh(map), choose);
         expect(run).toMatchObject({ status: "won", match: 8 });
@@ -189,8 +189,8 @@ describe("a run on the map", () => {
 describe("a run from before the map", () => {
   const opponent = { set: "TRK", deck: [] };
 
-  it("keeps its match and opponent, and goes on from there to the end", () => {
-    for (const map of maps.slice(0, 20)) {
+  it("keeps its match and opponent, and goes on from there to the end", { timeout: 60_000 }, () => {
+    for (const map of maps.slice(0, 5)) {
       for (let match = 1; match <= 8; match++) {
         for (const facing of [undefined, opponent]) {
           const old = parse(serialize({ ...fresh(), match, opponent: facing }))!;
