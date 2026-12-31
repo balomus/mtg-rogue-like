@@ -241,14 +241,14 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 1
+Sessions since the last retro: 2
 
 **Proposed:** unlocks between runs ([ideas.md](ideas.md) 2), next in the agreed order. It has open design choices, so grill the user first, then give a short plan and wait.
 
 The run map was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand.
 
 - `src/run/map.ts` has its rules, `mapmaker.ts` draws it from the run's seed, `src/ui/Map.tsx` shows it and `src/ui/Nav.tsx` is the bar between matches. Numbers are under `map`, `coins` and `opponent` in `content/run.json`.
-- The whole map, with every deck and found pack, is in the save (about 100 KB). `settle()` brings a run without a map, or one played on in a tab with the old version, level with it.
+- The whole map, with every deck and found pack, is in the save (127 KB early in a run). `settle()` brings a run without a map, or one played on in a tab with the old version, level with it.
 - Claude's guess, to judge by playing: a step from match 2 on has a hard match 70% of the time (`hardChance`).
 
 Several saved decks was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand. `parse()` in `save.ts` turns a save with one deck into "Deck 1".
