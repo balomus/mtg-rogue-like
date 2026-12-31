@@ -266,7 +266,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 4
+Sessions since the last retro: 5
 
 **Agreed on 2026-12-31** ([ideas.md](ideas.md) 8): **a phone layout** (next), first just enough of the match screen to play, then the user tries a match on their phone, then the other screens.
 It has open design choices, so grill the user first, then give a short plan and wait.
