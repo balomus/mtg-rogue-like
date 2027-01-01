@@ -1,6 +1,15 @@
 // Card image addresses, asked for in batches: Scryfall limits its API calls.
 // The images themselves come from cards.scryfall.io, which has no limit.
 
+import twoSided from "../../content/two-sided.json";
+
+/** The front's name, by the back's, for cards printed on both sides. */
+const FRONTS = new Map(Object.entries(twoSided).map(([front, back]) => [back, front]));
+const flip = (url: string) => (url.includes("/back/") ? url.replace("/back/", "/front/") : url.replace("/front/", "/back/"));
+
+/** The picture of the side not shown, for a card printed on both sides. */
+export const otherSide = (name: string, url: string): string | undefined => (name in twoSided || FRONTS.has(name) ? flip(url) : undefined);
+
 export interface Printing {
   name: string;
   /** Set code of the printing wanted. For a token, that of the card that made it. */
@@ -17,9 +26,17 @@ export const artUrl = (art: string) => `https://cards.scryfall.io/normal/front/$
 export const imageKey = (card: { name: string; setCode?: string; isToken?: boolean }) =>
   card.isToken ? `token:${card.setCode}:${card.name}` : card.setCode ? `${card.setCode}:${card.name}` : card.name;
 
-/** The image under a key, or failing that any printing's of a card of that name. */
-export const imageFor = (images: Map<string, string>, key: string) =>
-  images.get(key) ?? (key.startsWith("token:") ? undefined : images.get(key.slice(key.indexOf(":") + 1)));
+/**
+ * The image under a key, or failing that any printing's of a card of that name. A card showing its back is
+ * only ever asked for by its front's name, so the picture is worked out from that one.
+ */
+export function imageFor(images: Map<string, string>, key: string): string | undefined {
+  if (key.startsWith("token:")) return images.get(key);
+  const name = key.slice(key.indexOf(":") + 1);
+  const front = FRONTS.get(name);
+  const url = front && imageFor(images, key.slice(0, key.length - name.length) + front);
+  return url ? flip(url) : (images.get(key) ?? images.get(name));
+}
 
 interface ScryfallCard {
   id: string;

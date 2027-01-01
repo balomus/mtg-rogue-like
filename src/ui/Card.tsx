@@ -2,7 +2,7 @@ import { counterKind, counterWords, inkOn } from "./counters";
 import { Back } from "./Back";
 import type { CardDto, CardView } from "@manabrew/protocol";
 import { useState } from "react";
-import { imageFor, imageKey } from "./images";
+import { imageFor, imageKey, otherSide } from "./images";
 import { KeywordIcons, shownKeywords } from "./keywords";
 import { Symbols } from "./Symbols";
 import { useMatch } from "./store";
@@ -50,6 +50,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
       data-card={card.id}
       // Read by the large preview.
       data-image={url}
+      data-other={url && otherSide(face.identity.name, url)}
       data-text={`${card.identity.name} ${card.manaCost}\n${card.text}`}
       data-status={[keywords.map(([name]) => name).join(", "), status, ...marks.map(([text]) => text).filter((text) => !status.includes(text)), spell && `May cast ${spell.identity.name}`].filter(Boolean).join("\n")}
       onClick={onClick}

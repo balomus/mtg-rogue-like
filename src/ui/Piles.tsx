@@ -1,5 +1,5 @@
 import type { CardDto, CardView, ZoneDto } from "@manabrew/protocol";
-import { imageFor, imageKey } from "./images";
+import { imageFor, imageKey, otherSide } from "./images";
 import { Back } from "./Back";
 import { statusOf } from "./Card";
 import { useMatch } from "./store";
@@ -18,6 +18,7 @@ export function Pile({ name, zone, wanted, onOpen }: { name: string; zone: ZoneD
         className={`card heap ${count > 1 ? "deep" : ""} ${count ? "clickable-pile" : "empty"} ${wanted ? "clickable" : ""}`}
         onClick={count ? onOpen : undefined}
         data-image={image}
+        data-other={image && otherSide(top!.identity.name, image)}
         data-text={top && `${top.identity.name} ${top.manaCost}\n${top.text}`}
         data-status={top && statusOf(top)}
       >
@@ -45,6 +46,7 @@ export function Library({ count, top, onClick }: { count: number; top?: CardDto;
           // A phone opens the large view for it, as for any card.
           data-card={top.id}
           data-image={image}
+          data-other={image && otherSide(top!.identity.name, image)}
           data-text={`${top.identity.name} ${top.manaCost}\n${top.text}`}
           data-status={statusOf(top)}
         >
