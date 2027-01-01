@@ -13,9 +13,10 @@ interface Props {
   screen: Screen;
   show(screen: Screen): void;
   onAbandon(): void;
+  onAchievements(): void;
 }
 
-export function Nav({ run, screen, show, onAbandon }: Props) {
+export function Nav({ run, screen, show, onAbandon, onAchievements }: Props) {
   const phone = usePhone();
   const unopened = run.packs.length - run.opened;
   const steps = run.map?.steps;
@@ -40,6 +41,11 @@ export function Nav({ run, screen, show, onAbandon }: Props) {
       Main menu
     </button>
   );
+  const achievements = (
+    <button type="button" onClick={onAchievements}>
+      Achievements
+    </button>
+  );
   const abandon = (
     <button type="button" onClick={() => window.confirm("Abandon this run? It cannot be brought back.") && onAbandon()}>
       Abandon run
@@ -54,8 +60,11 @@ export function Nav({ run, screen, show, onAbandon }: Props) {
           <span aria-label={`Lives: ${run.lives}`}>♥ {run.lives}</span>
           <span aria-label={`Coins: ${run.coins}`}>◉ {run.coins}</span>
           <PhoneMenu>
-            {() => (
+            {(close) => (
               <>
+                <button type="button" onClick={() => (close(), onAchievements())}>
+                  Achievements
+                </button>
                 {mainMenu}
                 {abandon}
               </>
@@ -72,6 +81,7 @@ export function Nav({ run, screen, show, onAbandon }: Props) {
       {where}
       <span>Lives: {run.lives}</span>
       <span>Coins: {run.coins}</span>
+      {achievements}
       {mainMenu}
       {abandon}
     </nav>

@@ -8,6 +8,7 @@ import { change, collect, fromEntries, toDeck } from "../src/run/deck";
 import { openPack } from "../src/run/packs";
 import { seeded } from "../src/run/random";
 import decks from "../content/decks.json";
+import { createTally } from "../src/ui/tally";
 import { createBot } from "./bot";
 
 const cards = createCardIndex(readFileSync(new URL("../vendor/forge-wasm/cards.txt", import.meta.url), "utf8"));
@@ -46,6 +47,21 @@ describe("the real engine", () => {
     });
     expect(result, JSON.stringify(result)).toMatchObject({ outcome: expect.stringMatching(/won|lost/), unsupportedCards: [] });
     expect(result.turns).toBeGreaterThan(2);
+  });
+
+  it("adds up what goals count from a game's boards", { timeout: 180_000 }, async () => {
+    const tally = createTally();
+    const result = await runMatch({
+      deck: deck("Grizzly Bears", "Forest"),
+      opponent: deck("Raging Goblin", "Mountain"),
+      player: { ...createBot(), onState: tally.see },
+      cards,
+      seed: 1,
+    });
+    expect(tally.counts["spells.G"], JSON.stringify([result.outcome, tally.counts])).toBeGreaterThan(0);
+    expect(tally.counts.creatureSpells).toBe(tally.counts["spells.G"]);
+    expect(Object.keys(tally.counts).filter((name) => name.startsWith("spells."))).toEqual(["spells.G"]);
+    if (result.outcome === "won") expect(tally.counts.damage).toBeGreaterThanOrEqual(20);
   });
 
   // Our engine change (engine/README.md): upstream does not send this choice.

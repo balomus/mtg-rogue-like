@@ -141,14 +141,11 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
     - **Map:** upright it climbs from the bottom to the boss, with what is at a picked place under it. Sideways it stays left to right.
     - **Deck builder:** "Your cards" and "Deck" tabs, three cards to a row, with the count and Start pinned. The count opens the curve, basic lands, "Build a deck for me" and the opponent. A tap adds or removes and holding shows the card large, as both are easy to undo.
     - **Shop:** Buy packs and Sell cards tabs. A card is sold from the large view, never by one tap, as a sale cannot be undone.
-    - **Start screen:** Continue or the characters, and Unlocks. Saves and content packs are behind ☰.
+    - **Start screen:** Continue or the characters, and Achievements. Saves and content packs are behind ☰.
     - **The rest** (packs, unlocks, keeping a card, replays, the end of a run) is only made to fit.
     - **Sideways:** the tabs go down the left, and panels sit beside what they are about.
-- **Unlocks between runs** (2026-12-31; sparks and buying are to be replaced, see "More content"): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
-  - **Sparks:** 1 for a normal or bonus match, 2 for a hard or boss match, none for a loss. Paid at once, once for each match of a run, and kept if the run is lost or abandoned.
-  - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
-  - **Goals:** some unlocks cannot be bought until a goal is met. No two share a goal.
-  - **First ones:** lives (the second costs 1 spark, so one win buys it), starting coins, match pay, sale price, a 7th and 8th starting pack, keeping cards, and a character for each of the 11 other sets.
+- **Unlocks between runs** (2026-12-31; sparks and buying were replaced by goals, see "More content"). The user wants a very long list over time, as in Vampire Survivors.
+  - **Unlocks** are on for later runs, each upgrade with a switch. None may change the match itself.
   - **Keeping cards:** whenever a run ends or is replaced, however far it got, pick any card from its collection to start the next run with, whichever character. It is used up by that run, and can be picked again from it. No win is needed: the user chose this on 2026-12-31, knowing a card can be fished for by abandoning runs. A second slot can be unlocked.
   - **Progress** is stored apart from the run, and can be exported and imported.
 
@@ -160,18 +157,32 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **On the map:** round icons of our own drawing: a banner, a coin bag and a hand mirror.
   - **Screens:** each stop has its own. A tap or click shows a card large, with a Take, Buy or Copy button: three cards side by side for Recruit (on a phone too), a grid like the shop's for Peddler, the collection with the deck builder's filters for Mirror.
   - **Moving around:** until the stop is taken or left, the player can go freely between it, the map, the collection and the shop, to learn what they need before choosing.
-- **More content** (agreed 2027-01-01; stages 1 and 2, the bosses and map stops, are built, the rest is not). **Reference Vampire Survivors** when designing it.
+- **More content** (agreed 2027-01-01; stages 1 to 3, the bosses, map stops and goals, are built, the rest is not). **Reference Vampire Survivors** when designing it.
   - **Order,** each stage released on its own: bosses, map stops, goals, rivals, horde mode. Bosses and stops are open to everyone until the goal system locks them.
   - **No character powers,** and no others like them: the user wants to steer clear. Making bosses special beyond their decks may come, but is to be discussed first.
   - **Bosses:** six new ones, making five each at matches 4 and 8, each from a different set with its own theme and original name. Claude writes the names and decks, the user judges how hard they are. Of the six new ones, two are open from the start and four are unlocked.
   - **Map stops:** **Recruit** (pick one of three rare cards to keep), **Peddler** (buy single cards, an exception to not selling singles, at this stop only) and **Mirror** (copy a card you own). All unlocked by goals.
-  - **Goals replace sparks:** every reward, upgrades included, comes from meeting a goal, and is given at once with a "New unlock!" message. The user chooses a goal to work towards, such as casting so many blue spells, beating a given set or boss, or spending or earning so much gold.
+  - **Goals replace sparks:** every reward, upgrades included, comes from meeting a goal (an "achievement").
+    - All are active at once; none is chosen or pinned in the game.
+    - The list shows everything the player could get done in their next run: the next step of a chain, and nothing that needs content not yet unlocked. A total is shown, but not what the rest are.
+    - The list can be opened at any time, in a match too. It has the open ones and an Unlocked part. Nothing about goals shows on the match screen itself.
+    - A met goal gives its reward at once, with a message saying what was done and what it unlocked. Never during a match: after it. Outside a match, at once. Several are shown one at a time.
+    - Goals may count things done in matches: spells cast of each colour, creature spells, opposing creatures that die, damage dealt.
     - Progress counts in lost and abandoned runs too.
-    - Only what is within reach is listed: the next step of a chain, and nothing about content not yet unlocked.
     - Keep the start small. Early goals are easy, so that something new turns up in the first run or two.
     - Unlocks apply from the next run, as a run's map is fixed at its start (Claude's choice).
-    - What is already bought stays owned. Unspent sparks go.
-  - **Mixed characters:** four whose starting packs come from two sets, behind the harder goals.
+    - Totals count from when this is released; nothing from before is credited.
+    - **Locked at the start:** the Recruit, Peddler, Mirror and mystery stops (treasure and rest are open), and the bosses Tamsin Redline, Professor Quillon Frond, Madam Vesper and Admiral Sorrel Vance.
+    - Goals name bosses by act ("Beat an act 1 boss"), and more acts may come.
+    - **Extensible:** more goals and rewards keep being added, as in Vampire Survivors, so the list is content and a new goal should rarely need code.
+    - **Starting clean:** the release wipes unlocks already bought. This replaces "what is already bought stays owned".
+    - **The list:** closest to done first, with the number unlocked at the top. In a match it is behind ☰ on a phone and a button on desktop, with totals as of the last finished match.
+    - **First 36 goals** (numbers are guesses), goal then reward:
+      - Open at once: win a match, Recruit; win 3 matches, second life; cast 20 creature spells, mystery stop; 15 opposing creatures die, +50 starting coins; deal 100 damage, wins pay 15% more; earn 500 coins, Peddler; buy 3 packs, cards sell for 25% more; visit 2 treasures, keep a card.
+      - After a first win: cast 40 white / blue / black / red / green spells, the Marvel / Strixhaven / Lorwyn / Tarkir / Hobbit character; rest 3 times, Turtles character; beat an act 1 boss, seventh pack.
+      - After the reward before in brackets: win 10 matches, third life (second life); win a run, fourth life (third life); spend 1,500 coins, +50 more (starting coins); deal 500 damage, +15% more pay (pay); sell 50 cards, +25% more (sale); win a run that began with a kept card, second keepsake (keepsake); win 10 hard matches, eighth pack (seventh pack); take 3 Recruit cards, Mirror (Recruit); copy 3 cards, Aetherdrift character (Mirror); buy 5 Peddler cards, Spider-Man character (Peddler); hold 500 coins at once, Final Fantasy character (Peddler); win 3 bonus matches, Edge of Eternities character (mystery).
+      - After the seventh pack: win 5 hard matches, Foundations character; beat 3 act 1 bosses, Tamsin Redline; beat Snikka Cinderpot, Professor Frond; reach the act 2 boss, Madam Vesper; beat Thane Brannoc, Admiral Vance; win a run as the Captain / Planeswalker / Master of the Elements, and win 3 runs, the four mixed characters.
+  - **Mixed characters:** Frontier Admiral (Star Trek, Edge of Eternities), Rift Scholar (Reality Fracture, Strixhaven), Dojo Master (Avatar, Turtles) and Team-Up Champion (Spider-Man, Marvel). Built with the goals.
   - **Rivals:** named, hand-built themed decks met at hard matches once unlocked, six at first, weaker than bosses. **Ask before building:** how hard (medium?), whether any start unlocked, and more.
   - **Horde mode:** an occasional map stop, unlocked by a goal: hold out for a set number of turns against waves of creatures. Winning gives a big reward, losing gives nothing and costs no life. Its rules are not designed, and it needs changes to our engine build.
 
@@ -308,15 +319,16 @@ Sessions since the last retro: 3
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
-**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, and stage 2, the Recruit, Peddler and Mirror stops, were built on 2027-01-01. **Next is stage 3, goals**; nothing about building it has been discussed.
+**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, stage 2, the Recruit, Peddler and Mirror stops, and stage 3, goals, were built on 2027-01-01. **Next is stage 4, rivals**; ask before building.
 The new ones are Snikka Cinderpot, Tamsin Redline and Professor Quillon Frond (match 4), and Madam Vesper, Thane Brannoc Stonebraid and Admiral Sorrel Vance (match 8).
-How hard they are has not been judged. All are open to everyone; which four get locked is to be decided in stage 3.
+How hard they are has not been judged.
 Nobody has watched whether the computer crews Tamsin Redline's vehicles or stations Admiral Sorrel Vance's spacecraft sensibly.
+**To do** (asked for on 2027-01-01): automated tests that watch the computer play those mechanics. The user wants this kind of checking automated where possible, and will report what casual play turns up.
 `content/bosses.json` holds the decks (card names as in `content/sets/`, at least 40), `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
 The run map names the artist of each picture it shows (done 2027-01-01).
 
 The new stops were checked in headless Chrome on desktop and emulated phone, and have not been played by hand. Their rules are in `src/run/stops.ts`, their screen in `src/ui/Stop.tsx`. Runs that already had a map have none of them.
-Claude's choices: leaving asks first (a Peddler only if nothing was bought), each colour combination counts as its own colour for a Recruit, the one Mirror is per act as with rest, places above one another avoid holding the same stop, and visiting a new stop counts towards no goal yet. On the map, clicking the place stood on with nothing picked still opens it, for its replay button.
+Claude's choices: leaving asks first (a Peddler only if nothing was bought), each colour combination counts as its own colour for a Recruit, the one Mirror is per act as with rest, places above one another avoid holding the same stop. On the map, clicking the place stood on with nothing picked still opens it, for its replay button.
 
 `src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, `Sheet.tsx` the bottom panels and ☰ menu, and the layouts are at the end of `style.css`.
 
@@ -331,8 +343,10 @@ The map names the artist of each picture it shows, as Scryfall's image rules ask
 
 Replays were built on 2026-12-31 and checked in headless Chrome; they have not been watched by hand. See [match-saving.md](match-saving.md).
 
-Unlocks between runs were built on 2026-12-31 and checked in headless Chrome; they have not been played by hand. Prices, goals and the character names are Claude's guesses.
-`src/run/unlocks.ts` has the rules, `content/unlocks.json` the list, `src/ui/Unlocks.tsx` and `Keep.tsx` the screens. A new kind of goal needs a total counted in `unlocks.ts`.
+Goals were built on 2027-01-01 and checked in headless Chrome on desktop and emulated phone; they have not been played by hand. The numbers are guesses.
+`content/unlocks.json` holds the goals and rewards, `src/run/unlocks.ts` the rules, `src/ui/tally.ts` counts what happens in a match, `src/ui/Achievements.tsx` and `Keep.tsx` are the screens. A new goal on an existing total needs only a JSON line; a new total must be counted first.
+A run keeps what was locked when it began (`locked` in the save), and its map is drawn without it.
+Claude's choices, not yet seen by the user: damage counts any life the opponent loses; a token that leaves the battlefield for no visible zone counts as dying; coins earned include sales; bosses and characters added by a content pack are open from the start; on the packs and keep-a-card screens the list has a corner button.
 
 The run map was built on 2026-12-31 and checked in headless Chrome; it has not been played by hand.
 
