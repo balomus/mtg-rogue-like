@@ -152,7 +152,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Keeping cards:** whenever a run ends or is replaced, however far it got, pick any card from its collection to start the next run with, whichever character. It is used up by that run, and can be picked again from it. No win is needed: the user chose this on 2026-12-31, knowing a card can be fished for by abandoning runs. A second slot can be unlocked.
   - **Progress** is stored apart from the run, and can be exported and imported.
 
-- **More content** (agreed 2027-01-01, not built). **Reference Vampire Survivors** when designing it.
+- **More content** (agreed 2027-01-01; stage 1, the bosses, is built, the rest is not). **Reference Vampire Survivors** when designing it.
   - **Order,** each stage released on its own: bosses, map stops, goals, rivals, horde mode. Bosses and stops are open to everyone until the goal system locks them.
   - **No character powers,** and no others like them: the user wants to steer clear. Making bosses special beyond their decks may come, but is to be discussed first.
   - **Bosses:** six new ones, making five each at matches 4 and 8, each from a different set with its own theme and original name. Claude writes the names and decks, the user judges how hard they are. Of the six new ones, two are open from the start and four are unlocked.
@@ -300,7 +300,9 @@ Sessions since the last retro: 1
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
-**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". **Stage 1 is the six new bosses.**
+**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, was built on 2027-01-01. **Next is stage 2, map stops**; nothing about building it has been discussed.
+The new ones are Snikka Cinderpot, Tamsin Redline and Professor Quillon Frond (match 4), and Madam Vesper, Thane Brannoc Stonebraid and Admiral Sorrel Vance (match 8).
+How hard they are has not been judged. All are open to everyone; which four get locked is to be decided in stage 3.
 `content/bosses.json` holds the decks (card names as in `content/sets/`, at least 40), `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
 The run map names the artist of each picture it shows (done 2027-01-01).
 
