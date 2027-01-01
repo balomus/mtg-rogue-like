@@ -30,7 +30,7 @@ describe("the real engine", () => {
   });
 
   // In pairs, so that every boss deck is played once.
-  it.each([0, 2])("plays the boss decks from %i with no blank cards", { timeout: 180_000 }, async (at) => {
+  it.each(Array.from({ length: Math.ceil(BOSSES.length / 2) }, (_, i) => i * 2))("plays the boss decks from %i with no blank cards", { timeout: 180_000 }, async (at) => {
     const [mine, theirs] = await Promise.all(BOSSES.slice(at, at + 2).map(async (boss) => toDeck(fromEntries(bossOpponent(boss, await loadSet(boss.set)).deck), boss.name)));
     const result = await runMatch({ deck: mine!, opponent: theirs!, player: createBot(), cards, seed: 3 });
     expect(result, JSON.stringify(result)).toMatchObject({ outcome: expect.stringMatching(/won|lost/), unsupportedCards: [] });

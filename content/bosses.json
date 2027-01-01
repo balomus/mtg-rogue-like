@@ -25,6 +25,41 @@
       }
     },
     {
+      "match": 4,
+      "name": "Snikka Cinderpot",
+      "theme": "A warren of goblins that swarm and burn",
+      "set": "ECL",
+      "cards": {
+        "Bile-Vial Boggart": 3, "Boggart Prankster": 3, "Warren Torchmaster": 2, "Elder Auntie": 3, "Chaos Spewer": 2, "Sting-Slinger": 2,
+        "Boneclub Berserker": 2, "Sourbread Auntie": 1, "Cinder Strike": 2, "Tweeze": 2, "Bogslither's Embrace": 1,
+        "Mountain": 9, "Swamp": 8
+      }
+    },
+    {
+      "match": 4,
+      "name": "Tamsin Redline",
+      "theme": "Mounts and vehicles, crewed and charging",
+      "set": "DFT",
+      "cards": {
+        "Brightfield Glider": 2, "Spotcycle Scouter": 3, "Venomsac Lagac": 2, "Bulwark Ox": 1, "Veloheart Bike": 2,
+        "Daring Mechanic": 2, "Lotusguard Disciple": 2, "Air Response Unit": 1, "Brightfield Mustang": 2, "Alacrian Jaguar": 1, "Broadcast Rambler": 1,
+        "Ride's End": 2, "Run Over": 2,
+        "Plains": 9, "Forest": 8
+      }
+    },
+    {
+      "match": 4,
+      "name": "Professor Quillon Frond",
+      "theme": "Creatures that grow as bigger spells are cast",
+      "set": "SOS",
+      "cards": {
+        "Tester of the Tangential": 1, "Cuboid Colony": 2, "Topiary Lecturer": 2, "Textbook Tabulator": 3, "Deluge Virtuoso": 2, "Pensive Professor": 1,
+        "Hungry Graffalon": 3, "Fractal Tender": 1, "Fractal Mascot": 2, "Wild Hypothesis": 2, "Efflorescence": 1, "Banishing Betrayal": 2,
+        "Essence Scatter": 1,
+        "Forest": 9, "Island": 8
+      }
+    },
+    {
       "match": 8,
       "name": "Vharzul the Broodkeeper",
       "theme": "Dragons, and fire to clear their way",
@@ -45,6 +80,42 @@
         "Healer's Hawk": 3, "Ajani's Pridemate": 3, "Marauding Blight-Priest": 3, "Vampire Nighthawk": 2, "Dazzling Angel": 2, "Exemplar of Light": 2,
         "Bloodthirsty Conqueror": 1, "Serra Angel": 1, "Stab": 2, "Hero's Downfall": 2, "Banishing Light": 1, "Bake into a Pie": 1,
         "Plains": 9, "Swamp": 8
+      }
+    },
+    {
+      "match": 8,
+      "name": "Madam Vesper",
+      "theme": "A league of villains, with removal to back them",
+      "set": "MSH",
+      "cards": {
+        "Agents of HYDRA": 2, "HYDRA Troopers": 3, "Baron Strucker, HYDRA Overlord": 2, "Crossbones, Malicious Mercenary": 2, "Kang, Temporal Tyrant": 2, "Elektra, Daughter of the Hand": 1,
+        "M.O.D.O.K.": 1, "Kang the Conqueror": 1, "The Masters of Evil": 1, "Doctor Doom": 1, "S.H.I.E.L.D. Flying Car": 1,
+        "Dark Deed": 2, "Hour of Defeat": 2, "Cruel Alliance": 1, "We Say Thee Nay!": 1,
+        "Swamp": 10, "Island": 7
+      }
+    },
+    {
+      "match": 8,
+      "name": "Thane Brannoc Stonebraid",
+      "theme": "Dwarves armed to the teeth",
+      "set": "HOB",
+      "cards": {
+        "Iron Hills Blacksmith": 2, "Dáin, Lord of the Iron Hills": 2, "Dáin's Company": 3, "Thorin Oakenshield": 2, "Dori, Bearer of Friends": 2, "Dáin Ironfoot": 2,
+        "Fíli the Pathfinder": 1, "Thorin, Mountain-king": 1, "Balin, Loremaster": 1, "Gandalf, Spark Starter": 1,
+        "Dwarven Mattock": 1, "Orcrist, Goblin-cleaver": 1, "The Arkenstone": 1, "Pinecone Strike": 2, "Stone by Sunlight": 1,
+        "Mountain": 9, "Plains": 8
+      }
+    },
+    {
+      "match": 8,
+      "name": "Admiral Sorrel Vance",
+      "theme": "Warships, and the machines that feed them",
+      "set": "EOE",
+      "cards": {
+        "Kavaron Harrier": 2, "Steelswarm Operator": 1, "Cryogen Relic": 1, "Mm'menon, Uthros Exile": 2, "Pinnacle Emissary": 3, "Weftstalker Ardent": 2,
+        "Tannuk, Steadfast Second": 1, "Warmaker Gunship": 2, "Debris Field Crusher": 2, "Nova Hellkite": 1, "Specimen Freighter": 1, "Pinnacle Kill-Ship": 1,
+        "Bombard": 2, "Plasma Bolt": 2,
+        "Mountain": 9, "Island": 8
       }
     }
   ]
