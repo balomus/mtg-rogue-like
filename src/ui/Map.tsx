@@ -161,7 +161,9 @@ export function RunMap({ run, onGo, onTake, onDeck, onStop, replays = [], playab
     return lit.has(key(step, at)) && lit.has(key(step + 1, next)) ? (pointing ? "open" : "") : "off";
   }
 
-  const turn = (act: number) => (setTurned(act), setPicked(undefined), setPointed(undefined));
+  /** Back to the map as it first shows, with nothing picked. */
+  const unpick = () => (setPicked(undefined), setPointed(undefined));
+  const turn = (act: number) => (setTurned(act), unpick());
 
   return (
     <div className="map">
@@ -174,7 +176,8 @@ export function RunMap({ run, onGo, onTake, onDeck, onStop, replays = [], playab
           ))}
         </div>
       )}
-      <div className="map-scroll" ref={scroll}>
+      {/* A click anywhere but on a place, the start included, unpicks. */}
+      <div className="map-scroll" ref={scroll} onClick={(event) => !(event.target as Element).closest(".place") && unpick()}>
         <div className="map-board" style={{ "--columns": columns, "--rows": rows } as CSSProperties}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {from === 0 &&
@@ -215,7 +218,8 @@ export function RunMap({ run, onGo, onTake, onDeck, onStop, replays = [], playab
                       style={placed(spotOf(i, at))}
                       aria-pressed={chosen?.step === i && chosen.at === at}
                       aria-label={`${step.match ? `Match ${step.match}` : "Stop"}: ${titleOf(node)}${stands ? ", you are here" : taken ? ", visited" : canGo ? ", can be chosen" : ""}`}
-                      onClick={() => setPicked({ step: i, at })}
+                      // The picked place unpicks, and so does the one stood on while another is picked.
+                      onClick={() => (picked && ((picked.step === i && picked.at === at) || stands) ? unpick() : setPicked({ step: i, at }))}
                       onPointerEnter={point}
                       onPointerLeave={leave}
                       onFocus={point}

@@ -120,7 +120,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Runs from before the map** keep their match and opponent, and branch from there. Horde mode and more bosses are left for later.
 
 - **Easier run map** (2026-12-31): replaces the path widths, stops, hard matches and look above where they differ.
-  - **Look:** a trail, left to right: round art-only places joined by dotted lines. The places that can be chosen next are named; others show their name when pointed at or clicked. The routes on from a pointed-at or picked place light up and the rest dims.
+  - **Look:** a trail, left to right: round art-only places joined by dotted lines. The places that can be chosen next are named; others show their name when pointed at or clicked. The routes on from a pointed-at or picked place light up and the rest dims. Clicking the picked place again, the start, the place stood on or blank map unpicks it (2027-01-01).
   - **Acts:** two, of 4 matches each, each on its own screen. Either can be looked at at any time; the map opens on the current one.
   - **Shape:** up to 6 rows, as few as 2 or 3 in places, 1 or 2 links on from a place, so that a choice shuts other routes off, as in Slay the Spire.
   - **Stops:** three stop columns per act, after matches 1, 2 and 3 of it. Every route gets 1 to 3 stops per act, and at most one rest. Still treasure, rest and mystery only.
