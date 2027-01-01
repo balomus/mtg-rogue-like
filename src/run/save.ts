@@ -25,7 +25,10 @@ const isPlace = (value: unknown, next: number) =>
   value.links.every((at) => Number.isInteger(at) && at >= 0 && at < next) &&
   (value.opponent === undefined ? !["match", "hard", "boss"].includes(value.kind as string) && value.outcome !== "match" : isOpponent(value.opponent)) &&
   (value.outcome === undefined ? value.kind !== "mystery" : (OUTCOMES as readonly unknown[]).includes(value.outcome)) &&
-  (value.packs === undefined ? value.kind !== "treasure" && value.outcome !== "pack" : Array.isArray(value.packs) && value.packs.every(isCards) && typeof value.set === "string");
+  (value.packs === undefined ? value.kind !== "treasure" && value.outcome !== "pack" : Array.isArray(value.packs) && value.packs.every(isCards) && typeof value.set === "string") &&
+  (value.cards === undefined ? value.kind !== "recruit" : isCards(value.cards)) &&
+  (value.kind !== "recruit" || typeof value.set === "string") &&
+  (value.sold === undefined || (Array.isArray(value.sold) && value.sold.every((at) => Number.isInteger(at))));
 
 function isMap(value: unknown) {
   if (!isObject(value) || !Array.isArray(value.steps) || !Array.isArray(value.path)) return false;

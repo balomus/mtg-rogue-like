@@ -3,7 +3,10 @@
 import type { SetCard } from "./packs";
 import type { Opponent, Run } from "./run";
 
-export const KINDS = ["match", "hard", "boss", "treasure", "rest", "mystery", "past", "pass"] as const;
+export const KINDS = ["match", "hard", "boss", "treasure", "rest", "mystery", "recruit", "peddler", "mirror", "past", "pass"] as const;
+/** The stops that wait for the player, on a screen of their own. */
+export const VISITS = ["recruit", "peddler", "mirror"] as const;
+export type Visit = (typeof VISITS)[number];
 export const OUTCOMES = ["match", "coins", "pack", "life"] as const;
 
 export interface Place {
@@ -20,9 +23,12 @@ export interface Place {
   opponent?: Opponent;
   /** What a mystery holds. */
   outcome?: (typeof OUTCOMES)[number];
-  /** The packs found here, and their set. */
+  /** The packs found here, and their set. A recruit has a set too. */
   packs?: SetCard[][];
   set?: string;
+  /** The cards on offer to a recruit or at a peddler, and which the peddler has sold. */
+  cards?: SetCard[];
+  sold?: number[];
 }
 
 export interface Step {
@@ -41,6 +47,9 @@ export interface RunMap {
 
 /** The place the player has gone to and not finished with. */
 export const placeOf = ({ map }: Run): Place | undefined => map && map.path.length > map.cleared ? map.steps[map.cleared]!.places[map.path[map.cleared]!] : undefined;
+
+/** Which stop with a screen of its own the player is at. */
+export const visiting = (run: Run): Visit | undefined => VISITS.find((kind) => kind === placeOf(run)?.kind);
 
 /** The places of the next step that can be reached from the last one. */
 const reachable = ({ steps, path }: RunMap) => (path.length ? steps[path.length - 1]!.places[path.at(-1)!]!.links : (steps[0]?.places.map((_, i) => i) ?? []));

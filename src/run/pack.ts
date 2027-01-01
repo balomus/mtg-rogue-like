@@ -147,7 +147,7 @@ function checkSet(set: Record<string, unknown>, report: Report) {
 }
 
 /** The smallest values the game can run with, where that is not 0. */
-const LEAST: Record<string, number> = { matches: 1, lives: 1, startingPacks: 1, spells: 1, "opponent.packs": 1, "map.fewest": 1, "map.most": 1, "opponent.bonusPacks": 1 };
+const LEAST: Record<string, number> = { matches: 1, lives: 1, startingPacks: 1, spells: 1, "opponent.packs": 1, "map.fewest": 1, "map.most": 1, "opponent.bonusPacks": 1, "recruit.offered": 1 };
 
 /** Run settings must be fields the game has, with values of the same kind. */
 function checkRules(own: unknown, built: unknown, path: string, report: Report) {

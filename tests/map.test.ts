@@ -4,6 +4,7 @@ import { size, fromEntries } from "../src/run/deck";
 import { choices, destinations, isBonus, placeOf, settle, type Place, type RunMap } from "../src/run/map";
 import { drawRoutes, makeMap } from "../src/run/mapmaker";
 import { checkPack } from "../src/run/pack";
+import { leaveStop } from "../src/run/stops";
 import { seeded } from "../src/run/random";
 import { parseMatch } from "../src/run/resume";
 import { finishMatch, goTo, RULES, startRun, takeTreasure, travel, type Run } from "../src/run/run";
@@ -24,6 +25,7 @@ function play(run: Run, choose: (options: number[], run: Run) => number): Run {
   while (run.status === "playing") {
     run = goTo(run, choose(choices(run), run));
     if (placeOf(run)?.kind === "treasure") run = takeTreasure(run, "packs");
+    run = leaveStop(run);
     if (run.opponent) run = finishMatch(run, "won");
     expect(parse(serialize(run))).toEqual(JSON.parse(serialize(run)));
   }
@@ -48,6 +50,7 @@ describe("a map", () => {
           const stops = act.filter((kind, i) => i % 2 === 1 && kind !== "pass");
           counts.add(stops.length);
           expect(stops.filter((kind) => kind === "rest").length).toBeLessThanOrEqual(1);
+          expect(stops.filter((kind) => kind === "mirror").length).toBeLessThanOrEqual(1);
         }
       }
     }
@@ -96,7 +99,7 @@ describe("a map", () => {
 
   it("holds every kind of stop and every outcome, and is the same for the same seed", async () => {
     const places = maps.flatMap((map) => map.steps.flatMap((step) => step.places));
-    expect(new Set(places.map((place) => place.kind)).size).toBe(7);
+    expect(new Set(places.map((place) => place.kind)).size).toBe(10);
     expect(new Set(places.map((place) => place.outcome)).size).toBe(5);
     for (const place of places.filter((p) => p.kind === "treasure")) expect(place.packs).toHaveLength(RULES.map.treasurePacks);
     expect(await makeMap(7)).toEqual(maps[7]);

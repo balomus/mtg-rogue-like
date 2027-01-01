@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CHARACTERS, loadSet, PACK, SETS } from "../run/content";
 import { collect, fromEntries, toDeck } from "../run/deck";
 import engine from "../../engine/VERSION?raw";
-import { isBonus, placeOf, settle } from "../run/map";
+import { isBonus, placeOf, settle, visiting } from "../run/map";
 import { makeMap } from "../run/mapmaker";
 import { openPack, type CardSet, type SetCard } from "../run/packs";
 import { seeded } from "../run/random";
@@ -28,6 +28,7 @@ import { Preview } from "./Preview";
 import { endingOf, Replays, titleOf } from "./Replays";
 import { Scouting } from "./Scouting";
 import { Shop } from "./Shop";
+import { Stop, STOP_NAMES } from "./Stop";
 import { TouchView } from "./Touch";
 import { sparks, Unlocks } from "./Unlocks";
 import { closeReplay, startMatch } from "./store";
@@ -392,9 +393,9 @@ export function Run() {
         </>
       ) : (
         <>
-          <p>Choose your next opponent or stop on the map.</p>
-          <button type="button" onClick={() => setScreen("map")}>
-            To the map
+          <p>{visiting(run) ? `You are at the ${STOP_NAMES[visiting(run)!]}.` : "Choose your next opponent or stop on the map."}</p>
+          <button type="button" onClick={() => setScreen(visiting(run) ? "stop" : "map")}>
+            {visiting(run) ? "Back to it" : "To the map"}
           </button>
         </>
       )}
@@ -425,10 +426,12 @@ export function Run() {
     setRun(next);
     if (next.packs.length > run!.packs.length) setOpening(run!.opened);
     else if (next.opponent) setScreen("deck");
+    else if (visiting(next)) setScreen("stop");
   }
   // Waits for the pack's own set, so another set's wrapper never shows.
   const openingBought = opening !== undefined && unopened > 0 && set.code === packSet(run, run.opened);
-  const back = { menu: "map", map: "map", deck: "deck", shop: "shop" }[screen];
+  const stop = visiting(run);
+  const back = { menu: "map", map: "map", deck: "deck", shop: "shop", stop: "stop" }[screen];
   const shopShown = !starting && !openingBought && screen === "shop" && shopOpen(run);
   return (
     <>
@@ -457,6 +460,8 @@ export function Run() {
               onSellExtras={() => setRun((now) => now && sellExtras(now))}
               onSellUnused={() => setRun((now) => now && sellUnused(now))}
             />
+          ) : screen === "stop" && stop ? (
+            <Stop run={run} setRun={(next) => setRun((now) => now && next(now))} onDone={() => setScreen("map")} />
           ) : screen === "deck" ? (
             <Builder
               pool={fromEntries(run.pool)}
@@ -474,8 +479,8 @@ export function Run() {
                 (!opponent || error) && (
                   <>
                     {!opponent && (
-                      <button type="button" onClick={() => setScreen("map")}>
-                        Choose an opponent on the map
+                      <button type="button" onClick={() => setScreen(stop ? "stop" : "map")}>
+                        {stop ? `Finish at the ${STOP_NAMES[stop]} first` : "Choose an opponent on the map"}
                       </button>
                     )}
                     {error && <p className="error">{error}</p>}
@@ -493,7 +498,7 @@ export function Run() {
                   const from = approach(run, to);
                   setProgress((now) => countStop(now, from, to.at));
                   moved(goTo(from, to.at));
-                }} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} />
+                }} onTake={(what) => moved(takeTreasure(run, what))} onDeck={() => setScreen("deck")} onStop={() => setScreen("stop")} />
               ) : error ? (
                 <button type="button" onClick={() => (setError(undefined), setTries(tries + 1))}>
                   Try again

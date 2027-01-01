@@ -66,10 +66,13 @@ The run's map is set here too:
 | `map.fewest`, `map.most` | The fewest places a step may have, and how many rows the map has. A boss is always alone |
 | `map.stops` | After which matches there is a column of stops. `[]` for none |
 | `map.skipChance` | How often a route goes by a column of stops, in percent. Every route keeps at least one stop before each boss |
-| `map.rests` | The most rests any route offers before a boss |
+| `map.rests`, `map.mirrors` | The most rests, and mirrors, any route offers before a boss |
+| `map.stopWeights` | How often a stop is a `treasure`, `mystery`, `rest`, `recruit`, `peddler` or `mirror`, against each other. 0 leaves one out |
 | `map.hardFrom`, `map.hardChance` | The first match that can be hard, and how often a place from then on is, in percent |
 | `map.treasurePacks` | How many packs a treasure offers |
 | `map.mystery` | How often a mystery holds a bonus `match`, `coins`, a `pack` or a `life`, against each other |
+| `recruit.offered`, `recruit.mythicChance` | How many cards a recruit chooses from, and how often each is a mythic, in percent |
+| `peddler.stock`, `peddler.prices` | How many cards of each rarity a peddler has, and what each costs |
 | `opponent.hardPacks`, `opponent.bonusPacks` | How many more packs a hard opponent builds from, and how many a bonus one does |
 | `coins.hardWin`, `coins.bonusWin`, `coins.treasure`, `coins.mystery` | What those pay |
 

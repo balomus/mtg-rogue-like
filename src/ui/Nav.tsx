@@ -1,11 +1,12 @@
 // The bar above every screen between matches: where the run stands, and the way to the other screens.
-import { destinations, isBonus, placeOf } from "../run/map";
+import { destinations, isBonus, placeOf, visiting } from "../run/map";
 import { atBoss, matchesOf, type Run } from "../run/run";
 import { shopOpen } from "../run/shop";
 import { usePhone } from "./phone";
 import { PhoneMenu } from "./Sheet";
+import { STOP_NAMES } from "./Stop";
 
-export type Screen = "menu" | "map" | "deck" | "shop";
+export type Screen = "menu" | "map" | "deck" | "shop" | "stop";
 
 interface Props {
   run: Run;
@@ -21,7 +22,11 @@ export function Nav({ run, screen, show, onAbandon }: Props) {
   // Still at a stop, or about to choose one.
   const next = destinations(run);
   const stop = !!steps && (placeOf(run) ? !steps[run.map!.cleared]!.match : next.length > 0 && next.every(({ step }) => !steps[step]!.match));
-  const tabs = ([["map", "Map"], ["deck", "Deck"], ["shop", unopened > 0 ? `Shop (${unopened}${phone ? "" : " unopened"})` : "Shop"]] as const).map(([name, label]) => {
+  // A stop that waits for the player has a tab of its own, until it is done with.
+  const at = visiting(run);
+  const screens: [Screen, string][] = [["map", "Map"], ["deck", "Deck"], ["shop", unopened > 0 ? `Shop (${unopened}${phone ? "" : " unopened"})` : "Shop"]];
+  if (at) screens.push(["stop", STOP_NAMES[at]]);
+  const tabs = screens.map(([name, label]) => {
     const closed = name === "shop" && !shopOpen(run);
     return (
       <button key={name} type="button" aria-current={screen === name ? "page" : undefined} disabled={closed} title={closed ? "Opens after your first match" : undefined} onClick={() => show(name)}>

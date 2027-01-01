@@ -3,12 +3,14 @@ import { bossOpponent, chooseBoss } from "./boss";
 import { BOSSES, loadRanking, loadSet, RULES, SETS } from "./content";
 import { isLand, type Entry } from "./deck";
 import { OUTCOMES, type Place, type RunMap, type Step } from "./map";
+import { recruits } from "./stops";
 import { buildOpponent } from "./opponent";
 import { openPack, pick } from "./packs";
 import { seeded, type Random } from "./random";
 import { opponentPacks } from "./run";
 
-const STOPS = ["treasure", "rest", "mystery"] as const;
+const STOPS = ["treasure", "mystery", "rest", "recruit", "peddler", "mirror"] as const;
+type Stop = (typeof STOPS)[number];
 
 function shuffled<T>(list: readonly T[], random: Random): T[] {
   const next = [...list];
@@ -91,14 +93,16 @@ const bestArt = (deck: Entry[], ranking: string[]) => {
 /** The same seed always brings the same map. */
 export async function makeMap(seed: number, rules = RULES, bosses = BOSSES): Promise<RunMap> {
   const random = seeded(seed ^ 0x3a9);
-  const { fewest, most: widest, stops, skipChance, rests, hardFrom, hardChance, treasurePacks, mystery } = rules.map;
+  const { fewest, most: widest, stops, skipChance, rests, hardFrom, hardChance, treasurePacks, mystery, stopWeights, mirrors } = rules.map;
+  /** The most of a kind of stop that a route offers before a boss. */
+  const limits: Partial<Record<Stop, number>> = { rest: rests, mirror: mirrors };
   const lanes = Math.max(1, fewest, widest);
   // Everything is drawn in order here. The decks and packs are made after, each from a seed of its own.
   const making: Promise<void>[] = [];
-  const own = () => seeded(Math.floor(random() * 2 ** 32));
+  const fork = () => seeded(Math.floor(random() * 2 ** 32));
 
   const face = (place: Place, set: string, packs: number) => {
-    const random = own();
+    const random = fork();
     making.push(
       Promise.all([loadSet(set), loadRanking(set)]).then(([content, ranking]) => {
         const opponent = buildOpponent(content, ranking, packs, random);
@@ -107,7 +111,7 @@ export async function makeMap(seed: number, rules = RULES, bosses = BOSSES): Pro
     );
   };
   const fill = (place: Place, set: string, count: number) => {
-    const random = own();
+    const random = fork();
     place.set = set;
     making.push(loadSet(set).then((content) => void (place.packs = Array.from({ length: count }, () => openPack(content, random)))));
   };
@@ -162,15 +166,26 @@ export async function makeMap(seed: number, rules = RULES, bosses = BOSSES): Pro
         });
         return;
       }
-      const kinds = shuffled(STOPS, random);
-      let next = 0;
+      let above: Stop | undefined;
       column.forEach((place, at) => {
         if (place.kind === "pass") return;
-        const rest = (other: Place) => (other.kind === "rest" ? 1 : 0);
-        let kind = kinds[next++ % kinds.length]!;
-        if (kind === "rest" && most(places, rest).get(place)! + most(places, rest, true).get(place)! >= rests) kind = kinds[next++ % kinds.length]!;
-        place.kind = kind;
+        const open = STOPS.filter((kind) => {
+          const same = (other: Place) => (other.kind === kind ? 1 : 0);
+          const limit = limits[kind];
+          return stopWeights[kind] > 0 && (limit === undefined || most(places, same).get(place)! + most(places, same, true).get(place)! < limit);
+        });
+        // Not what the neighbour holds, where there is anything else, so that a fork is a choice.
+        const other = open.filter((kind) => kind !== above);
+        // With every kind left at its limit, a limit gives way before a weight of 0 does.
+        const from = other.length ? other : open.length ? open : STOPS.filter((kind) => stopWeights[kind] > 0);
+        const kind = from.length ? from[pick(from.map((kind) => stopWeights[kind]), random)]! : "treasure";
+        place.kind = above = kind;
         const set = sets[at % sets.length]!.code;
+        if (kind === "recruit") {
+          const random = fork();
+          place.set = set;
+          making.push(loadSet(set).then((content) => void (place.cards = recruits(content, random, rules))));
+        }
         if (kind === "treasure") fill(place, set, treasurePacks);
         if (kind === "mystery") {
           place.outcome = OUTCOMES[pick(OUTCOMES.map((outcome) => mystery[outcome]), random)]!;
