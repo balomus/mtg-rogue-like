@@ -296,13 +296,14 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 1
+Sessions since the last retro: 2
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
 **Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, was built on 2027-01-01. **Next is stage 2, map stops**; nothing about building it has been discussed.
 The new ones are Snikka Cinderpot, Tamsin Redline and Professor Quillon Frond (match 4), and Madam Vesper, Thane Brannoc Stonebraid and Admiral Sorrel Vance (match 8).
 How hard they are has not been judged. All are open to everyone; which four get locked is to be decided in stage 3.
+Nobody has watched whether the computer crews Tamsin Redline's vehicles or stations Admiral Sorrel Vance's spacecraft sensibly.
 `content/bosses.json` holds the decks (card names as in `content/sets/`, at least 40), `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
 The run map names the artist of each picture it shows (done 2027-01-01).
 
