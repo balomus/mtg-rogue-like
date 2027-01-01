@@ -15,6 +15,10 @@
     "player": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 18 }, { "name": "Giant Growth", "count": 8 }, { "name": "Forest", "count": 14 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 22 }, { "name": "Forest", "count": 18 }] }
   },
+  "twosided": {
+    "player": { "set": "ECL", "cards": [{ "name": "Ashling, Rekindled", "count": 20 }, { "name": "Mountain", "count": 10 }, { "name": "Island", "count": 10 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Forest", "count": 40 }] }
+  },
   "piles": {
     "player": { "set": "FDN", "cards": [{ "name": "Wall of Wood", "count": 10 }, { "name": "Forest", "count": 30 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Curator of Destinies", "count": 16 }, { "name": "Island", "count": 24 }] }

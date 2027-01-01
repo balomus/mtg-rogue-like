@@ -17,7 +17,9 @@ const SLIP = 12;
  * that a tap meant for reading must not set off. Holding always looks.
  */
 export function TouchView({ offers = () => [], guarded = () => false }: { offers?: (id: string) => Offer[]; guarded?: (id: string) => boolean }) {
-  const [shown, setShown] = useState<{ id: string; image?: string; text: string; status?: string }>();
+  const [shown, setShown] = useState<{ id: string; image?: string; other?: string; text: string; status?: string }>();
+  /** Whether a card printed on both sides has been turned over. */
+  const [turned, setTurned] = useState(false);
   const latest = useRef({ offers, guarded });
   latest.current = { offers, guarded };
   useEffect(() => {
@@ -28,7 +30,8 @@ export function TouchView({ offers = () => [], guarded = () => false }: { offers
     const look = (card: HTMLElement) => {
       // A phone shows the stack as cards alone, so what an entry does and aims at is read here.
       const said = [...(card.closest(".stack li")?.querySelectorAll("p") ?? [])].map((p) => p.textContent);
-      setShown({ id: card.dataset.card ?? "", image: card.dataset.image, text: card.dataset.text!, status: [card.dataset.status, ...said].filter(Boolean).join("\n") });
+      setTurned(false);
+      setShown({ id: card.dataset.card ?? "", image: card.dataset.image, other: card.dataset.other, text: card.dataset.text!, status: [card.dataset.status, ...said].filter(Boolean).join("\n") });
     };
     const cancel = () => clearTimeout(timer);
     const down = (event: PointerEvent) => {
@@ -71,7 +74,7 @@ export function TouchView({ offers = () => [], guarded = () => false }: { offers
   const close = () => setShown(undefined);
   return (
     <div className="peek" role="dialog" aria-label="Card" onClick={close}>
-      <div className="peek-card">{shown.image ? <img src={shown.image} crossOrigin="anonymous" alt="" /> : <p><Symbols text={shown.text} /></p>}</div>
+      <div className="peek-card">{shown.image ? <img src={turned ? shown.other : shown.image} crossOrigin="anonymous" alt="" /> : <p><Symbols text={shown.text} /></p>}</div>
       <div className="peek-actions">
         {shown.status && <p>{shown.status}</p>}
         {offers(shown.id).map((offer) => (
@@ -79,6 +82,12 @@ export function TouchView({ offers = () => [], guarded = () => false }: { offers
             <Symbols text={offer.label} />
           </button>
         ))}
+        {shown.other && (
+          // Turning it over must not close the view.
+          <button type="button" onClick={(e) => (e.stopPropagation(), setTurned(!turned))}>
+            Show the other side
+          </button>
+        )}
         <button type="button">Back</button>
       </div>
     </div>
