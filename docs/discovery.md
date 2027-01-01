@@ -304,7 +304,7 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 2
+Sessions since the last retro: 3
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
@@ -316,7 +316,7 @@ Nobody has watched whether the computer crews Tamsin Redline's vehicles or stati
 The run map names the artist of each picture it shows (done 2027-01-01).
 
 The new stops were checked in headless Chrome on desktop and emulated phone, and have not been played by hand. Their rules are in `src/run/stops.ts`, their screen in `src/ui/Stop.tsx`. Runs that already had a map have none of them.
-Claude's choices: leaving asks first (a Peddler only if nothing was bought), each colour combination counts as its own colour for a Recruit, the one Mirror is per act as with rest, places above one another avoid holding the same stop, and visiting a new stop counts towards no goal yet.
+Claude's choices: leaving asks first (a Peddler only if nothing was bought), each colour combination counts as its own colour for a Recruit, the one Mirror is per act as with rest, places above one another avoid holding the same stop, and visiting a new stop counts towards no goal yet. On the map, clicking the place stood on with nothing picked still opens it, for its replay button.
 
 `src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, `Sheet.tsx` the bottom panels and ☰ menu, and the layouts are at the end of `style.css`.
 
