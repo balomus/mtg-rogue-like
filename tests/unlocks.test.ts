@@ -75,8 +75,8 @@ describe("meeting a goal", () => {
 
   it("gives at once what was met before it could be seen", () => {
     expect(add(newProgress(), { won: 10 }).owned).toEqual(["stop-recruit", "life-2", "life-3"]);
-    expect(holdCoins(owning("stop-peddler"), 500).owned).toContain("char-fin");
-    expect(holdCoins(newProgress(), 500).owned).toEqual([]);
+    expect(holdCoins(owning("stop-peddler"), 1500).owned).toContain("char-fin");
+    expect(holdCoins(newProgress(), 1500).owned).toEqual([]);
   });
 
   it("is given on loading, for a goal met before it was listed", () => {

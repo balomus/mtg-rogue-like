@@ -131,3 +131,7 @@ Settled (2026-12-30): go straight into opening the pack after buying, keeping th
 ## Later acts
 
 Raised on 2027-01-01 while settling goals: more acts after the second, and achievements that let a player who has done an act often enough start at a later one. Not designed.
+
+## Card backs and sleeves
+
+Raised on 2027-01-01: other card backs or sleeves as achievement rewards. Not designed.

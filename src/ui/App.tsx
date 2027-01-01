@@ -294,12 +294,17 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
           .filter((c) => playable.has(c.id) || (c.ownerId === me.id && (z.zone === "graveyard" ? Boolean(c.flashbackCost) : c.isWarpExiled || c.isPlotted || c.isOnAdventure)))
           .map((c) => ({ card: c, from: z.zone })),
   );
+  /** The board names one card of a library only when its owner's permanents let the player see the top. */
+  const libraryTop = (owner: string) => {
+    const seen = zone("library", owner)?.cards.filter((c) => c.visibility === "visible") ?? [];
+    return seen.length === 1 ? (seen[0] as CardDto) : undefined;
+  };
   const playerBar = (player: PlayerDto) => {
     const pool = Object.entries(player.manaPool).filter(([, n]) => n);
     return (
       <div className={`player ${player === me ? "mine" : "theirs"}`}>
         <div className="piles">
-          <Library count={zone("library", player.id)?.count ?? 0} />
+          <Library count={zone("library", player.id)?.count ?? 0} top={libraryTop(player.id)} onClick={phone ? undefined : controls.cards.get(libraryTop(player.id)?.id ?? "")} />
           {(["graveyard", "exile"] as const).map(
             (kind) =>
               (kind === "graveyard" || (zone(kind, player.id)?.count ?? 0) > 0) && (

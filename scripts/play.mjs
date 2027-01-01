@@ -54,7 +54,11 @@ function next(block) {
     found = button("aside button", /^Attack with all/);
     if (found) return pick("attack-all", found);
   }
-  found = button("aside button", /^(Attack with \d|Auto-pay|Confirm|Assign)/);
+  found = button(".dialog button", /^Choose pile/);
+  if (found) return pick("pile", found);
+  found = button("aside button", /^Assign/);
+  if (found) return pick("assign", found);
+  found = button("aside button", /^(Attack with \d|Auto-pay|Confirm)/);
   if (found) return pick("confirm", found);
   if (heading.includes("target") && !document.querySelector(".card.selected, .life.selected")) {
     found = document.querySelector(".side .card.clickable");

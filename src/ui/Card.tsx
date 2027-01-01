@@ -1,4 +1,5 @@
 import { counterKind, counterWords, inkOn } from "./counters";
+import { Back } from "./Back";
 import type { CardDto, CardView } from "@manabrew/protocol";
 import { useState } from "react";
 import { imageFor, imageKey } from "./images";
@@ -24,7 +25,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
   const { images, prepared, marked } = useMatch();
   const [broken, setBroken] = useState(false);
   const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
-  if ("visibility" in card && card.visibility === "hidden") return <div className="card back" />;
+  if ("visibility" in card && card.visibility === "hidden") return <Back />;
   const face = card as CardDto;
   // A token copying a card has no token picture of its own, so it takes the card's.
   const url = face.isFaceDown || broken ? undefined : imageFor(images, imageKey(face.identity)) ?? (face.isCopy ? images.get(face.identity.name) : undefined);

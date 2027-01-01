@@ -1,5 +1,6 @@
 // Opening the packs: the wrapper shakes and tears, then the cards turn over, rarest last.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Back } from "./Back";
 import pictures from "../../content/pack-pictures.json";
 import { usePhone } from "./phone";
 import { rarityRank } from "../run/group";
@@ -63,7 +64,7 @@ export function Packs({ set, packs, from, first = 0, doneLabel, skipLabel, onNex
           {cards.map((card, i) => (
             // Rare and better wait a beat, and keep glowing.
             <div key={i} className={`flip ${rarityRank(card) >= 2 ? card.rarity : ""}`} style={{ "--delay": `${i * 110 + (rarityRank(card) >= 2 ? 450 : 0)}ms` } as CSSProperties}>
-              <div className="card back" />
+              <Back />
               <Printed card={card} />
             </div>
           ))}

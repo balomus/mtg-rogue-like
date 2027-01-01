@@ -1,5 +1,6 @@
 // Builds an opponent's deck from simulated packs: a simpler version of Forge's LimitedDeckBuilder
 // (https://github.com/Card-Forge/forge, GPL-3.0), ranking cards by Forge's draft rankings.
+import weak from "../../content/ai-weak.json";
 import { autoBasics, collect, isLand, withBasics } from "./deck";
 import { openPack, type CardSet, type SetCard } from "./packs";
 import type { Random } from "./random";
@@ -8,9 +9,12 @@ import { RULES, type Opponent } from "./run";
 const COLORS = "WUBRG";
 const PAIRS = [...COLORS].flatMap((a, i) => [...COLORS.slice(i + 1)].map((b) => a + b));
 
+/** Cards Forge marks its computer player as unable to play well (`AI:RemoveDeck:All` in their scripts). */
+const WEAK = new Set(weak);
+
 /** An opponent whose deck comes from this many packs. */
 export function buildOpponent(set: CardSet, ranking: string[], packs: number, random: Random): Opponent {
-  const pool = Array.from({ length: packs }, () => openPack(set, random)).flat();
+  const pool = Array.from({ length: packs }, () => openPack(set, random)).flat().filter((card) => !WEAK.has(card.name));
   return { set: set.code, deck: [...buildDeck(pool, ranking, set.basics).values()] };
 }
 

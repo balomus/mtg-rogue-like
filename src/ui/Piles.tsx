@@ -1,5 +1,6 @@
 import type { CardDto, CardView, ZoneDto } from "@manabrew/protocol";
 import { imageFor, imageKey } from "./images";
+import { Back } from "./Back";
 import { statusOf } from "./Card";
 import { useMatch } from "./store";
 
@@ -29,11 +30,35 @@ export function Pile({ name, zone, wanted, onOpen }: { name: string; zone: ZoneD
   );
 }
 
-export function Library({ count }: { count: number }) {
+/** `top` is the top card, when something lets the player see it. `onClick` plays it from there. */
+export function Library({ count, top, onClick }: { count: number; top?: CardDto; onClick?(): void }) {
+  const { images } = useMatch();
+  const image = top && imageFor(images, imageKey(top.identity));
+  const heap = `heap ${count > 1 ? "deep" : ""} ${count ? "" : "empty"}`;
   return (
     <figure>
-      <div className={`card back heap ${count > 1 ? "deep" : ""} ${count ? "" : "empty"}`} />
-      <figcaption>Library {count}</figcaption>
+      {top ? (
+        <button
+          type="button"
+          className={`card ${heap} ${onClick ? "clickable" : ""}`}
+          onClick={onClick}
+          // A phone opens the large view for it, as for any card.
+          data-card={top.id}
+          data-image={image}
+          data-text={`${top.identity.name} ${top.manaCost}\n${top.text}`}
+          data-status={statusOf(top)}
+        >
+          {image ? <img src={image} crossOrigin="anonymous" alt={top.identity.name} /> : top.identity.name}
+        </button>
+      ) : count ? (
+        <Back className={heap} />
+      ) : (
+        <div className={`card ${heap}`} />
+      )}
+      <figcaption>
+        Library {count}
+        {top && <small> (top: {top.identity.name})</small>}
+      </figcaption>
     </figure>
   );
 }

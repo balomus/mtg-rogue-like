@@ -73,12 +73,14 @@ export interface State extends Settings {
   /** Saddled and warped permanents. */
   marked: Marked;
   log: string[];
+  /** Every card name in either deck. */
+  names: string[];
   /** Something the player should not miss: an automatic or refused answer. */
   notice?: string;
   error?: string;
 }
 
-const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), marked: unmarked(), log: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
+const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), marked: unmarked(), log: [], names: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
 let state: State = blank();
 const listeners = new Set<() => void>();
 
@@ -292,6 +294,7 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
     /** Tokens are only known once something makes them. */
     const tokens = new Set<string>();
     const cards = await loadCards();
+    update({ names: [...new Set([decks.player, decks.opponent].flatMap((deck) => deck.cards.map((card) => card.name)))] });
     update({ rank: rankFor(decks.player.cards.flatMap((card) => Array<string>(card.count).fill(cards.script(card.name) ?? ""))) });
 
     const result = await runMatch({

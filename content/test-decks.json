@@ -7,6 +7,18 @@
     "player": { "set": "FDN", "cards": [{ "name": "Dragon Fodder", "count": 9 }, { "name": "Bake into a Pie", "count": 9 }, { "name": "Infestation Sage", "count": 5 }, { "name": "Swamp", "count": 9 }, { "name": "Mountain", "count": 8 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 20 }, { "name": "Forest", "count": 20 }] }
   },
+  "multiblock": {
+    "player": { "set": "FDN", "cards": [{ "name": "Prized Unicorn", "count": 10 }, { "name": "Colossal Dreadmaw", "count": 6 }, { "name": "Forest", "count": 24 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Wall of Wood", "count": 20 }, { "name": "Forest", "count": 20 }] }
+  },
+  "piles": {
+    "player": { "set": "FDN", "cards": [{ "name": "Wall of Wood", "count": 10 }, { "name": "Forest", "count": 30 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Curator of Destinies", "count": 16 }, { "name": "Island", "count": 24 }] }
+  },
+  "librarytop": {
+    "player": { "set": "TLA", "cards": [{ "name": "Hakoda, Selfless Commander", "count": 16 }, { "name": "Plains", "count": 24 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Wall of Wood", "count": 10 }, { "name": "Forest", "count": 30 }] }
+  },
   "damage": {
     "player": { "set": "FDN", "cards": [{ "name": "Llanowar Elves", "count": 8 }, { "name": "Elfsworn Giant", "count": 9 }, { "name": "Colossal Dreadmaw", "count": 7 }, { "name": "Forest", "count": 16 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 22 }, { "name": "Forest", "count": 18 }] }
