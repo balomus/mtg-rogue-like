@@ -1,11 +1,11 @@
 // The screens of a run around its matches: the start screen, open the starting packs, then
 // build a deck and play, until the run is won or lost. The run is saved after every change.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CHARACTERS, loadSet, PACK, SETS } from "../run/content";
 import { collect, fromEntries, toDeck } from "../run/deck";
 import engine from "../../engine/VERSION?raw";
 import { isBonus, placeOf, settle, visiting } from "../run/map";
-import { makeMap } from "../run/mapmaker";
+import { makeMap, without } from "../run/mapmaker";
 import { openPack, type CardSet, type SetCard } from "../run/packs";
 import { seeded } from "../run/random";
 import { addReplay, parseReplays, REPLAYS_KEY, storeReplays, type Replay } from "../run/replays";
@@ -13,7 +13,8 @@ import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
 import { approach, activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
-import { countMatch, countPack, countStop, holdCoins, newProgress, parseProgress, perks, PROGRESS_KEY, unlockedCharacters, type Progress } from "../run/unlocks";
+import { add, countMatch, countPack, countStop, dismiss, holdCoins, locked, newProgress, parseProgress, perks, PROGRESS_KEY, UNLOCKS, unlockedCharacters, type Progress } from "../run/unlocks";
+import { Achievements, Announce } from "./Achievements";
 import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
 import { Decks } from "./Decks";
@@ -30,7 +31,6 @@ import { Scouting } from "./Scouting";
 import { Shop } from "./Shop";
 import { Stop, STOP_NAMES } from "./Stop";
 import { TouchView } from "./Touch";
-import { sparks, Unlocks } from "./Unlocks";
 import { closeReplay, startMatch } from "./store";
 
 /** The saved run, and whether there was one that could not be read. */
@@ -52,7 +52,8 @@ function readProgress(): Progress {
     if (!text) return newProgress();
     const progress = parseProgress(text);
     if (progress) return progress;
-    localStorage.setItem(`${PROGRESS_KEY}-broken`, text);
+    // Progress from before goals replaced sparks is left behind: everyone starts afresh.
+    if (!/^\{"version":1,/.test(text)) localStorage.setItem(`${PROGRESS_KEY}-broken`, text);
   } catch {
     // Without storage nothing is kept, the run included.
   }
@@ -109,7 +110,7 @@ export function Run() {
   /** The first of the bought or found packs being opened now. */
   const [opening, setOpening] = useState<number>();
   const [progress, setProgress] = useState(readProgress);
-  const [unlocking, setUnlocking] = useState(false);
+  const [listing, setListing] = useState(false);
   /** Choosing what to keep, on the way out of a run, and what to do after. */
   const [keeping, setKeeping] = useState<{ then(): void }>();
   const [replays, setReplays] = useState(readReplays);
@@ -145,16 +146,23 @@ export function Run() {
     return () => window.removeEventListener("storage", changed);
   }, []);
 
+  // Coins come and go in many places, so they are counted as they change.
+  const purse = useRef<{ seed: number; coins: number }>(undefined);
   useEffect(() => {
-    if (run) setProgress((now) => holdCoins(now, run.coins));
-  }, [run?.coins]);
+    const last = purse.current;
+    purse.current = run && { seed: run.seed, coins: run.coins };
+    if (!run) return;
+    const gained = last?.seed === run.seed ? run.coins - last.coins : 0;
+    setProgress((now) => holdCoins(add(now, { coinsEarned: gained, coinsSpent: -gained }), run.coins));
+  }, [run?.seed, run?.coins]);
 
   // A new run is drawn its map while the first packs are opened. A run from before there were maps gets one here too.
   const mapless = run?.status === "playing" && !run.map;
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!run || !mapless) return;
-    makeMap(run.seed).then(
+    const { rules, bosses } = without(run.locked);
+    makeMap(run.seed, rules, bosses).then(
       (map) => setRun((now) => (now && now.seed === run.seed && !now.map ? settle({ ...now, map }) : now)),
       (cause: Error) => setError(`Could not draw the map: ${cause.message}`),
     );
@@ -173,7 +181,7 @@ export function Run() {
       const kept = usable ? progress.kept.slice(0, extra.carry) : [];
       const pool = [...collect([...packs.flat(), ...kept]).values()];
       setError(undefined);
-      setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool }, { ...extra, kept: kept.length > 0 }));
+      setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool }, { ...extra, kept: kept.length > 0, locked: locked(progress) }));
       if (kept.length) setProgress((now) => ({ ...now, kept: now.kept.slice(kept.length) }));
       setScreen("map");
     } catch (cause) {
@@ -225,9 +233,27 @@ export function Run() {
     void startMatch(replay.decks, { seed: replay.seed, replay, watch: true, failed: replay.info.outcome === "failed" });
   }
 
+  const list = () => setListing(true);
+  // The list of goals, and news of any just met, go over whichever screen is up. No news in a match.
+  const over = (screen: ReactNode, quiet?: boolean) => (
+    <>
+      {screen}
+      {listing && <Achievements progress={progress} setProgress={setProgress} onClose={() => setListing(false)} />}
+      {!quiet && progress.news.length > 0 && (
+        <Announce unlock={UNLOCKS.find((unlock) => unlock.id === progress.news[0])} waiting={progress.news.length} onNext={() => setProgress(dismiss)} />
+      )}
+    </>
+  );
+  /** For a screen with no bar or menu of its own. */
+  const corner = (
+    <button type="button" className="open-achievements" onClick={list}>
+      Achievements
+    </button>
+  );
+
   if (watched) {
     const { replay, time } = watched;
-    return (
+    return over(
       <App
         key={`replay-${time}`}
         onAgain={() => watch(replay)}
@@ -237,7 +263,9 @@ export function Run() {
           onAgain: () => watch(replay),
           onClose: () => (closeReplay(), setWatched(undefined)),
         }}
-      />
+        onAchievements={list}
+      />,
+      true,
     );
   }
 
@@ -245,24 +273,25 @@ export function Run() {
   const playable = (replay: Replay) => replay.engine === ENGINE;
 
   if (run && keeping) {
-    return (
-      <Keep
-        run={run}
-        slots={slots}
-        onKeep={(cards) => keep(cards, keeping.then)}
-        onBack={() => setKeeping(undefined)}
-      />
+    return over(
+      <>
+        <Keep
+          run={run}
+          slots={slots}
+          onKeep={(cards) => keep(cards, keeping.then)}
+          onBack={() => setKeeping(undefined)}
+        />
+        {corner}
+      </>,
     );
   }
 
-  if (unlocking) return <Unlocks progress={progress} setProgress={setProgress} onClose={() => setUnlocking(false)} />;
-
   if (!run || screen === "menu") {
-    return (
+    return over(
       <Menu
         characters={[...CHARACTERS, ...(PACK?.onlyOwn?.includes("characters") ? [] : unlockedCharacters(progress))]}
         progress={progress}
-        onUnlocks={() => setUnlocking(true)}
+        onAchievements={list}
         onProgress={setProgress}
         run={run}
         broken={saved.broken}
@@ -276,10 +305,11 @@ export function Run() {
         }}
         onBegin={(character) => void begin(character)}
         onAbandon={finish}
-        onImport={(imported) => leaveRun(() => (end(), setRun(imported)))}
+        // Its balance is not coins earned or spent.
+        onImport={(imported) => leaveRun(() => (end(), (purse.current = undefined), setRun(imported)))}
         onLeave={leaveRun}
         replays={<Replays replays={replays} run={run?.seed} playable={playable} onWatch={watch} />}
-      />
+      />,
     );
   }
 
@@ -331,18 +361,15 @@ export function Run() {
       record(result.conceded ? "conceded" : result.outcome, result.turns);
       // Counted the moment the match ends, so that reloading cannot undo it.
       const rewards = rewardsOf(before, finishMatch(before, result.outcome), result.outcome);
-      const earned = countMatch(progress, before, result.outcome);
-      const gained = earned.sparks - progress.sparks;
-      if (gained) rewards.notes.push(`+${sparks(gained)}: you have ${earned.sparks}.`);
       setRewards(rewards);
-      setProgress((now) => countMatch(now, before, result.outcome));
+      setProgress((now) => countMatch(now, before, result.outcome as "won" | "lost", result.counts));
       setRun((now) => now && finishMatch(now, result.outcome));
     });
   }
 
   // A new key for each match, so nothing of the last one's board is left.
   if (playing) {
-    return (
+    return over(
       <App
         key={match}
         rewards={rewards}
@@ -354,22 +381,26 @@ export function Run() {
         onContinue={() => (setPlaying(false), setScreen("map"))}
         // Kept by now: it is recorded as the result appears.
         onWatch={rewards && replays.length ? () => watch(replays[replays.length - 1]!) : undefined}
-      />
+        onAchievements={list}
+      />,
+      !rewards,
     );
   }
 
   if (run.status !== "playing") {
-    return (
+    return over(
       <main className="run start">
         <h1>{run.status === "won" ? "You won the run" : "Game over"}</h1>
         <p>
           {run.status === "won" ? `You won all ${matchesOf(run)} matches with ${run.lives} ${run.lives === 1 ? "life" : "lives"} left` : `You were stopped at match ${run.match} of ${matchesOf(run)}`}, holding {run.coins} coins.
         </p>
-        <p>You have {sparks(progress.sparks)} to spend under Unlocks.</p>
         <button type="button" className="done" onClick={finish}>
           New run
         </button>
-      </main>
+        <button type="button" onClick={list}>
+          Achievements
+        </button>
+      </main>,
     );
   }
   // The starting packs come before everything else. Bought ones are opened from the shop.
@@ -433,7 +464,23 @@ export function Run() {
   const stop = visiting(run);
   const back = { menu: "map", map: "map", deck: "deck", shop: "shop", stop: "stop" }[screen];
   const shopShown = !starting && !openingBought && screen === "shop" && shopOpen(run);
-  return (
+  /** A sale, and how many cards it took. */
+  function sold(next: RunState) {
+    const copies = ({ pool }: RunState) => pool.reduce((sum, entry) => sum + entry.count, 0);
+    setProgress((now) => add(now, { cardsSold: copies(run!) - copies(next) }));
+    setRun(next);
+  }
+  /** A change at a stop with a screen of its own, and what of it goals count. */
+  function atStop(change: (run: RunState) => RunState) {
+    const next = change(run!);
+    const stat = ({ recruit: "recruits", peddler: "peddled", mirror: "copies" } as const)[stop!];
+    // Only having a card adds to the pool. Anything else may be working from cards that have just loaded.
+    // Named by the place and the purchase, so that a restored save does not count it again.
+    const key = `${run!.seed}:${run!.map!.cleared}:${stat}:${placeOf(next)?.sold?.length ?? 0}`;
+    if (next.pool !== run!.pool) setProgress((now) => add(now, { [stat]: 1 }, key));
+    setRun((now) => now && change(now));
+  }
+  return over(
     <>
       {starting || openingBought ? (
         <Packs
@@ -448,7 +495,7 @@ export function Run() {
         />
       ) : (
         <div className={`between ${phone ? `handheld ${phone === "sideways" ? "wide" : ""}` : ""}`}>
-          <Nav run={run} screen={screen} show={setScreen} onAbandon={finish} />
+          <Nav run={run} screen={screen} show={setScreen} onAbandon={finish} onAchievements={list} />
           {screen === "shop" && shopOpen(run) ? (
             <Shop
               run={run}
@@ -456,12 +503,12 @@ export function Run() {
               error={error}
               onBuy={buy}
               onOpen={() => setOpening(run.opened)}
-              onSell={(card) => setRun((now) => now && sell(now, card))}
-              onSellExtras={() => setRun((now) => now && sellExtras(now))}
-              onSellUnused={() => setRun((now) => now && sellUnused(now))}
+              onSell={(card) => sold(sell(run, card))}
+              onSellExtras={() => sold(sellExtras(run))}
+              onSellUnused={() => sold(sellUnused(run))}
             />
           ) : screen === "stop" && stop ? (
-            <Stop run={run} setRun={(next) => setRun((now) => now && next(now))} onDone={() => setScreen("map")} />
+            <Stop run={run} setRun={atStop} onDone={() => setScreen("map")} />
           ) : screen === "deck" ? (
             <Builder
               pool={fromEntries(run.pool)}
@@ -515,13 +562,14 @@ export function Run() {
           run={run}
           setRun={(next) => setRun((now) => now && next(now))}
           onFinish={(outcome) => setProgress((now) => countMatch(now, run, outcome))}
-          onSparks={() => setProgress((now) => ({ ...now, sparks: now.sparks + 50 }))}
+          onUnlockAll={() => setProgress((now) => ({ ...now, owned: UNLOCKS.map((unlock) => unlock.id) }))}
           show={setScreen}
           onError={setError}
         />
       )}
       {!phone ? <Preview /> : !shopShown && <TouchView />}
-    </>
+      {(starting || openingBought) && corner}
+    </>,
   );
 }
 

@@ -53,6 +53,8 @@ export interface Run {
   lives: number;
   /** What the unlocks gave this run when it began. Missing from a run older than they are. */
   perks?: Perks;
+  /** Stops and bosses its map goes without. Missing from a run older than goals. */
+  locked?: { stops: string[]; bosses: string[] };
   /** Counted from 1. */
   match: number;
   /** Missing until it has been drawn, and in a save from before there was one. */
@@ -80,10 +82,11 @@ export const startingLives = (run: Run) => run.perks?.lives ?? OLD_LIVES;
 /** A new run. `extra` is what the unlocks add. */
 export const startRun = (
   start: Pick<Run, "seed" | "character" | "set" | "sets" | "pack" | "packs" | "pool">,
-  extra: { lives?: number; startCoins?: number; winPay?: number; sellPay?: number; kept?: boolean } = {},
+  extra: { lives?: number; startCoins?: number; winPay?: number; sellPay?: number; kept?: boolean; locked?: Run["locked"] } = {},
 ): Run => ({
   version: 1,
   ...start,
+  ...(extra.locked && { locked: extra.locked }),
   perks: { lives: RULES.lives + (extra.lives ?? 0), winPay: extra.winPay ?? 0, sellPay: extra.sellPay ?? 0, ...(extra.kept && { kept: true }) },
   opened: 0,
   decks: [{ name: "Deck 1", picks: [], lands: start.set }],

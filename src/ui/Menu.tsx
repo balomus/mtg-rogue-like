@@ -4,11 +4,10 @@ import { BUILT_IN, loadBuiltInSet, PACK, SETS } from "../run/content";
 import { checkPack, PACK_KEY, type Character } from "../run/pack";
 import { matchesOf, type Run } from "../run/run";
 import { importSave, SAVE_KEY, serialize } from "../run/save";
-import { parseProgress, type Progress } from "../run/unlocks";
+import { parseProgress, unlocked, UNLOCKS, type Progress } from "../run/unlocks";
 import { DEV, loadReport } from "./DevTools";
 import { usePhone } from "./phone";
 import { PhoneMenu } from "./Sheet";
-import { sparks } from "./Unlocks";
 
 /** How many of a pack's problems are listed at once. */
 const SHOWN = 8;
@@ -18,7 +17,7 @@ interface Props {
   /** The built-in ones, the pack's and those unlocked. */
   characters: Character[];
   progress: Progress;
-  onUnlocks(): void;
+  onAchievements(): void;
   onProgress(progress: Progress): void;
   /** There was a saved run, but it could not be read. */
   broken?: boolean;
@@ -35,7 +34,7 @@ interface Props {
   replays: ReactNode;
 }
 
-export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport, onLeave, replays }: Props) {
+export function Menu({ run, characters, progress, onAchievements, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport, onLeave, replays }: Props) {
   const [problems, setProblems] = useState<string[]>([]);
   const phone = usePhone();
   const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
@@ -71,7 +70,7 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
   async function readProgress(file: File) {
     const imported = parseProgress(await file.text());
     if (!imported) return setProblems(["This file is not saved progress, or it is damaged."]);
-    if (!window.confirm(`Replace your unlocks and sparks with those in "${file.name}"?`)) return;
+    if (!window.confirm(`Replace your achievements with those in "${file.name}"?`)) return;
     setProblems([]);
     onProgress(imported);
   }
@@ -85,9 +84,9 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
   }
 
   const character = run && characters.find((c) => c.id === run.character);
-  const unlocks = (
-    <button type="button" onClick={onUnlocks}>
-      Unlocks ({sparks(progress.sparks)})
+  const achievements = (
+    <button type="button" onClick={onAchievements}>
+      Achievements ({unlocked(progress)}/{UNLOCKS.length})
     </button>
   );
   /** Moving saves and content in and out, which a phone keeps in its menu. */
@@ -171,7 +170,7 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
           {broken && <p className="error">The saved run could not be read. Choosing a character replaces it.</p>}
         </>
       )}
-      <div className="menu-actions">{unlocks}</div>
+      <div className="menu-actions">{achievements}</div>
       {!phone && files(() => {})}
       {PACK && <p>Content pack: {PACK.name}</p>}
       {replays}

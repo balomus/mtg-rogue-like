@@ -90,6 +90,12 @@ const bestArt = (deck: Entry[], ranking: string[]) => {
   return deck.filter(({ card }) => !isLand(card)).sort((a, b) => place(a) - place(b))[0]?.card.art;
 };
 
+/** The settings and bosses for a run that goes without some stops and bosses. */
+export function without(locked: { stops: string[]; bosses: string[] } = { stops: [], bosses: [] }, rules = RULES, bosses = BOSSES) {
+  const weights = Object.fromEntries(Object.entries(rules.map.stopWeights).map(([kind, weight]) => [kind, locked.stops.includes(kind) ? 0 : weight]));
+  return { rules: { ...rules, map: { ...rules.map, stopWeights: weights as typeof rules.map.stopWeights } }, bosses: bosses.filter((boss) => !locked.bosses.includes(boss.name)) };
+}
+
 /** The same seed always brings the same map. */
 export async function makeMap(seed: number, rules = RULES, bosses = BOSSES): Promise<RunMap> {
   const random = seeded(seed ^ 0x3a9);

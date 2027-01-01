@@ -28,7 +28,7 @@ For testers, until a full release.
 
 ## 2. Unlocks and upgrades between runs
 
-**Built on 2026-12-31:** see "Unlocks between runs" under "Decisions" in [discovery.md](discovery.md). A reroll, choosing a changing shop set and extra bosses are not built.
+**Built on 2026-12-31:** see "Unlocks between runs" under "Decisions" in [discovery.md](discovery.md). A reroll and choosing a changing shop set are not built. Sparks and buying were replaced by goals on 2027-01-01.
 
 Either spend the existing coins, or a rarer currency (say 1 per win, 2 per boss).
 
@@ -127,3 +127,7 @@ Asked for on 2026-12-31: every screen should work in a phone's browser without p
 - Bought packs should be opened automatically and their cards added to the collection.
 
 Settled (2026-12-30): go straight into opening the pack after buying, keeping the existing option to skip the animation.
+
+## Later acts
+
+Raised on 2027-01-01 while settling goals: more acts after the second, and achievements that let a player who has done an act often enough start at a later one. Not designed.

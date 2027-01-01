@@ -245,12 +245,18 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .run.start { text-align: center; padding-top: 20vh; }
 .notice-line { max-width: 60em; margin: 4rem auto 0; color: #8b98a5; font-size: 0.85em; }
 .notice-line a { color: inherit; }
-.unlocks h2 { margin: 20px 0 10px; font-size: 1.2em; }
-.unlock-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16em, 1fr)); gap: 12px; }
+.run.achievements { position: fixed; inset: 0; z-index: 7; overflow: auto; box-sizing: border-box; background: #14181d; text-align: left; }
+.achievements header nav { display: flex; gap: 8px; width: 100%; }
+.achievements header nav button { padding: 0.4em 1.4em; }
+.unlock-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16em, 1fr)); gap: 12px; padding-bottom: 24px; }
 .unlock-list article { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 1em; background: #252d37; border: 2px solid #3a4652; border-radius: 12px; }
 .unlock-list article.owned { border-color: #ffb35c; }
-.unlock-list article.locked { color: #8b98a5; border-style: dashed; }
 .unlock-list article > :last-child { margin-top: auto; }
+.unlock-list .goal, .announce .goal { color: #8b98a5; }
+.announce { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; background: #000b; }
+.announce > div { width: min(100%, 26em); padding: 20px; text-align: center; background: #1a2027; border: 2px solid #ffb35c; border-radius: 14px; }
+.announce h2 { margin: 0; color: #ffb35c; }
+.open-achievements { position: fixed; right: 8px; bottom: 8px; z-index: 3; padding: 4px 10px; cursor: pointer; }
 .characters { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; margin-top: 2rem; }
 .characters button { display: flex; flex-direction: column; gap: 8px; width: 18em; padding: 3em 1em; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 12px; }
 .characters button:hover { border-color: #ffb35c; }
@@ -588,7 +594,7 @@ body:has(.match.phone:not(.over):not(.replaying)) .report > button { display: no
   .run input[type="search"] { font-size: 16px; min-width: 0; }
   /* The report buttons are in the menu where there is one, and elsewhere the screen starts below them. */
   body:has(.between, .phone-start) .report > button { display: none; }
-  .run.packs, .run.unlocks, .run.shop:not(.phone-shop), .run.start:not(.phone-start) { padding-top: 34px; }
+  .run.packs, .run.achievements, .run.shop:not(.phone-shop), .run.start:not(.phone-start) { padding-top: 34px; }
   .run.shop:not(.phone-shop) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
   .run.packs .grid.reveal { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
   .reveal .flip > * { width: 100%; }

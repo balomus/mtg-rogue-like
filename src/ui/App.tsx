@@ -73,6 +73,8 @@ interface Props {
   replay?: Watching;
   /** Watches the match that has just ended. */
   onWatch?(): void;
+  /** Opens the list of goals. */
+  onAchievements?(): void;
 }
 
 export interface Watching {
@@ -91,7 +93,7 @@ export interface Rewards {
   bonus?: boolean;
 }
 
-export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, onWatch }: Props) {
+export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, onWatch, onAchievements }: Props) {
   const match = useMatch();
   const phone = usePhone();
   const [menu, setMenu] = useState(false);
@@ -102,8 +104,10 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
     const press = (event: KeyboardEvent) => {
       if (event.key === "Escape") (setOpen(undefined), setMapOpen(false), setMenu(false));
       if (event.key !== " " && event.key !== "Enter") return;
-      // Nor while a card is being read on a phone.
-      if (document.querySelector(".peek")) return void event.preventDefault();
+      // A popup or list over the match keeps its keys, for its own buttons.
+      if (event.target instanceof Element && event.target.closest(".overlay")) return;
+      // Nor while one is up, or a card is being read on a phone.
+      if (document.querySelector(".peek, .overlay")) return void event.preventDefault();
       if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement && (event.target.type === "number" || event.target.type === "search")) return;
       // Also stops the key from clicking whichever button has the focus.
       event.preventDefault();
@@ -485,6 +489,11 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
             Map
           </button>
         )}
+        {!phone && !result && !replay && onAchievements && (
+          <button type="button" className="open-map" onClick={onAchievements}>
+            Achievements
+          </button>
+        )}
       </aside>
       {open && (
         <div className="zone-view">
@@ -526,6 +535,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
         <div className="zone-view phone-menu" role="dialog" aria-label="Menu">
           {fullControl}
           {map && <button type="button" onClick={() => (setMenu(false), setMapOpen(true))}>Map</button>}
+          {onAchievements && <button type="button" onClick={() => (setMenu(false), onAchievements())}>Achievements</button>}
           {document.fullscreenEnabled && (
             <button type="button" onClick={() => (setMenu(false), void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()))}>
               {document.fullscreenElement ? "Leave full screen" : "Full screen"}

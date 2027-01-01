@@ -14,6 +14,7 @@ import { findImages, imageFor, imageKey, type Printing } from "./images";
 import { createPacer, type Settings } from "./pacing";
 import { paced, setSpeed } from "./speed";
 import { pairPrepared, type Prepared } from "./prepared";
+import { createTally } from "./tally";
 
 /** Prompts with controls of their own. The bot answers the rest. */
 const HANDLED = new Set<Prompt["input"]["type"]>([
@@ -182,8 +183,8 @@ export interface Saving {
   onRecord?(record: MatchRecord): void;
 }
 
-/** Resolves to how the match ended, or to nothing if it could not be run. */
-export async function startMatch(decks: Decks, saving?: Saving, notice?: string): Promise<MatchResult | undefined> {
+/** Resolves to how the match ended and what goals count of it, or to nothing if it could not be run. */
+export async function startMatch(decks: Decks, saving?: Saving, notice?: string): Promise<(MatchResult & { counts: Record<string, number> }) | undefined> {
   const watch = !!saving?.watch;
   const total = watch ? 0 : (saving?.replay?.answers.length ?? 0);
   // Whatever was being watched is over.
@@ -198,6 +199,8 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
   const given = (conceding = new AbortController());
   const bot = createBot();
   const pacer = createPacer();
+  // A resumed match shows every board again, so this comes to the same totals.
+  const tally = createTally();
   let number = 0;
   let latest: GameViewDto | undefined;
   /** Attackers blocked in the current combat. The engine forgets a blocker once it dies. */
@@ -304,6 +307,7 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
       player: {
         onState(view) {
           pacer.see(view);
+          tally.see(view);
           const made = visibleCards(view).filter((card) => card.identity.isToken && !tokens.has(imageKey(card.identity)));
           for (const card of made) tokens.add(imageKey(card.identity));
           if (made.length) void loadImages(made.map(({ identity }) => ({ name: identity.name, set: identity.setCode, isToken: true })));
@@ -423,7 +427,7 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
       if (result.outcome === "failed" && !ended.signal.aborted && (!saving!.failed || !state.view)) update({ error: result.reason });
       else update({ watching: { ...state.watching!, over: true } });
     } else update({ result, pending: undefined, catching: undefined });
-    return result;
+    return { ...result, counts: tally.counts };
   } catch (error) {
     if (!closed.aborted) update({ error: error instanceof Error ? error.message : String(error) });
   }

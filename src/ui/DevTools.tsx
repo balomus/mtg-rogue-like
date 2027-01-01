@@ -29,12 +29,12 @@ interface Props {
   setRun(change: (run: Run) => Run): void;
   /** A match finished with these buttons counts towards unlocks. */
   onFinish(outcome: "won" | "lost"): void;
-  onSparks(): void;
+  onUnlockAll(): void;
   show(screen: "map" | "deck"): void;
   onError(message: string): void;
 }
 
-export function DevTools({ run, setRun, onFinish, onSparks, show, onError }: Props) {
+export function DevTools({ run, setRun, onFinish, onUnlockAll, show, onError }: Props) {
   const fail = (cause: Error) => onError(cause.message);
 
   /** As if the match had been played. */
@@ -69,8 +69,8 @@ export function DevTools({ run, setRun, onFinish, onSparks, show, onError }: Pro
       <button type="button" onClick={() => setRun((now) => ({ ...now, lives: now.lives + 1 }))}>
         +1 life
       </button>
-      <button type="button" onClick={onSparks}>
-        +50 sparks
+      <button type="button" onClick={onUnlockAll}>
+        Unlock all
       </button>
       <select aria-label="Go to match" value="" onChange={(event) => setRun((now) => settle({ ...now, match: Number(event.target.value), opponent: undefined }))}>
         <option value="">Go to match…</option>
