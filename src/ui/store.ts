@@ -62,6 +62,8 @@ export interface State extends Settings {
   /** What the board is being held on. */
   banner: GameEvent[];
   /** What the opponent did since the player last answered. */
+  /** Attackers blocked in the current combat, which stay blocked once their blockers are gone. */
+  blocked: string[];
   recent: string[];
   /** A response has just been asked for, so a press meant for something else is ignored. */
   guarded: boolean;
@@ -80,7 +82,7 @@ export interface State extends Settings {
   error?: string;
 }
 
-const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), marked: unmarked(), log: [], names: [], banner: [], pulse: [], recent: [], guarded: false, fullControl: false });
+const blank = (): State => ({ images: new Map(), rank: () => 0, prepared: new Map(), marked: unmarked(), log: [], names: [], banner: [], pulse: [], recent: [], blocked: [], guarded: false, fullControl: false });
 let state: State = blank();
 const listeners = new Set<() => void>();
 
@@ -242,7 +244,7 @@ export async function startMatch(decks: Decks, saving?: Saving, notice?: string)
       const image = imageFor(state.images, imageKey(creature.identity));
       if (image && !state.images.has(imageKey(spell.identity))) update({ images: new Map(state.images).set(imageKey(spell.identity), image) });
     }
-    update({ view, prepared, marked: trackMarks(state.marked, before, view), pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8) });
+    update({ view, prepared, marked: trackMarks(state.marked, before, view), pulse: held.flatMap((e) => e.pulse ?? []), banner: held.filter((e) => !e.quiet), recent: [...state.recent, ...held.map((e) => e.text)].slice(-8), blocked: [...blocked] });
     addLog(...found.map((event) => event.text));
     if (quiet) {
       update({ recent: [...state.recent, ...found.filter((e) => e.ms).map((e) => e.text)].slice(-8) });

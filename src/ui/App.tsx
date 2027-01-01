@@ -3,6 +3,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { Card, statusOf } from "./Card";
 import { choiceControls, confirmButton } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
+import { CombatPopup } from "./CombatPopup";
 import { group } from "./group";
 import { imageFor, imageKey } from "./images";
 import { Life } from "./Life";
@@ -122,6 +123,8 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
   }, []);
   /** The prompt whose cards have been put aside to see the board. */
   const [aside, setAside] = useState<number>();
+  /** The combat pop-up that has been put aside. Held for the step, since tapping each land asks anew. */
+  const [hidden, setHidden] = useState<string>();
   /** The pile laid out over the board. */
   const [open, setOpen] = useState<{ owner: string; kind: "graveyard" | "exile" }>();
   // After every render, since where a blocker stands depends on where everything else ended up.
@@ -363,6 +366,37 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
     // After the menu has gone, so that the picture shows the match.
     setTimeout(() => askToReport(kind), 100);
   };
+  /**
+   * Combat is laid out over the board while the player picks blockers, and again once there are blocks to
+   * see before damage. Not while something is on the stack, which is about the board.
+   */
+  const combat = () => {
+    if (!pending || result || replay || view.stack.length) return;
+    const { input } = pending.prompt;
+    const choosing = input.type === "chooseBlockers";
+    if (!choosing && !(input.type === "chooseAction" && view.step === "combatDeclareBlockers" && view.combatAssignments.length)) return;
+    const attackers = onBattlefield.filter((c) => c.isAttacking || (choosing && input.attackers.some((a) => a.attackerId === c.id)));
+    if (!attackers.length) return;
+    const mine = !choosing && attackers[0]!.controllerId === me.id;
+    const defender = mine ? them : me;
+    const able = new Set(choosing ? input.attackers.flatMap((a) => a.validBlockerIds) : []);
+    const assigned = new Set(blocks.current.map((pair) => pair.blockerId));
+    return {
+      key: `${view.turn} ${view.step} ${input.type}`,
+      attackers,
+      mine,
+      blocked: new Set(choosing ? [] : match.blocked),
+      canRespond: input.type === "chooseAction" && input.actions.some((a) => a.type === "cast" || (a.type === "activateAbility" && !a.isManaAbility)),
+      blockersOf: (id: string) => blocks.current.filter((pair) => pair.attackerId === id).flatMap((pair) => onBattlefield.find((c) => c.id === pair.blockerId) ?? []),
+      waiting: onBattlefield.filter((c) => able.has(c.id) && !assigned.has(c.id)),
+      aimedAt: (attacker: CardDto) => (attacker.attackTargetId && attacker.attackTargetId !== defender.id ? nameOf(view, { kind: "card", id: attacker.attackTargetId }) : undefined),
+      defender: { name: mine ? "Opponent" : "You", life: defender.life },
+      // The letters that tell apart attackers with one name, which the help text refers to.
+      badges: choosing ? controls.badges : new Map<string, string>(),
+      help: choosing ? controls.body : undefined,
+    };
+  };
+  const fight = combat();
   const classes = ["match", replay && showHand && "showing", phone && "phone", phone === "sideways" && "wide", result && "over", replay && "replaying", (blocks.current.length > 0 || visibleCards(view).some((c) => c.isAttacking)) && "fighting"];
 
   return (
@@ -398,6 +432,13 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
             </div>
           )}
         </div>
+        {fight && (hidden === fight.key ? (
+          <button type="button" className="show-again" onClick={() => setHidden(undefined)}>
+            Show the combat again
+          </button>
+        ) : (
+          <CombatPopup {...fight} key={fight.key} title={<Symbols text={controls.title} />} click={(id) => controls.cards.get(id)} selected={controls.selected} action={controls.main} onHide={() => setHidden(fight.key)} />
+        ))}
         {match.banner.length > 0 && <Banner events={match.banner} images={match.images} />}
         {controls.dialog && !result && (aside === number ? (
           <button type="button" className="show-again" onClick={() => setAside(undefined)}>

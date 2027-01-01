@@ -11,6 +11,10 @@
     "player": { "set": "FDN", "cards": [{ "name": "Prized Unicorn", "count": 10 }, { "name": "Colossal Dreadmaw", "count": 6 }, { "name": "Forest", "count": 24 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Wall of Wood", "count": 20 }, { "name": "Forest", "count": 20 }] }
   },
+  "trick": {
+    "player": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 18 }, { "name": "Giant Growth", "count": 8 }, { "name": "Forest", "count": 14 }] },
+    "opponent": { "set": "FDN", "cards": [{ "name": "Bear Cub", "count": 22 }, { "name": "Forest", "count": 18 }] }
+  },
   "piles": {
     "player": { "set": "FDN", "cards": [{ "name": "Wall of Wood", "count": 10 }, { "name": "Forest", "count": 30 }] },
     "opponent": { "set": "FDN", "cards": [{ "name": "Curator of Destinies", "count": 16 }, { "name": "Island", "count": 24 }] }
