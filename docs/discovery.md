@@ -281,12 +281,14 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 ## Next task
 
-Sessions since the last retro: 0
+Sessions since the last retro: 1
 
-The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. **Next:** ask the user how they felt on the phone.
+The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. **Next** (proposed): the user tries these screens on the phone; ask what felt wrong before changing anything.
 `src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, `Sheet.tsx` the bottom panels and ☰ menu, and the layouts are at the end of `style.css`.
 
 - **Claude's choices, not yet seen by the user:** in a match the stack is a card thumbnail at the right edge (hold it to read its text and targets), and the bottom panel keeps one height, so long prompts scroll.
+- **Also Claude's, not yet seen by the user:** a match's ☰ menu has a Map button; copies shown together have a ×N badge; deck groups are headed "Costs 2"; New, Copy, Rename and Delete are behind "Saved decks"; on the upright map every other name sits above its place.
+- **To ask after the trial:** is hold to read reliable while scrolling the deck builder, are the map's names large enough, and does the empty panel under the map (before a place is tapped) bother them.
 - **Not tried on a phone:** pressing the Full screen button, a row crowded enough to swipe, Equipment, and speed and memory.
 
 The easier map ([ideas.md](ideas.md) 7) was built on 2026-12-31 and checked in headless Chrome at 1920x1080; it has not been played by hand.
