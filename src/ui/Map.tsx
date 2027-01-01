@@ -181,7 +181,7 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
                     <button
                       key={`${i}-${at}`}
                       type="button"
-                      className={`place is-${node.kind} ${state}`}
+                      className={`place is-${node.kind} ${state} ${(node.row ?? at) % 2 ? "odd" : ""}`}
                       style={placed(spotOf(i, at))}
                       aria-pressed={chosen?.step === i && chosen.at === at}
                       aria-label={`${step.match ? `Match ${step.match}` : "Stop"}: ${titleOf(node)}${stands ? ", you are here" : taken ? ", visited" : canGo ? ", can be chosen" : ""}`}

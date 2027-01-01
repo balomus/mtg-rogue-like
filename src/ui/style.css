@@ -631,13 +631,15 @@ body:has(.match.phone:not(.over):not(.replaying)) .report > button { display: no
 @media (max-width: 600px) and (orientation: portrait) {
   .map { gap: 6px; }
   .map-scroll { min-height: 0; }
-  .map-board { font-size: 13px; min-width: calc(var(--rows) * 4.8em); min-height: calc(var(--columns) * 6.2em); margin-block: 12px 20px; }
-  .map .place { width: 4.4em; height: 4.4em; }
+  .map-board { font-size: 13px; min-width: calc(var(--rows) * 4.5em); min-height: calc(var(--columns) * 7em); margin-block: 12px 20px; }
+  .map .place { width: 4.2em; height: 4.2em; }
   .map .place.is-boss { width: 7em; height: 7em; }
   /* One height, so that the map does not move under a finger when a place is picked. */
   .map-detail { height: 27dvh; }
   .dev { bottom: 56px; }
-  .map .place > span { width: max-content; max-width: 6.5em; white-space: normal; text-align: center; }
+  .map .place > span { width: max-content; max-width: 6.8em; white-space: normal; text-align: center; font-size: 0.8em; line-height: 1.2; }
+  /* Neighbours' names would run into each other, so every other one goes above its place. */
+  .map .place.odd > span { top: auto; bottom: calc(100% + 6px); }
 }
 
 /* Sideways, height is short: the tabs go down the left, and panels sit beside what they are about. */
