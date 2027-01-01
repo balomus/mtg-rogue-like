@@ -4,6 +4,7 @@ import { createPacer, type Settings } from "../src/ui/pacing";
 const view = (step: string, active = "me", stack: [string, string][] = []) =>
   ({
     turn: 3,
+    combatAssignments: [] as object[],
     step,
     activePlayerId: active,
     players: [{ id: "me", isHuman: true }, { id: "ai", isHuman: false }],
@@ -34,6 +35,14 @@ describe("pacing", () => {
     expect(pacer.pace(instant, view("upkeep", "ai", [["mine", "me"], ["a", "ai"]]), auto).stop).toBe(false);
     expect(pacer.pace(instant, view("upkeep", "ai", [["a", "ai"]]), auto).stop).toBe(true);
     expect(createPacer().pace(instant, view("main1", "me", [["mine", "me"]]), auto).stop).toBe(false);
+  });
+
+  it("stops to show the opponent's blocks, even with nothing to respond with", () => {
+    const blocked = { ...view("combatDeclareBlockers"), combatAssignments: [{ attackerId: "a", blockerId: "b" }] };
+    expect(createPacer().pace(manaOnly, blocked, auto).stop).toBe(true);
+    expect(createPacer().pace(manaOnly, { ...blocked, combatAssignments: [] }, auto).stop).toBe(false);
+    // The player's own blocks have just been seen.
+    expect(createPacer().pace(manaOnly, { ...blocked, activePlayerId: "ai" }, auto).stop).toBe(false);
   });
 
   it("skips to the next turn after End turn, but not past an opponent's spell", () => {

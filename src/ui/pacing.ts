@@ -34,12 +34,14 @@ export function createPacer() {
     if (settings.fullControl) return ask;
 
     const pass: Pace = { stop: false };
+    const mine = view.activePlayerId === me;
+    // Their blocks are laid out before damage, even with nothing to respond with.
+    if (mine && !newest && view.step === "combatDeclareBlockers" && view.combatAssignments.length && settings.endTurn !== view.turn) return ask;
     const real = input.actions.some((a) => a.type === "cast" || (a.type === "activateAbility" && !a.isManaAbility));
     if (!real) return pass;
     if (newest) return theirs ? ask : pass;
     if (settings.endTurn === view.turn) return pass;
 
-    const mine = view.activePlayerId === me;
     const stop =
       view.step === "combatDeclareAttackers" ||
       view.step === "combatDeclareBlockers" ||

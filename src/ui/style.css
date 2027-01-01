@@ -177,6 +177,53 @@ aside > .prompt > :first-child { margin-top: auto; }
 
 .dialog { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 90%; max-height: 80%; overflow: auto; padding: 12px; background: #000e; border: 1px solid #4fa3ff; border-radius: 10px; }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Combat, laid out over the board. Cards are sized to fit both ways, and it scrolls past a point. */
+.combat { position: absolute; z-index: 3; inset: 0; container-type: size; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 8px; background: #0d1116f2; }
+.combat > * { --w: max(52px, min(var(--card) * 1.25, (100cqh - 210px) / var(--down) / 1.55, 92cqw / var(--across) - 14px)); flex: none; }
+.combat header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; }
+.combat h2 { margin: 0; font-size: 1.3em; text-align: center; }
+.combat header button { padding: 6px 14px; cursor: pointer; }
+.combat p, .combat ul { margin: 0; }
+.combat .card { width: var(--w); flex: none; margin: 0 0 1.4em; }
+.combat .confirm { margin: 0; }
+.combat-life { padding: 4px 24px; font-size: 1.3em; background: #252d37; border: 2px solid #3a4652; border-radius: 30px; }
+.combat-life b { color: #ff8a7a; }
+.combat-columns { display: flex; align-items: stretch; gap: 14px; max-width: 100%; overflow-x: auto; justify-content: safe center; padding: 4px 8px; }
+.combat-column { display: flex; flex-direction: column; align-items: center; }
+.combat-columns.mine .combat-column { justify-content: flex-end; }
+/* Your attackers sit at the bottom, so blockers come first. */
+.combat-columns.mine .blockers { order: -1; }
+.combat-column > div { display: flex; justify-content: center; }
+.combat-column .attacker { flex-direction: column; align-items: center; }
+.combat-column .card { box-shadow: 0 0 0 3px #4fc3ff; }
+.combat-column .attacker .card { box-shadow: 0 0 0 3px #ff6b5a; }
+/* What can be clicked now, such as the attackers the chosen blocker may block. */
+.combat .card.clickable, .combat-column .card.clickable, .combat-column .attacker .card.clickable { box-shadow: 0 0 0 3px #fff, 0 0 16px 6px #fff; }
+.combat-column .card.selected, .combat .card.selected { box-shadow: 0 0 0 4px #ffd34f, 0 0 16px 6px #ffd34f; }
+.combat-column .hit { margin-bottom: 6px; padding: 2px 10px; white-space: nowrap; background: #c8701c; border-radius: 8px; }
+.combat-column.blocked + .combat-column.open { margin-left: 24px; }
+/* A line from each blocker to a bar, and one from the bar to the attacker. */
+.combat-column .blockers { min-height: calc(var(--w) * 1.4 + 1.4em + 28px); }
+.combat-column.open .blockers, .combat-column.spent .blockers { visibility: hidden; }
+.blockers > div { position: relative; padding: 0 5px 14px; }
+.blockers > div::after, .blockers > div::before, .combat-column.blocked .attacker::before { content: ""; position: absolute; background: #ffd34f; }
+.blockers > div::after { left: calc(50% - 2px); bottom: 0; width: 4px; height: calc(14px + 1.4em - 3px); }
+.blockers > div::before { left: 0; right: 0; bottom: 0; height: 4px; }
+.blockers > div:first-child::before { left: calc(50% - 2px); }
+.blockers > div:last-child::before { right: calc(50% - 2px); }
+.combat-column .attacker { position: relative; padding-top: 14px; }
+.combat-column.blocked .attacker::before { left: calc(50% - 2px); top: 0; width: 4px; height: 14px; }
+/* Blockers below their attacker: the same, upside down. */
+.theirs .blockers > div { padding: 14px 5px 0; }
+.theirs .blockers > div::after { top: 0; bottom: auto; height: 14px; }
+.theirs .blockers > div::before { top: 0; bottom: auto; }
+.theirs .combat-column .attacker { padding: 0 0 14px; }
+.theirs .combat-column.blocked .attacker::before { top: auto; bottom: 0; height: calc(14px + 1.4em - 3px); }
+/* What gets through is written past an unblocked attacker, on the side it is headed. */
+.theirs .blocked .attacker .hit, .mine .open .attacker .hit { order: -1; }
+/* Held sideways, the same button is beside it. */
+.phone.wide .combat .confirm { display: none; }
+.combat-waiting { display: flex; justify-content: safe center; gap: 10px; max-width: 100%; overflow-x: auto; padding: 8px; border-top: 1px solid #3a4652; }
 .dialog header { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-bottom: 8px; }
 .dialog h2 { margin: 0; font-size: 1.3em; text-align: center; }
 .dialog header button, .show-again { padding: 6px 14px; cursor: pointer; }
@@ -527,7 +574,7 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .phone .search input { font-size: 16px; }
 /* The card asking is lit on the board or the stack, and its words are here: its picture would only push the answers out of sight. */
 .phone .source-ability .card { display: none; }
-.phone .row .status { max-width: 150%; font-size: 0.75em; gap: 0 2px; padding-inline: 3px; }
+.phone .row .status, .phone .combat .status { max-width: 150%; font-size: 0.75em; gap: 0 2px; padding-inline: 3px; }
 .phone .actions { display: flex; flex: none; gap: 6px; }
 .phone .actions button { flex: 1; margin: 0; padding: 12px 6px; font-size: 1.1em; }
 .phone .actions .menu-button { flex: 0 0 48px; background: #3a4652; color: inherit; border: 0; border-radius: 10px; font-size: 1.3em; }

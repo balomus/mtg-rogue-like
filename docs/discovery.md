@@ -96,7 +96,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Cards the computer plays badly** (2027-01-01) are left out of the decks built for opponents, never out of the player's packs. The list is `content/ai-weak.json`, from Forge's `AI:RemoveDeck:All`.
 - **Card backs** (2027-01-01) are the official one, loaded from Scryfall (`content/card-back.json`). The design is Wizards'; the user accepted that. Other backs or sleeves may become achievement rewards.
 - **Face-down and face-up piles** show as cards to choose between, and a library's top card shows on the library when something lets its owner see it.
-- **Attacking and blocking** (2027-01-01): to be made clearer. Proposed, to be shown as a mock-up first: blockers move into the middle, each pair numbered and joined by a line, creatures out of the fight dimmed, unblocked attackers labelled with their damage.
+- **Attacking and blocking** (2027-01-01): combat opens in a pop-up, both for choosing blockers and for seeing blocks before damage. Each attacker has its blockers facing it, joined by lines, with no numbers, since damage lands together. Unblocked attackers stand apart, labelled with their damage, and the defender's life shows what it will become. An attack that gets blocked now pauses even when there is nothing to respond with. The pop-up can be hidden to respond or see the board.
 - **Undo** beyond that is left for later. The engine's rewind feature may be looked at then; it is untested.
 - **Build a deck for me** (2026-12-30) is in the deck builder, ranking cards from every set.
 - **Concede** (2026-12-30): a match can be given up, which counts as a loss.
