@@ -15,7 +15,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
 - **Format:** 1v1 with 40-card decks. It should feel like Limited (draft or prerelease), with new packs improving your pool during a run.
 - **Core loop:** open packs, build a deck, play an opponent, earn coins, buy packs, repeat, with bosses.
 - **No relics for now.** Matches are plain games of Magic. Extra rules can come once the core loop is fun.
-- **Characters:** three original characters, each starting with boosters from one set. Later they may have their own powers.
+- **Characters:** three original characters, each starting with boosters from one set. Powers for them were considered and dropped on 2027-01-01, see "More content".
   - Starship Captain: Star Trek
   - Echoverse Planeswalker: Reality Fracture
   - Master of the Elements: Avatar: The Last Airbender
@@ -144,13 +144,28 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
     - **Start screen:** Continue or the characters, and Unlocks. Saves and content packs are behind ☰.
     - **The rest** (packs, unlocks, keeping a card, replays, the end of a run) is only made to fit.
     - **Sideways:** the tabs go down the left, and panels sit beside what they are about.
-- **Unlocks between runs** (2026-12-31): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
+- **Unlocks between runs** (2026-12-31; sparks and buying are to be replaced, see "More content"): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
   - **Sparks:** 1 for a normal or bonus match, 2 for a hard or boss match, none for a loss. Paid at once, once for each match of a run, and kept if the run is lost or abandoned.
   - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
   - **Goals:** some unlocks cannot be bought until a goal is met. No two share a goal.
   - **First ones:** lives (the second costs 1 spark, so one win buys it), starting coins, match pay, sale price, a 7th and 8th starting pack, keeping cards, and a character for each of the 11 other sets.
   - **Keeping cards:** whenever a run ends or is replaced, however far it got, pick any card from its collection to start the next run with, whichever character. It is used up by that run, and can be picked again from it. No win is needed: the user chose this on 2026-12-31, knowing a card can be fished for by abandoning runs. A second slot can be unlocked.
   - **Progress** is stored apart from the run, and can be exported and imported.
+
+- **More content** (agreed 2027-01-01, not built). **Reference Vampire Survivors** when designing it.
+  - **Order,** each stage released on its own: bosses, map stops, goals, rivals, horde mode. Bosses and stops are open to everyone until the goal system locks them.
+  - **No character powers,** and no others like them: the user wants to steer clear. Making bosses special beyond their decks may come, but is to be discussed first.
+  - **Bosses:** six new ones, making five each at matches 4 and 8, each from a different set with its own theme and original name. Claude writes the names and decks, the user judges how hard they are. Of the six new ones, two are open from the start and four are unlocked.
+  - **Map stops:** **Recruit** (pick one of three rare cards to keep), **Peddler** (buy single cards, an exception to not selling singles, at this stop only) and **Mirror** (copy a card you own). All unlocked by goals.
+  - **Goals replace sparks:** every reward, upgrades included, comes from meeting a goal, and is given at once with a "New unlock!" message. The user chooses a goal to work towards, such as casting so many blue spells, beating a given set or boss, or spending or earning so much gold.
+    - Progress counts in lost and abandoned runs too.
+    - Only what is within reach is listed: the next step of a chain, and nothing about content not yet unlocked.
+    - Keep the start small. Early goals are easy, so that something new turns up in the first run or two.
+    - Unlocks apply from the next run, as a run's map is fixed at its start (Claude's choice).
+    - What is already bought stays owned. Unspent sparks go.
+  - **Mixed characters:** four whose starting packs come from two sets, behind the harder goals.
+  - **Rivals:** named, hand-built themed decks met at hard matches once unlocked, six at first, weaker than bosses. **Ask before building:** how hard (medium?), whether any start unlocked, and more.
+  - **Horde mode:** an occasional map stop, unlocked by a goal: hold out for a set number of turns against waves of creatures. Winning gives a big reward, losing gives nothing and costs no life. Its rules are not designed, and it needs changes to our engine build.
 
 ## Run loop
 
@@ -285,7 +300,10 @@ Sessions since the last retro: 1
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
-**Agreed next** (2027-01-01): more content, namely more bosses, new kinds of map stop, horde mode and character powers. None is designed: grill first.
+**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". **Stage 1 is the six new bosses.**
+`content/bosses.json` holds the decks (card names as in `content/sets/`, at least 40), `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
+The run map names the artist of each picture it shows (done 2027-01-01).
+
 `src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, `Sheet.tsx` the bottom panels and ☰ menu, and the layouts are at the end of `style.css`.
 
 - **Claude's choices, not yet seen by the user:** in a match the stack is a card thumbnail at the right edge (hold it to read its text and targets), and the bottom panel keeps one height, so long prompts scroll.
