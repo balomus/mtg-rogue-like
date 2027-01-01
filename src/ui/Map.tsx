@@ -1,12 +1,13 @@
-// The run's map, a trail from left to right, an act at a time: where the player has been, and where to go next.
+// The run's map, a trail from left to right (upwards on a phone held upright), an act at a time: where the player has been, and where to go next.
 // Pointing at a place lights the routes on from it, clicking shows what is there, and going is a button of its own.
-import { useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { SETS } from "../run/content";
 import { isLand } from "../run/deck";
 import { rarityRank } from "../run/group";
 import { choices, destinations, placeOf, type Destination, type Place, type RunMap as Trail } from "../run/map";
 import type { Replay } from "../run/replays";
 import { RULES, type Opponent, type Run } from "../run/run";
+import { usePhone } from "./phone";
 import { WatchButton } from "./Replays";
 import { Scouting } from "./Scouting";
 
@@ -82,6 +83,18 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
   const now = acts.findIndex((act) => cleared <= act.to);
   const shown = turned ?? (now < 0 ? acts.length - 1 : now);
   const { from, to: end } = acts[shown]!;
+  /** A phone held upright has the trail climb from the bottom. */
+  const phone = usePhone();
+  const upright = phone === "upright";
+  const scroll = useRef<HTMLDivElement>(null);
+  // A phone shows only part of an act, so it is brought to where the player stands, with the way on ahead.
+  useLayoutEffect(() => {
+    const view = scroll.current;
+    if (!view || !phone) return;
+    const at = view.querySelector<HTMLElement>(".here");
+    if (upright) view.scrollTop = at ? at.offsetTop - view.clientHeight * 0.75 : view.scrollHeight;
+    else view.scrollTo(at ? at.offsetLeft - view.clientWidth * 0.25 : 0, at ? at.offsetTop - view.clientHeight / 2 : 0);
+  }, [phone, shown, cleared, here]);
   /** An act is drawn from where it sets out: the start, or the boss before it. */
   const columns = end - from + 2;
   const rows = Math.max(1, ...steps.flatMap((step) => step.places.map((p) => (p.row ?? 0) + 1)));
@@ -95,6 +108,19 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
     // A little off true, so that it reads as a trail and not a grid.
     return ((row + 0.5) / rows) * 100 + (((step * 7 + row * 5) % 3) - 1) * 1.2;
   };
+
+  /** Where that is on the screen, for a place or, before the first step, the start. */
+  const spotOf = (step: number, at?: number) => {
+    const along = x(step);
+    const across = at === undefined ? 50 : y(step, at);
+    return upright ? { left: across, top: 100 - along } : { left: along, top: across };
+  };
+  const line = (step: number, at: number | undefined, next: number) => {
+    const a = spotOf(step, at);
+    const b = spotOf(step + 1, next);
+    return { x1: a.left, y1: a.top, x2: b.left, y2: b.top };
+  };
+  const placed = (spot: { left: number; top: number }) => ({ left: `${spot.left}%`, top: `${spot.top}%` });
 
   /** How the path between two places is drawn. */
   function trail(step: number, at: number, next: number) {
@@ -118,21 +144,21 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
           ))}
         </div>
       )}
-      <div className="map-scroll">
+      <div className="map-scroll" ref={scroll}>
         <div className="map-board" style={{ "--columns": columns, "--rows": rows } as CSSProperties}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {from === 0 &&
               steps[0]!.places.map((_, at) => (
-                <line key={`start-${at}`} className={path[0] === at ? "taken" : !pointing && open.some((d) => d.step === 0 && d.at === at) ? "open" : lit.has(key(0, at)) ? (pointing ? "open" : "") : "off"} x1={x(-1)} y1={50} x2={x(0)} y2={y(0, at)} />
+                <line key={`start-${at}`} className={path[0] === at ? "taken" : !pointing && open.some((d) => d.step === 0 && d.at === at) ? "open" : lit.has(key(0, at)) ? (pointing ? "open" : "") : "off"} {...line(-1, undefined, at)} />
               ))}
             {steps.slice(0, end).flatMap((step, i) =>
               i < from - 1
                 ? []
-                : step.places.flatMap((place, at) => place.links.map((next) => <line key={`${i}-${at}-${next}`} className={trail(i, at, next)} x1={x(i)} y1={y(i, at)} x2={x(i + 1)} y2={y(i + 1, next)} />)),
+                : step.places.flatMap((place, at) => place.links.map((next) => <line key={`${i}-${at}-${next}`} className={trail(i, at, next)} {...line(i, at, next)} />)),
             )}
           </svg>
           {from === 0 && (
-            <div className={`map-start ${last < 0 ? "here" : ""}`} style={{ left: `${x(-1)}%`, top: "50%" }} role="img" aria-label={last < 0 ? "Start, you are here" : "Start"}>
+            <div className={`map-start ${last < 0 ? "here" : ""}`} style={placed(spotOf(-1))} role="img" aria-label={last < 0 ? "Start, you are here" : "Start"}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 2h2v1h12l-3 5 3 5H7v9H5z" />
               </svg>
@@ -156,7 +182,7 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
                       key={`${i}-${at}`}
                       type="button"
                       className={`place is-${node.kind} ${state}`}
-                      style={{ left: `${x(i)}%`, top: `${y(i, at)}%` }}
+                      style={placed(spotOf(i, at))}
                       aria-pressed={chosen?.step === i && chosen.at === at}
                       aria-label={`${step.match ? `Match ${step.match}` : "Stop"}: ${titleOf(node)}${stands ? ", you are here" : taken ? ", visited" : canGo ? ", can be chosen" : ""}`}
                       onClick={() => setPicked({ step: i, at })}
@@ -212,7 +238,11 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
             {place.opponent && (place.kind !== "mystery" || path[chosen.step] === chosen.at) && <Scouting deck={place.opponent.deck} />}
           </>
         ) : (
-          <p>{open.length ? "Choose where to go next: the glowing places. Point at any place to see where it leads, and click it to see what is there." : "Click any place to see what is there."}</p>
+          <p>
+            {phone
+              ? `${open.length ? "Choose where to go next: the glowing places. " : ""}Tap any place to see what is there and where it leads.`
+              : open.length ? "Choose where to go next: the glowing places. Point at any place to see where it leads, and click it to see what is there." : "Click any place to see what is there."}
+          </p>
         )}
       </section>
     </div>

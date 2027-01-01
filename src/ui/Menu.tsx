@@ -6,6 +6,8 @@ import { matchesOf, type Run } from "../run/run";
 import { importSave, SAVE_KEY, serialize } from "../run/save";
 import { parseProgress, type Progress } from "../run/unlocks";
 import { DEV, loadReport } from "./DevTools";
+import { usePhone } from "./phone";
+import { PhoneMenu } from "./Sheet";
 import { sparks } from "./Unlocks";
 
 /** How many of a pack's problems are listed at once. */
@@ -35,6 +37,7 @@ interface Props {
 
 export function Menu({ run, characters, progress, onUnlocks, onProgress, broken, error, ready, onContinue, onBegin, onAbandon, onImport, onLeave, replays }: Props) {
   const [problems, setProblems] = useState<string[]>([]);
+  const phone = usePhone();
   const setName = (code: string) => SETS.find((s) => s.code === code)?.name;
   const losing = run ? " Your current run will be abandoned." : "";
 
@@ -82,11 +85,65 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
   }
 
   const character = run && characters.find((c) => c.id === run.character);
+  const unlocks = (
+    <button type="button" onClick={onUnlocks}>
+      Unlocks ({sparks(progress.sparks)})
+    </button>
+  );
+  /** Moving saves and content in and out, which a phone keeps in its menu. */
+  const files = (chosen: () => void) => (
+    <>
+      <div className="menu-actions">
+        <button type="button" onClick={() => download(JSON.stringify(progress), "mtg-roguelike-progress.json")}>
+          Export progress
+        </button>
+        <FileButton label="Import progress" onFile={(file) => (chosen(), void readProgress(file))} />
+      </div>
+      <div className="menu-actions">
+        {run && (
+          <button type="button" onClick={() => download(serialize(run), `mtg-roguelike-match-${run.match}.json`)}>
+            Export save
+          </button>
+        )}
+        <FileButton label="Import save" onFile={(file) => (chosen(), void readSave(file))} />
+        <FileButton label="Load content pack" onFile={(file) => (chosen(), void load(file))} />
+        {PACK && (
+          <button type="button" onClick={() => window.confirm(`Remove the content pack?${losing}`) && onLeave(() => use(undefined))}>
+            Remove content pack
+          </button>
+        )}
+      </div>
+      {DEV && (
+        <div className="menu-actions">
+          <FileButton
+            label="Load report (dev)"
+            onFile={(file) =>
+              void file.text().then((text) => {
+                chosen();
+                if (!window.confirm("Replace your run, match and replays with those in this report?")) return;
+                try {
+                  loadReport(text);
+                } catch (cause) {
+                  setProblems([`The report could not be loaded: ${(cause as Error).message}`]);
+                }
+              })
+            }
+          />
+        </div>
+      )}
+    </>
+  );
   return (
-    <main className="run start">
+    <main className={`run start ${phone ? "phone-start" : ""}`}>
+      {phone && (
+        <header className="run-top">
+          <b>MTG Roguelike</b>
+          <PhoneMenu>{files}</PhoneMenu>
+        </header>
+      )}
       {run ? (
         <>
-          <h1>MTG Roguelike</h1>
+          {!phone && <h1>MTG Roguelike</h1>}
           <p>
             {character && `${character.name} · `}
             {run.status === "playing" ? `Match ${run.match} of ${matchesOf(run)} · Lives: ${run.lives} · Coins: ${run.coins}` : run.status === "won" ? "Run won" : "Game over"}
@@ -114,47 +171,9 @@ export function Menu({ run, characters, progress, onUnlocks, onProgress, broken,
           {broken && <p className="error">The saved run could not be read. Choosing a character replaces it.</p>}
         </>
       )}
-      <div className="menu-actions">
-        <button type="button" onClick={onUnlocks}>
-          Unlocks ({sparks(progress.sparks)})
-        </button>
-        <button type="button" onClick={() => download(JSON.stringify(progress), "mtg-roguelike-progress.json")}>
-          Export progress
-        </button>
-        <FileButton label="Import progress" onFile={(file) => void readProgress(file)} />
-      </div>
-      <div className="menu-actions">
-        {run && (
-          <button type="button" onClick={() => download(serialize(run), `mtg-roguelike-match-${run.match}.json`)}>
-            Export save
-          </button>
-        )}
-        <FileButton label="Import save" onFile={(file) => void readSave(file)} />
-        <FileButton label="Load content pack" onFile={(file) => void load(file)} />
-        {PACK && (
-          <button type="button" onClick={() => window.confirm(`Remove the content pack?${losing}`) && onLeave(() => use(undefined))}>
-            Remove content pack
-          </button>
-        )}
-      </div>
+      <div className="menu-actions">{unlocks}</div>
+      {!phone && files(() => {})}
       {PACK && <p>Content pack: {PACK.name}</p>}
-      {DEV && (
-        <div className="menu-actions">
-          <FileButton
-            label="Load report (dev)"
-            onFile={(file) =>
-              void file.text().then((text) => {
-                if (!window.confirm("Replace your run, match and replays with those in this report?")) return;
-                try {
-                  loadReport(text);
-                } catch (cause) {
-                  setProblems([`The report could not be loaded: ${(cause as Error).message}`]);
-                }
-              })
-            }
-          />
-        </div>
-      )}
       {replays}
       {error && <p className="error">{error}</p>}
       {problems.length > 0 && (

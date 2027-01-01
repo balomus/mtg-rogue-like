@@ -74,7 +74,7 @@ export function Report() {
     setSending({ state: "sending" });
     const main = document.querySelector("main");
     const details = [
-      `Screen: ${main?.className === "match" || main?.closest(".match") ? "match" : (document.querySelector("h1")?.textContent ?? "unknown")}`,
+      `Screen: ${main?.className === "match" || main?.closest(".match") ? "match" : ((document.querySelector("h1") ?? document.querySelector(".run-tabs [aria-current]") ?? document.querySelector(".run-top b"))?.textContent ?? "unknown")}`,
       `Version: ${import.meta.env.VITE_BUILD ?? "local"}, ${engine.trim()}`,
       `Window: ${innerWidth}x${innerHeight}`,
       `Browser: ${navigator.userAgent}`,

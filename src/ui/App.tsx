@@ -525,6 +525,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
       {phone && menu && !result && (
         <div className="zone-view phone-menu" role="dialog" aria-label="Menu">
           {fullControl}
+          {map && <button type="button" onClick={() => (setMenu(false), setMapOpen(true))}>Map</button>}
           {document.fullscreenEnabled && (
             <button type="button" onClick={() => (setMenu(false), void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()))}>
               {document.fullscreenElement ? "Leave full screen" : "Full screen"}

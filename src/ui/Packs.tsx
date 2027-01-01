@@ -1,6 +1,7 @@
 // Opening the packs: the wrapper shakes and tears, then the cards turn over, rarest last.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import pictures from "../../content/pack-pictures.json";
+import { usePhone } from "./phone";
 import { rarityRank } from "../run/group";
 import type { CardSet, SetCard } from "../run/packs";
 import { Printed } from "./Printed";
@@ -24,6 +25,7 @@ interface Props {
 
 export function Packs({ set, packs, from, first = 0, doneLabel, skipLabel, onNext, onDone }: Props) {
   const [at, setAt] = useState(from);
+  const phone = usePhone();
   const [stage, setStage] = useState<"sealed" | "tearing" | "open">("sealed");
   const picture = usePackPicture(set);
   const cards = useMemo(() => [...packs[at]!].sort((a, b) => rarityRank(a) - rarityRank(b)), [packs, at]);
@@ -73,7 +75,7 @@ export function Packs({ set, packs, from, first = 0, doneLabel, skipLabel, onNex
             <span className="half strip">{wrapper}</span>
           </button>
           {stage === "tearing" && <span className="burst" />}
-          {stage === "sealed" && <p>Click the pack to open it</p>}
+          {stage === "sealed" && <p>{phone ? "Tap" : "Click"} the pack to open it</p>}
         </div>
       )}
     </main>
