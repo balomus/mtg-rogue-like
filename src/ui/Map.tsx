@@ -8,6 +8,7 @@ import { choices, destinations, placeOf, type Destination, type Place, type RunM
 import type { Replay } from "../run/replays";
 import { RULES, type Opponent, type Run } from "../run/run";
 import { usePhone } from "./phone";
+import { STOP_NAMES } from "./Stop";
 import { WatchButton } from "./Replays";
 import { Scouting } from "./Scouting";
 
@@ -45,6 +46,8 @@ interface Props {
   onGo?(to: Destination): void;
   onTake?(what: "coins" | "packs"): void;
   onDeck?(): void;
+  /** To the screen of the stop the player is at. */
+  onStop?(): void;
   /** This run's finished matches. Left out during a match, as is `onWatch`. */
   replays?: Replay[];
   playable?(replay: Replay): boolean;
@@ -71,7 +74,7 @@ function onFrom({ steps }: Trail, spot: Spot | undefined) {
   return found;
 }
 
-export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWatch }: Props) {
+export function RunMap({ run, onGo, onTake, onDeck, onStop, replays = [], playable, onWatch }: Props) {
   const [picked, setPicked] = useState<Spot>();
   const [pointed, setPointed] = useState<Spot>();
   const [turned, setTurned] = useState<number>();
@@ -253,6 +256,11 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
                   </button>
                 </p>
               )}
+              {isHere && onStop && (place.kind === "recruit" || place.kind === "peddler" || place.kind === "mirror") && (
+                <button type="button" className="done" onClick={onStop}>
+                  Go to the {STOP_NAMES[place.kind]}
+                </button>
+              )}
               {isHere && place.opponent && onDeck && (
                 <button type="button" className="done" onClick={onDeck}>
                   Prepare your deck
@@ -286,7 +294,7 @@ function titleOf(place: Place) {
   if (kind === "boss") return `${opponent?.name ?? setName(opponent?.set)} (boss)`;
   if (kind === "past") return "Already behind you";
   if (kind === "match" || kind === "hard") return `${setName(opponent?.set)}${kind === "hard" ? " (hard)" : ""}`;
-  return { treasure: "Treasure", rest: "Rest", mystery: "Mystery", pass: "" }[kind];
+  return { treasure: "Treasure", rest: "Rest", mystery: "Mystery", ...STOP_NAMES, pass: "" }[kind];
 }
 
 const shortName = (place: Place) => (place.kind === "past" ? "" : ["match", "hard"].includes(place.kind) ? setName(place.opponent?.set) : place.kind === "boss" ? (place.opponent?.name ?? "Boss") : titleOf(place));
@@ -306,6 +314,13 @@ function Detail({ run, place, known }: { run: Run; place: Place; known: boolean 
     case "rest":
       if (known) return <p>You gained a life.</p>;
       return <p>Gain a life, even beyond those you start with.</p>;
+    case "recruit":
+      if (place.cards && !known) return <p>Take one of {place.cards.length} rare or mythic cards from {setName(place.set)} to keep.</p>;
+      return <p>A choice of rare and mythic cards from {setName(place.set)}.</p>;
+    case "peddler":
+      return <p>Single cards for coins, from the sets the shop is selling.</p>;
+    case "mirror":
+      return <p>Get one more copy of a card you own.</p>;
     case "mystery":
       if (!known) return <p>Coins, a pack, a life, or a bonus match against a weaker opponent. You find out by going there.</p>;
       if (place.outcome === "match") return <p>A bonus match against a {setName(place.opponent!.set)} deck. {bonusTerms(run)}</p>;
@@ -327,6 +342,13 @@ function Detail({ run, place, known }: { run: Run; place: Place; known: boolean 
   }
 }
 
+/** A banner, a coin bag and a hand mirror. */
+const ICONS: Partial<Record<Place["kind"], string>> = {
+  recruit: "M3 2h18v2.5H3zM5 5.5h14V22l-7-4-7 4zM12 8l1.2 2.5 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z",
+  peddler: "M8 2h8l-2 4h-4zM10 7h4c4 3 6 7 6 10 0 4-3 5-8 5s-8-1-8-5c0-3 2-7 6-10zM11 10v1.2c-3 .5-3 4 0 4.3l2 .3v1h-3.500v1.500H11V20h2v-1.700c3-.5 3-4 0-4.300l-2-.3v-1h3.500v-1.500H13V10z",
+  mirror: "M12 1c4 0 6.5 3 6.5 7.5S16 16 12 16 5.5 13 5.5 8.5 8 1 12 1zm0 2c-2.8 0-4.5 2.2-4.5 5.5S9.2 14 12 14s4.5-2.2 4.5-5.5S14.8 3 12 3zm0 1c2.2 0 3.5 1.8 3.5 4.5S14.2 13 12 13s-3.5-1.8-3.5-4.5S9.8 4 12 4zM9.5 8.5l3-3 1 1-3 3zM9 16h6v1.5H9zM10.5 17.5h3l-.5 4.8a1 1 0 0 1-2 0z",
+};
+
 function Picture({ place }: { place: Place }) {
   const art = place.kind !== "mystery" && place.opponent && artOf(place.opponent);
   if (art) return <img src={art} crossOrigin="anonymous" alt="" />;
@@ -334,6 +356,14 @@ function Picture({ place }: { place: Place }) {
     return (
       <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 11V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2h-7v-1h-4v1zM3 13h7v2h4v-2h7v6H3z" />
+      </svg>
+    );
+  }
+  const drawing = ICONS[place.kind];
+  if (drawing) {
+    return (
+      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={drawing} fillRule="evenodd" />
       </svg>
     );
   }

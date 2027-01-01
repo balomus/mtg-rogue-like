@@ -125,18 +125,21 @@ export const atBoss = ({ map, match }: Run) => (map ? map.steps.some((step) => s
 /** How many packs the opponent of a match builds from. */
 export const opponentPacks = (match: number) => RULES.opponent.packs[Math.min(match, RULES.opponent.packs.length) - 1]!;
 
+/** The pool with these cards in it too. */
+export const addCards = (pool: Entry[], cards: SetCard[]) => [...cards.reduce((all, card) => change(all, card, 1), fromEntries(pool)).values()];
+
 /** The run with these packs added, their cards the player's at once. */
 export const addPacks = (run: Run, set: string, packs: SetCard[][]): Run => ({
   ...run,
   packs: [...run.packs, ...packs],
   bought: [...(run.bought ?? []), ...packs.map(() => set)],
-  pool: [...packs.flat().reduce((cards, card) => change(cards, card, 1), fromEntries(run.pool)).values()],
+  pool: addCards(run.pool, packs.flat()),
 });
 
 /** Done with the place the player is at. */
-const leave = (run: Run): Run => ({ ...run, opponent: undefined, ...(run.map && { map: { ...run.map, cleared: run.map.cleared + 1 } }) });
+export const leave = (run: Run): Run => ({ ...run, opponent: undefined, ...(run.map && { map: { ...run.map, cleared: run.map.cleared + 1 } }) });
 
-/** Goes to a place of the next step, for good. A stop gives what it has at once, except a treasure, which is chosen. */
+/** Goes to a place of the next step, for good. A stop gives what it has at once, or waits for the player to choose. */
 export function goTo(run: Run, at: number): Run {
   if (!choices(run).includes(at)) return run;
   const next: Run = { ...run, map: { ...run.map!, path: [...run.map!.path, at] } };

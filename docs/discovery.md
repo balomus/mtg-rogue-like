@@ -152,7 +152,15 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Keeping cards:** whenever a run ends or is replaced, however far it got, pick any card from its collection to start the next run with, whichever character. It is used up by that run, and can be picked again from it. No win is needed: the user chose this on 2026-12-31, knowing a card can be fished for by abandoning runs. A second slot can be unlocked.
   - **Progress** is stored apart from the run, and can be exported and imported.
 
-- **More content** (agreed 2027-01-01; stage 1, the bosses, is built, the rest is not). **Reference Vampire Survivors** when designing it.
+- **Recruit, Peddler and Mirror** (2027-01-01). Numbers are in `content/run.json`.
+  - **How often:** each kind of stop has a weight: treasure 3, mystery 3, rest 2, Recruit 2, Peddler 2, Mirror 1. At most one Mirror on a route, as with rest. Mystery keeps its four outcomes.
+  - **Recruit:** take one of three rares or mythics (mythics about as often as in packs), each of a different colour, or none, which gives nothing. All three are from one set, named on the map; the cards are hidden until there.
+  - **Peddler:** 4 uncommons, 3 rares and 1 mythic, one copy each, no restocking, from the sets the shop is selling then. Prices 30, 100 and 200 coins.
+  - **Mirror:** copy one card you own, once, for free. Not basic lands or cards in unopened packs. The copy can be sold like any other.
+  - **On the map:** round icons of our own drawing: a banner, a coin bag and a hand mirror.
+  - **Screens:** each stop has its own. A tap or click shows a card large, with a Take, Buy or Copy button: three cards side by side for Recruit (on a phone too), a grid like the shop's for Peddler, the collection with the deck builder's filters for Mirror.
+  - **Moving around:** until the stop is taken or left, the player can go freely between it, the map, the collection and the shop, to learn what they need before choosing.
+- **More content** (agreed 2027-01-01; stages 1 and 2, the bosses and map stops, are built, the rest is not). **Reference Vampire Survivors** when designing it.
   - **Order,** each stage released on its own: bosses, map stops, goals, rivals, horde mode. Bosses and stops are open to everyone until the goal system locks them.
   - **No character powers,** and no others like them: the user wants to steer clear. Making bosses special beyond their decks may come, but is to be discussed first.
   - **Bosses:** six new ones, making five each at matches 4 and 8, each from a different set with its own theme and original name. Claude writes the names and decks, the user judges how hard they are. Of the six new ones, two are open from the start and four are unlocked.
@@ -300,12 +308,15 @@ Sessions since the last retro: 2
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
-**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, was built on 2027-01-01. **Next is stage 2, map stops**; nothing about building it has been discussed.
+**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, and stage 2, the Recruit, Peddler and Mirror stops, were built on 2027-01-01. **Next is stage 3, goals**; nothing about building it has been discussed.
 The new ones are Snikka Cinderpot, Tamsin Redline and Professor Quillon Frond (match 4), and Madam Vesper, Thane Brannoc Stonebraid and Admiral Sorrel Vance (match 8).
 How hard they are has not been judged. All are open to everyone; which four get locked is to be decided in stage 3.
 Nobody has watched whether the computer crews Tamsin Redline's vehicles or stations Admiral Sorrel Vance's spacecraft sensibly.
 `content/bosses.json` holds the decks (card names as in `content/sets/`, at least 40), `src/run/boss.ts` picks and builds them, and `tests/engine.test.ts` plays each in a game.
 The run map names the artist of each picture it shows (done 2027-01-01).
+
+The new stops were checked in headless Chrome on desktop and emulated phone, and have not been played by hand. Their rules are in `src/run/stops.ts`, their screen in `src/ui/Stop.tsx`. Runs that already had a map have none of them.
+Claude's choices: leaving asks first (a Peddler only if nothing was bought), each colour combination counts as its own colour for a Recruit, the one Mirror is per act as with rest, places above one another avoid holding the same stop, and visiting a new stop counts towards no goal yet.
 
 `src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, `Sheet.tsx` the bottom panels and ☰ menu, and the layouts are at the end of `style.css`.
 

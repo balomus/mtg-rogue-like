@@ -17,7 +17,8 @@ export function Preview() {
       document.removeEventListener("pointerdown", hide);
     };
   }, []);
-  if (!card?.isConnected) return null;
+  // One already shown large needs no second view.
+  if (!card?.isConnected || card.closest(".peek")) return null;
   const { image, text, status } = card.dataset;
 
   // A card in hand, or laid out from a pile, grows where it is. Any other is shown beside itself.

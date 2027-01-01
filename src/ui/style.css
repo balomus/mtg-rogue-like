@@ -313,7 +313,9 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .map svg.icon { fill: #ffd34f; padding: 22%; box-sizing: border-box; }
 .map .is-rest .icon { color: #ff7a8a; }
 .map .is-mystery .icon { color: #b58cff; }
-.map .place.is-treasure, .map .place.is-rest, .map .place.is-mystery, .map .place.is-past { width: 3.6em; height: 3.6em; }
+.map .is-recruit svg.icon { fill: #6fc3ff; }
+.map .is-mirror svg.icon { fill: #d6e4f0; }
+.map .place.is-treasure, .map .place.is-rest, .map .place.is-mystery, .map .place.is-recruit, .map .place.is-peddler, .map .place.is-mirror, .map .place.is-past { width: 3.6em; height: 3.6em; }
 .map .place.is-hard { border-color: #d9483b; }
 .map .place.is-hard::after, .map .place.is-boss::after { position: absolute; top: -0.6em; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; font-size: 0.75em; font-weight: 700; }
 .map .place.is-hard::after { content: "Hard"; background: #d9483b; color: #fff; }
@@ -348,6 +350,23 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .offers img, .offers .plain { height: 14em; }
 .offers .plain { display: flex; align-items: center; font-size: 1.2em; }
 .selling { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* A stop: its cards, and the large view where one is taken, bought or copied. */
+.run.stop p { margin: 0 0 12px; }
+.offered-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.offered { display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--printed); }
+.offered .card.printed { width: 100%; }
+.offered.sold .card.printed { filter: brightness(0.4); }
+.is-recruit .offered-cards { flex-wrap: nowrap; }
+.is-recruit .offered { width: min(30%, 320px); }
+.run.stop .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.run.stop h3 { display: flex; justify-content: space-between; margin: 8px 0 4px; font-size: 0.9em; color: #9aa6b2; }
+.run.stop .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--printed), 1fr)); gap: 6px; }
+.run.stop .tiles > div { position: relative; }
+.run.stop .tiles .card.printed { width: 100%; }
+.run.stop .tiles b { position: absolute; right: 4px; bottom: 4px; padding: 1px 8px; background: #000e; border: 1px solid #ffb35c; border-radius: 10px; pointer-events: none; }
+.peek-card .card.printed { width: 100%; height: 100%; padding: 0; cursor: default; }
+.peek-actions button:disabled { opacity: 0.5; }
 
 /* Opening a pack. The strip and the body are the same picture, each showing its part. */
 .run.packs { min-height: 100vh; box-sizing: border-box; overflow: clip; }
@@ -606,6 +625,12 @@ body:has(.match.phone:not(.over):not(.replaying)) .report > button { display: no
   .phone-shop .offers button { width: auto; padding: 8px 4px; }
   .phone-shop .offers img, .phone-shop .offers .plain { width: 100%; height: auto; max-height: 45dvh; object-fit: contain; }
   .phone-shop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  /* The tiles take their size from the screen, as the deck builder's do. */
+  .run.stop .tiles { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  .is-peddler .offered { width: calc((100% - 16px) / 3); }
+  .is-peddler .offered-cards { gap: 8px; }
+  .is-recruit .offered-cards { gap: 6px; }
+  .is-recruit .offered { width: 32%; }
   .deck-cards { flex: 1; min-height: 0; overflow: auto; padding: 2px; }
   .deck-cards h3 { display: flex; justify-content: space-between; margin: 8px 0 4px; font-size: 0.9em; color: #9aa6b2; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 6px; }
@@ -669,6 +694,11 @@ body:has(.match.phone:not(.over):not(.replaying)) .report > button { display: no
   .map .place.is-boss { width: 6.6em; height: 6.6em; }
   .phone-shop .offers img, .phone-shop .offers .plain { max-height: 34dvh; }
   .dev { bottom: 4px; }
+  /* A card has to fit the height that is left, whole. */
+  .run.stop header { margin-bottom: 6px; }
+  .run.stop > p { margin-bottom: 6px; }
+  .is-recruit .offered { width: min(32%, 44dvh); }
+  .is-peddler .offered { width: calc((100% - 40px) / 6); }
   .peek { flex-direction: row; }
   .peek-card { width: min(45vw, 64dvh); }
   .peek-actions { max-height: 90dvh; width: 240px; }

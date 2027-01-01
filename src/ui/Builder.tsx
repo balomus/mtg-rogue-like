@@ -2,9 +2,10 @@
 import { useState, type ReactNode } from "react";
 import { loadSet, rankCards, SETS } from "../run/content";
 import { autoBasics, BASICS, cardKey, change, deckProblems, isBasic, isLand, MIN_DECK, size, withBasics, type Basics, type Cards } from "../run/deck";
-import { group, LAYOUTS, TYPES, typeOf, type Layout } from "../run/group";
+import { group, LAYOUTS, typeOf, type Layout } from "../run/group";
 import { chooseSpells } from "../run/opponent";
 import type { CardSet, SetCard } from "../run/packs";
+import { useFilters } from "./Filters";
 import { usePhone } from "./phone";
 import { Printed } from "./Printed";
 import { Scouting } from "./Scouting";
@@ -23,8 +24,6 @@ export interface Build {
 
 export const basicsOf = (build: Build) => build.manual ?? autoBasics(build.picks);
 export const deckOf = (build: Build) => withBasics(build.picks, basicsOf(build), build.lands.basics);
-
-const COLORS = [["W", "White"], ["U", "Blue"], ["B", "Black"], ["R", "Red"], ["G", "Green"], ["C", "Colorless"]] as const;
 
 /** One entry for each copy, so each can be seen. */
 const copies = (cards: Cards) => [...cards.values()].flatMap(({ card, count }) => Array.from({ length: count }, () => card));
@@ -45,9 +44,7 @@ interface Props {
 }
 
 export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, ready = true }: Props) {
-  const [colors, setColors] = useState<string[]>([]);
-  const [type, setType] = useState("");
-  const [search, setSearch] = useState("");
+  const { filters, shown, filtering } = useFilters();
   const [error, setError] = useState<string>();
   const phone = usePhone();
   const [tab, setTab] = useState<"cards" | "deck">("cards");
@@ -69,11 +66,6 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
   const addBasic = (name: keyof Basics, by: number) => setBuild({ ...build, manual: { ...basics, [name]: Math.max(0, (basics[name] ?? 0) + by) } });
   const remove = (card: SetCard) => (isBasic(card) && !build.picks.has(cardKey(card)) ? addBasic(card.name as keyof Basics, -1) : setBuild({ ...build, picks: change(build.picks, card, -1) }));
 
-  /** Any of the colors picked, and the type, and the words. */
-  const shown = (card: SetCard) =>
-    (!colors.length || colors.some((color) => (color === "C" ? !card.colors && !isLand(card) : card.colors.includes(color)))) &&
-    (!type || typeOf(card) === type) &&
-    `${card.name} ${card.type}`.toLowerCase().includes(search.trim().toLowerCase());
   const spare = copies(pool).filter((card) => shown(card));
   // The first copies of a card are the ones in the deck.
   const taken = new Map<string, number>();
@@ -96,22 +88,6 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
     <button type="button" onClick={() => setBuild({ ...build, picks: new Map(), manual: undefined })}>
       Empty the deck
     </button>
-  );
-  const filters = (
-    <>
-      {COLORS.map(([code, name]) => (
-        <button key={code} type="button" aria-pressed={colors.includes(code)} onClick={() => setColors(colors.includes(code) ? colors.filter((c) => c !== code) : [...colors, code])}>
-          {name}
-        </button>
-      ))}
-      <select aria-label="Card type" value={type} onChange={(event) => setType(event.target.value)}>
-        <option value="">All types</option>
-        {TYPES.map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
-      <input type="search" placeholder="Search name or type" value={search} onChange={(event) => setSearch(event.target.value)} />
-    </>
   );
   const counts = `${inDeck.filter((card) => typeOf(card) === "Creature").length} creatures, ${inDeck.filter((card) => !isLand(card)).length} spells, ${inDeck.filter(isLand).length} lands`;
   const start = (
@@ -167,7 +143,6 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
 
   if (phone) {
     const close = () => setSheet(undefined);
-    const filtering = colors.length + (type ? 1 : 0) + (search.trim() ? 1 : 0);
     return (
       <main className="run deckbuild">
         <div className="seg">
@@ -266,8 +241,8 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
   );
 }
 
-/** A phone's cards, side by side, with the copies of a card as one. */
-function Tiles({ cards, layout, onClick }: { cards: SetCard[]; layout: Layout; onClick(card: SetCard): void }) {
+/** Cards side by side, as a phone shows them, with the copies of a card as one. */
+export function Tiles({ cards, layout, onClick }: { cards: SetCard[]; layout: Layout; onClick(card: SetCard): void }) {
   return group(cards, layout).map((section) => {
     const copies = new Map<string, { card: SetCard; count: number }>();
     for (const card of section.cards) copies.set(cardKey(card), { card, count: (copies.get(cardKey(card))?.count ?? 0) + 1 });

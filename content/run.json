@@ -15,10 +15,17 @@
     "stops": [1, 2, 3, 5, 6, 7],
     "skipChance": 45,
     "rests": 1,
+    "mirrors": 1,
+    "stopWeights": { "treasure": 3, "mystery": 3, "rest": 2, "recruit": 2, "peddler": 2, "mirror": 1 },
     "hardFrom": 2,
     "hardChance": 20,
     "treasurePacks": 2,
     "mystery": { "match": 40, "coins": 20, "pack": 20, "life": 20 }
+  },
+  "recruit": { "offered": 3, "mythicChance": 14 },
+  "peddler": {
+    "stock": { "uncommon": 4, "rare": 3, "mythic": 1 },
+    "prices": { "uncommon": 30, "rare": 100, "mythic": 200 }
   },
   "opponent": {
     "packs": [4, 5, 6, 7, 7, 8, 9, 10],
