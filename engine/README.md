@@ -22,6 +22,7 @@ These stand in for data the engine does not send. They are not patches, so nothi
 | --- | --- | --- |
 | Saddled mounts, warped permanents and temporary tokens are remembered from the stack | `src/ui/marked.ts` | Flags for them on a permanent |
 | Prepared creatures are paired with their spell copy in exile | `src/ui/prepared.ts` | Which creature is prepared |
+| Piles to choose between come as text such as `-- Pile 2 (3 cards) -- Island Bear Cub`, and the card names are read back out of it | `src/ui/pileLabels.ts` | The cards of each pile |
 | Each engine loads a slightly different copy of the WASM, to hold memory down | `src/engine/load.ts` | Not a data gap: retest memory without it |
 
 ## Moving to a newer engine

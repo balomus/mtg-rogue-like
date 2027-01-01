@@ -1,5 +1,6 @@
 // The deck builder: the deck above, the rest of the cards below, both in stacked columns.
 import { useState, type ReactNode } from "react";
+import { RULES } from "../run/content";
 import { loadSet, rankCards, SETS } from "../run/content";
 import { autoBasics, BASICS, cardKey, change, deckProblems, isBasic, isLand, MIN_DECK, size, withBasics, type Basics, type Cards } from "../run/deck";
 import { group, LAYOUTS, typeOf, type Layout } from "../run/group";
@@ -100,6 +101,15 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
       Build a deck for me
     </button>
   );
+  const about = `Picks ${RULES.opponent.spells} of your best cards, usually in two colours, with a spread of creature costs, then adds basic lands to make 40. It rates cards one at a time, so it misses combos.`;
+  const help = (
+    <details className="build-help">
+      <summary aria-label="What does Build a deck for me do?" title={about}>
+        ⓘ
+      </summary>
+      <p>{about}</p>
+    </details>
+  );
   const lands = (
     <>
       <h3>Basic lands</h3>
@@ -170,6 +180,7 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
             <>
               <p>Tap one of your cards to put it in your deck.</p>
               {forMe}
+              {help}
             </>
           )}
           <Tiles cards={tab === "cards" ? left : inDeck} layout={build.layout} onClick={tab === "cards" ? add : remove} />
@@ -199,6 +210,7 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
             <p>{counts}</p>
             <Scouting deck={[...deck.values()]} />
             {forMe}
+            {help}
             {lands}
             {failed}
             <h3>Your opponent</h3>
@@ -234,6 +246,7 @@ export function Builder({ pool, build, setBuild, onPlay, status, notice, decks, 
         {start}
         <p>{problems.join(". ")}</p>
         {forMe}
+        {help}
         {lands}
         {failed}
       </aside>

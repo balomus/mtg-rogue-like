@@ -4,6 +4,7 @@ import { choiceControls, confirmButton, type ChoiceControls, type ChoicePicks } 
 
 // The card picture reaches the whole match, which a test cannot load.
 vi.mock("../src/ui/Card", () => ({ Card: () => null }));
+vi.mock("../src/ui/PileChoice", () => ({ PileChoice: () => null }));
 
 /** Runs the controls with the given picks, then presses the main button. */
 function confirm(input: object, picks: Partial<ChoicePicks> = {}) {

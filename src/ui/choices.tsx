@@ -1,8 +1,11 @@
 // Controls for the prompts that ask for a number, a colour, an option or an order.
 import type { CardDto, Prompt, ScryDestination } from "@manabrew/protocol";
 import type { ReactNode } from "react";
+import { Back } from "./Back";
 import { Card } from "./Card";
+import { PileChoice } from "./PileChoice";
 import type { Rank } from "./likely";
+import { isPile } from "./pileLabels";
 import { optionalCost, plain } from "./words";
 import { Symbols } from "./Symbols";
 
@@ -197,6 +200,11 @@ export function choiceControls(
     case "chooseFromSelection": {
       const body = about(input.presentation);
       if (controls.title === "Choose a Creature") controls.title = "Choose a creature type";
+      if (input.options.length && input.options.every((o) => isPile(o.label))) {
+        controls.body = body;
+        controls.dialog = <PileChoice labels={input.options.map((o) => o.label)} onPick={(at) => send({ type: "selectionDecision", chosenIndices: [at] })} />;
+        break;
+      }
       const options = input.options.map((o) => ({ ...o, label: COUNTERS[o.label] ?? o.label }));
       controls.body = [...body, choose(options, input.minTotal, input.maxTotal, (chosenIndices) => send({ type: "selectionDecision", chosenIndices }))];
       break;
@@ -269,7 +277,7 @@ export function choiceControls(
           <Library>
             {top >= 0 && column(top)}
             <div className="rest">
-              <div className="card back" />
+              <Back />
               The rest of your library
             </div>
             {bottom >= 0 && column(bottom)}
