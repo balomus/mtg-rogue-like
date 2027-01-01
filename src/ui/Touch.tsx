@@ -13,12 +13,13 @@ const SLIP = 12;
 
 /**
  * The large view of a card on a phone, with what can be done with it. A tap on a card does what a click
- * does, except in the hand, on a card with nothing to do, or with more than one thing to do. Holding always looks.
+ * does, except in the hand, on a card with nothing to do, with more than one thing to do, or with an ability
+ * that a tap meant for reading must not set off. Holding always looks.
  */
-export function TouchView({ offers }: { offers: (id: string) => Offer[] }) {
+export function TouchView({ offers, guarded }: { offers: (id: string) => Offer[]; guarded: (id: string) => boolean }) {
   const [shown, setShown] = useState<{ id: string; image?: string; text: string; status?: string }>();
-  const latest = useRef(offers);
-  latest.current = offers;
+  const latest = useRef({ offers, guarded });
+  latest.current = { offers, guarded };
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let held = false;
@@ -50,7 +51,7 @@ export function TouchView({ offers }: { offers: (id: string) => Offer[] }) {
       if (!held) {
         // A pile has a tap of its own, which lays it out.
         if (!card?.dataset.card) return;
-        const acts = card.matches(".clickable, .usable") && !card.closest(".hand, .elsewhere") && latest.current(card.dataset.card).length < 2;
+        const acts = card.matches(".clickable, .usable") && !card.closest(".hand, .elsewhere") && latest.current.offers(card.dataset.card).length < 2 && !latest.current.guarded(card.dataset.card);
         if (acts) return;
         look(card);
       }

@@ -331,6 +331,8 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
     const click = controls.cards.get(id);
     return controls.offers.get(id) ?? (click ? [{ label: controls.selected.has(id) ? "Remove choice" : "Choose", run: click }] : []);
   };
+  // Abilities and spells cannot be taken back, as mana can, so on a phone they are pressed in the large view.
+  const guarded = (id: string) => pending?.prompt.input.type === "chooseAction" && controls.offers.has(id) && !controls.quiet?.has(id);
   const log = (
     <ul className="log">
       {match.log.map((line, i) => <li key={i}><Symbols text={line} /></li>).reverse()}
@@ -538,7 +540,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
           </button>
         </div>
       )}
-      {phone ? <TouchView offers={offers} /> : <Preview />}
+      {phone ? <TouchView offers={offers} guarded={guarded} /> : <Preview />}
     </div>
   );
 }

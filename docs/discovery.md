@@ -133,7 +133,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Address bar:** a Full screen button is in the menu. Installing to the home screen as an app is not decided.
   - **First step:** everything a match can ask of the player, and the result screen. Replays, the map during a match and the other screens come after the user has tried it.
   - **Hand:** fanned and always shown. A tap opens the large view, with a button to cast or play the card.
-  - **Battlefield:** a tap does what a click does, and press and hold opens the large view. A tap on a card with nothing to do opens it too.
+  - **Battlefield:** a tap does what a click does, and press and hold opens the large view. A tap on a card with nothing to do opens it too. So does a tap on a card with an ability or spell to use, which is then a button there: mana can be taken back, but these cannot (the user set off a planeswalker ability while trying to read it, on 2027-01-01).
   - **On screen:** life totals, hand and library counts, graveyard and exile, turn and current step, the prompt and two buttons. The log, Full control, Concede and the report buttons are behind a menu button.
   - **Crowded battlefield:** cards shrink as a row fills, down to a smallest readable size, then the row swipes sideways.
 - **Unlocks between runs** (2026-12-31): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
