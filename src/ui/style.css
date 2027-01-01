@@ -548,3 +548,131 @@ body:has(.match.phone:not(.over):not(.replaying)) .report > button { display: no
 .phone.wide ~ .peek, .phone.wide .peek { flex-direction: row; }
 .phone.wide .peek-card { width: min(45vw, 64dvh); }
 .phone.wide .peek-actions { max-height: 90dvh; width: 240px; }
+
+/* A phone between matches. The same sizes as phone.ts counts as one. */
+.sheet-back { position: fixed; inset: 0; z-index: 5; display: flex; align-items: flex-end; justify-content: center; background: #000b; }
+.sheet { display: flex; flex-direction: column; gap: 8px; width: min(100%, 30em); max-height: 85dvh; overflow: auto; box-sizing: border-box; padding: 14px; background: #1a2027; border-top: 2px solid #ffb35c; border-radius: 14px 14px 0 0; text-align: left; white-space: normal; }
+.sheet > * { flex: none; margin: 0; }
+.sheet button, .sheet select, .sheet .file { min-height: 42px; }
+.sheet .menu-actions { flex-direction: column; align-items: stretch; margin: 0; gap: 8px; }
+.sheet .file { text-align: center; box-sizing: border-box; align-content: center; }
+
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  body { font-size: 14px; }
+  .run { padding: 8px 10px; --printed: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .run img { pointer-events: none; }
+  .run h1 { font-size: 1.3em; }
+  .run button:not(.card), .run select, .run input[type="search"] { min-height: 40px; }
+  .run input[type="search"] { font-size: 16px; min-width: 0; }
+  /* The report buttons are in the menu where there is one, and elsewhere the screen starts below them. */
+  body:has(.between, .phone-start) .report > button { display: none; }
+  .run.packs, .run.unlocks, .run.shop:not(.phone-shop), .run.start:not(.phone-start) { padding-top: 34px; }
+  .run.shop:not(.phone-shop) .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  .run.packs .grid.reveal { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  .reveal .flip > * { width: 100%; }
+  .selling { text-align: center; }
+  .selling .card.printed { width: 100%; }
+
+  /* Not .phone, whose rules are the match screen's. */
+  .between.handheld { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100dvh; }
+  .run-top { display: flex; align-items: center; gap: 14px; padding: 4px 4px 4px 12px; background: #1a2027; border-bottom: 1px solid #3a4652; white-space: nowrap; }
+  .run-top b { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .run-top .menu-button { flex: none; width: 44px; height: 36px; background: none; color: inherit; border: 0; font-size: 1.4em; }
+  .between > .run-top { grid-row: 1; }
+  .between > .run { grid-row: 2; }
+  .run-tabs { grid-row: 3; display: flex; background: #1a2027; border-top: 1px solid #3a4652; }
+  .run-tabs button, .seg button { flex: 1; padding: 12px 4px; background: none; color: inherit; border: 0; border-top: 3px solid transparent; }
+  .run-tabs button[aria-current], .seg button[aria-pressed="true"] { color: #ffb35c; border-top-color: #ffb35c; }
+  .run-tabs button:disabled { opacity: 0.4; }
+  .seg { display: flex; flex: none; background: #252d37; border-radius: 8px; overflow: hidden; }
+  .run .seg button[aria-pressed="true"] { outline: 0; }
+  .tools { display: flex; flex: none; flex-wrap: wrap; gap: 6px; }
+  .tools > * { flex: 1 1 auto; min-width: 0; }
+
+  .run.start.phone-start { padding: 0 12px 12px; overflow: auto; }
+  .phone-start > .run-top { margin: 0 -12px 12px; }
+  .phone-start .characters { gap: 10px; margin-top: 12px; }
+  .phone-start .characters button { width: 100%; padding: 1.4em 1em; }
+  .phone-start > .menu-actions { margin-top: 16px; }
+  .phone-start .notice-line { margin-top: 2rem; font-size: 0.75em; }
+
+  .run.deckbuild, .run.phone-shop { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .run.phone-shop { overflow: auto; }
+  .phone-shop > * { flex: none; }
+  .phone-shop .offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .phone-shop .offers button { width: auto; padding: 8px 4px; }
+  .phone-shop .offers img, .phone-shop .offers .plain { width: 100%; height: auto; max-height: 45dvh; object-fit: contain; }
+  .phone-shop .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); }
+  .deck-cards { flex: 1; min-height: 0; overflow: auto; padding: 2px; }
+  .deck-cards h3 { display: flex; justify-content: space-between; margin: 8px 0 4px; font-size: 0.9em; color: #9aa6b2; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 6px; }
+  .tiles > div { position: relative; }
+  .tiles .card.printed { width: 100%; }
+  .tiles b { position: absolute; right: 4px; bottom: 4px; padding: 1px 8px; background: #000e; border: 1px solid #ffb35c; border-radius: 10px; pointer-events: none; }
+  .pinned { display: flex; flex: none; gap: 8px; }
+  .pinned button { flex: 1; padding: 8px; }
+  .pinned .count { display: flex; flex-direction: column; align-items: center; background: #252d37; color: inherit; border: 2px solid #3a4652; border-radius: 10px; }
+  .pinned .done, .sheet .done { font-weight: 700; background: #c8701c; color: #fff; border: 1px solid #ffb35c; border-radius: 10px; }
+  .phone-start .menu-actions .done { padding: 12px 2em; font-weight: 700; background: #c8701c; color: #fff; border: 1px solid #ffb35c; border-radius: 10px; }
+
+  .between .run.map-screen { padding: 6px 8px; }
+  .map-screen > h1 { display: none; }
+  .map-board { margin: 0 10px; }
+  .map-detail { min-height: 0; flex-direction: column; gap: 8px; padding: 10px; overflow: auto; }
+  .map-detail > div { flex: none; }
+  .map-detail .scouting { width: auto; flex: none; }
+  .map-detail button { min-height: 44px; padding-inline: 2em; }
+  .zone-view.match-map { justify-content: flex-start; gap: 6px; padding: 8px; }
+  .match-map > h2 { display: none; }
+  .match-map > .map { width: 100%; }
+}
+
+/* Upright, the trail climbs the screen, with what is at a place under it. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .map { gap: 6px; }
+  .map-scroll { min-height: 0; }
+  .map-board { font-size: 13px; min-width: calc(var(--rows) * 4.8em); min-height: calc(var(--columns) * 6.2em); margin-block: 12px 20px; }
+  .map .place { width: 4.4em; height: 4.4em; }
+  .map .place.is-boss { width: 7em; height: 7em; }
+  /* One height, so that the map does not move under a finger when a place is picked. */
+  .map-detail { height: 27dvh; }
+  .dev { bottom: 56px; }
+  .map .place > span { width: max-content; max-width: 6.5em; white-space: normal; text-align: center; }
+}
+
+/* Sideways, height is short: the tabs go down the left, and panels sit beside what they are about. */
+@media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
+  .between.handheld.wide { grid-template-columns: 68px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .between.wide > .run-tabs { grid-column: 1; grid-row: 1 / 3; flex-direction: column; justify-content: center; border-top: 0; border-right: 1px solid #3a4652; }
+  .between.wide > .run-tabs button { flex: none; padding-block: 20px; border-top: 0; border-left: 3px solid transparent; }
+  .between.wide > .run-tabs button[aria-current] { border-left-color: #ffb35c; }
+  .between.wide > .run-top, .between.wide > .run { grid-column: 2; }
+  .run .seg button { padding-block: 6px; }
+  /* The tabs and tools share a row, which leaves the height to the cards. */
+  .run.deckbuild { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 150px; grid-template-rows: auto minmax(0, 1fr); }
+  .deckbuild > .seg { grid-column: 1; grid-row: 1; }
+  .deckbuild > .tools { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
+  .deckbuild > .deck-cards { grid-column: 1 / 3; grid-row: 2; }
+  .deckbuild > .pinned { grid-column: 3; grid-row: 1 / 3; flex-direction: column; justify-content: center; }
+  .pinned button { flex: none; min-height: 72px; }
+  .map { display: grid; grid-template-columns: minmax(0, 1fr) 230px; grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
+  .map > .map-acts, .map > .map-scroll { grid-column: 1; }
+  .map > .map-scroll { grid-row: 2; min-height: 0; }
+  .map > .map-detail { grid-column: 2; grid-row: 1 / 3; }
+  .map-board { font-size: 12px; min-height: calc(var(--rows) * 4.6em); margin-bottom: 14px; }
+  .map .place { width: 4.2em; height: 4.2em; }
+  .map .place.is-boss { width: 6.6em; height: 6.6em; }
+  .phone-shop .offers img, .phone-shop .offers .plain { max-height: 34dvh; }
+  .dev { bottom: 4px; }
+  .peek { flex-direction: row; }
+  .peek-card { width: min(45vw, 64dvh); }
+  .peek-actions { max-height: 90dvh; width: 240px; }
+}
+
+/* Sideways, the result must fit a short screen, and a replay's words must clear the report buttons. */
+@media (max-height: 500px) and (pointer: coarse) and (orientation: landscape) {
+  .phone.wide .result { max-height: 97dvh; padding: 8px 24px; gap: 2px; }
+  .phone.wide .result h2 { font-size: 1.6em; }
+  .phone.wide .result button { margin-top: 4px; }
+  .phone.wide.replaying aside { padding-top: 30px; }
+}

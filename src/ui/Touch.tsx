@@ -16,7 +16,7 @@ const SLIP = 12;
  * does, except in the hand, on a card with nothing to do, with more than one thing to do, or with an ability
  * that a tap meant for reading must not set off. Holding always looks.
  */
-export function TouchView({ offers, guarded }: { offers: (id: string) => Offer[]; guarded: (id: string) => boolean }) {
+export function TouchView({ offers = () => [], guarded = () => false }: { offers?: (id: string) => Offer[]; guarded?: (id: string) => boolean }) {
   const [shown, setShown] = useState<{ id: string; image?: string; text: string; status?: string }>();
   const latest = useRef({ offers, guarded });
   latest.current = { offers, guarded };
@@ -49,9 +49,9 @@ export function TouchView({ offers, guarded }: { offers: (id: string) => Offer[]
     const click = (event: MouseEvent) => {
       const card = cardAt(event);
       if (!held) {
-        // A pile has a tap of its own, which lays it out.
-        if (!card?.dataset.card) return;
-        const acts = card.matches(".clickable, .usable") && !card.closest(".hand, .elsewhere") && latest.current.offers(card.dataset.card).length < 2 && !latest.current.guarded(card.dataset.card);
+        // A pile has a tap of its own, which lays it out. A card out of a pack can only be looked at.
+        if (!card?.dataset.card && !card?.matches(".reveal .printed")) return;
+        const acts = card.matches(".clickable, .usable") && !card.closest(".hand, .elsewhere") && latest.current.offers(card.dataset.card!).length < 2 && !latest.current.guarded(card.dataset.card!);
         if (acts) return;
         look(card);
       }

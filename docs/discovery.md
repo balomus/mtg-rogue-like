@@ -136,6 +136,14 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
   - **Battlefield:** a tap does what a click does, and press and hold opens the large view. A tap on a card with nothing to do opens it too. So does a tap on a card with an ability or spell to use, which is then a button there: mana can be taken back, but these cannot (the user set off a planeswalker ability while trying to read it, on 2027-01-01).
   - **On screen:** life totals, hand and library counts, graveyard and exile, turn and current step, the prompt and two buttons. The log, Full control, Concede and the report buttons are behind a menu button.
   - **Crowded battlefield:** cards shrink as a row fills, down to a smallest readable size, then the row swipes sideways.
+  - **Between matches** (agreed from mockups on 2027-01-01):
+    - One line shows the match, lives and coins, with Map, Deck and Shop as tabs at the bottom. Main menu, Abandon run and the report buttons are behind ☰.
+    - **Map:** upright it climbs from the bottom to the boss, with what is at a picked place under it. Sideways it stays left to right.
+    - **Deck builder:** "Your cards" and "Deck" tabs, three cards to a row, with the count and Start pinned. The count opens the curve, basic lands, "Build a deck for me" and the opponent. A tap adds or removes and holding shows the card large, as both are easy to undo.
+    - **Shop:** Buy packs and Sell cards tabs. A card is sold from the large view, never by one tap, as a sale cannot be undone.
+    - **Start screen:** Continue or the characters, and Unlocks. Saves and content packs are behind ☰.
+    - **The rest** (packs, unlocks, keeping a card, replays, the end of a run) is only made to fit.
+    - **Sideways:** the tabs go down the left, and panels sit beside what they are about.
 - **Unlocks between runs** (2026-12-31): winning earns sparks, a second currency, which buy unlocks on the start screen. The user wants a very long list over time, as in Vampire Survivors.
   - **Sparks:** 1 for a normal or bonus match, 2 for a hard or boss match, none for a loss. Paid at once, once for each match of a run, and kept if the run is lost or abandoned.
   - **Unlocks:** bought once and on for later runs, each upgrade with a switch. None may change the match itself. Prices and goals are in `content/unlocks.json`.
@@ -275,14 +283,11 @@ An X cost (Primal Might), the trigger pulse and damaged toughness were marked as
 
 Sessions since the last retro: 0
 
-**Agreed on 2026-12-31** ([ideas.md](ideas.md) 8): **a phone layout**, first just enough of the match screen to play, then the user tries a match on their phone (**next**), then the other screens.
+The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. **Next:** ask the user how they felt on the phone.
+`src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, `Sheet.tsx` the bottom panels and ☰ menu, and the layouts are at the end of `style.css`.
 
-The match screen's first step was built on 2026-12-31, see "Phone layout" under "Decisions". It was checked with touch emulation in headless Chrome, not on a phone.
-`src/ui/phone.ts` says what counts as a phone, `Touch.tsx` has tap and hold, and the layout is at the end of `style.css`.
-It is live, and `?test=combat` gives a match without opening packs. Ask the user what felt wrong before building anything more on it.
-
-- **Claude's choices, not yet seen by the user:** the stack is a card thumbnail at the right edge (hold it to read its text and targets), and the bottom panel keeps one height, so long prompts scroll.
-- **Not tried:** pressing the Full screen button, a row crowded enough to swipe, Equipment on a phone, replays on a phone, and speed and memory on a real phone.
+- **Claude's choices, not yet seen by the user:** in a match the stack is a card thumbnail at the right edge (hold it to read its text and targets), and the bottom panel keeps one height, so long prompts scroll.
+- **Not tried on a phone:** pressing the Full screen button, a row crowded enough to swipe, Equipment, and speed and memory.
 
 The easier map ([ideas.md](ideas.md) 7) was built on 2026-12-31 and checked in headless Chrome at 1920x1080; it has not been played by hand.
 Numbers are under `map` in `content/run.json`, and are Claude's guesses: in particular `skipChance` 45 and `hardChance` 20. In a smaller window the map scrolls.

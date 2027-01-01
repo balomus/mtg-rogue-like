@@ -4,8 +4,10 @@ import { cardKey, isBasic } from "../run/deck";
 import { rarityRank } from "../run/group";
 import type { SetCard } from "../run/packs";
 import type { Run } from "../run/run";
+import { usePhone } from "./phone";
 import { Preview } from "./Preview";
 import { Printed } from "./Printed";
+import { TouchView } from "./Touch";
 
 interface Props {
   run: Run;
@@ -19,6 +21,7 @@ export function Keep({ run, slots, onKeep, onBack }: Props) {
   /** Places in the list of copies. */
   const [picked, setPicked] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  const phone = usePhone();
   // The whole collection but the basic lands, which are free anyway.
   // A card owned more than once is listed as often as there are slots for it.
   const copies = run.pool.filter(({ card }) => !isBasic(card)).flatMap(({ card, count }) => Array.from({ length: Math.min(count, slots) }, (_, i) => ({ card, id: `${cardKey(card)}/${i}` })));
@@ -58,7 +61,7 @@ export function Keep({ run, slots, onKeep, onBack }: Props) {
           </div>
         ))}
       </div>
-      <Preview />
+      {phone ? <TouchView /> : <Preview />}
     </main>
   );
 }

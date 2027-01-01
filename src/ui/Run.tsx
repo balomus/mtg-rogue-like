@@ -23,10 +23,12 @@ import { bonusTerms, RunMap } from "./Map";
 import { Menu } from "./Menu";
 import { Nav, type Screen } from "./Nav";
 import { Packs } from "./Packs";
+import { usePhone } from "./phone";
 import { Preview } from "./Preview";
 import { endingOf, Replays, titleOf } from "./Replays";
 import { Scouting } from "./Scouting";
 import { Shop } from "./Shop";
+import { TouchView } from "./Touch";
 import { sparks, Unlocks } from "./Unlocks";
 import { closeReplay, startMatch } from "./store";
 
@@ -94,6 +96,7 @@ function keepReplay(saved: SavedMatch, info: Replay["info"]): Replay[] {
 }
 
 export function Run() {
+  const phone = usePhone();
   /** What the match just played was worth, for its result screen. */
   const [rewards, setRewards] = useState<Rewards>();
   const [saved] = useState(read);
@@ -426,6 +429,7 @@ export function Run() {
   // Waits for the pack's own set, so another set's wrapper never shows.
   const openingBought = opening !== undefined && unopened > 0 && set.code === packSet(run, run.opened);
   const back = { menu: "map", map: "map", deck: "deck", shop: "shop" }[screen];
+  const shopShown = !starting && !openingBought && screen === "shop" && shopOpen(run);
   return (
     <>
       {starting || openingBought ? (
@@ -440,7 +444,7 @@ export function Run() {
           onDone={leavePacks}
         />
       ) : (
-        <div className="between">
+        <div className={`between ${phone ? `handheld ${phone === "sideways" ? "wide" : ""}` : ""}`}>
           <Nav run={run} screen={screen} show={setScreen} onAbandon={finish} />
           {screen === "shop" && shopOpen(run) ? (
             <Shop
@@ -465,6 +469,19 @@ export function Run() {
               decks={<Decks run={run} setRun={setRun} />}
               onPlay={play}
               status={status}
+              // What stops the match from starting has to be seen on a phone without opening anything.
+              notice={
+                (!opponent || error) && (
+                  <>
+                    {!opponent && (
+                      <button type="button" onClick={() => setScreen("map")}>
+                        Choose an opponent on the map
+                      </button>
+                    )}
+                    {error && <p className="error">{error}</p>}
+                  </>
+                )
+              }
               ready={!!opponent && build.lands.code === deck.lands}
             />
           ) : (
@@ -498,7 +515,7 @@ export function Run() {
           onError={setError}
         />
       )}
-      <Preview />
+      {!phone ? <Preview /> : !shopShown && <TouchView />}
     </>
   );
 }
