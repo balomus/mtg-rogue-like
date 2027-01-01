@@ -332,6 +332,9 @@ pre { white-space: pre-wrap; font-size: 11px; }
 .map-detail h2, .map-detail p { margin: 0 0 8px; }
 .map-detail .scouting { width: 20em; }
 .map-take { display: flex; flex-wrap: wrap; gap: 12px; }
+.map-artist, .map-credit { color: #8b98a5; font-size: 0.85em; }
+.map-credit { max-width: 40em; }
+.map-credit summary { cursor: pointer; }
 .zone-view.match-map { box-sizing: border-box; padding: 24px 32px; background: #14181df5; }
 .open-map { align-self: flex-end; }
 .stake { padding: 32px 64px; background: #14181d; border: 3px solid #ffd34f; border-radius: 16px; font-size: 1.4em; text-align: center; }

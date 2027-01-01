@@ -41,6 +41,8 @@ function trim(card) {
     number: card.number,
     name: RENAMED[name] ?? name,
     art: card.identifiers.scryfallId,
+    // Shown where only the art is, as on the map: Scryfall asks for the name there.
+    artist: card.artist,
     rarity: card.rarity,
     colors: card.colors.join(""),
     mv: card.manaValue,

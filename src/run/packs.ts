@@ -8,6 +8,8 @@ export interface SetCard {
   name: string;
   /** Scryfall's id of this printing, for its image. */
   art: string;
+  /** Who painted it. A content pack's set may leave it out. */
+  artist?: string;
   rarity: string;
   /** Some of "WUBRG". */
   colors: string;

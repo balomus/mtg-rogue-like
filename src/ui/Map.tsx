@@ -1,7 +1,7 @@
 // The run's map, a trail from left to right (upwards on a phone held upright), an act at a time: where the player has been, and where to go next.
 // Pointing at a place lights the routes on from it, clicking shows what is there, and going is a button of its own.
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { SETS } from "../run/content";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { loadSet, SETS } from "../run/content";
 import { isLand } from "../run/deck";
 import { rarityRank } from "../run/group";
 import { choices, destinations, placeOf, type Destination, type Place, type RunMap as Trail } from "../run/map";
@@ -18,9 +18,24 @@ const packs = (place: Place) => `${place.packs!.length} ${setName(place.set)} ${
 /** What a bonus match is worth, said before and during it. */
 export const bonusTerms = (run: Run) => `Win ${Math.round((RULES.coins.bonusWin * (100 + (run.perks?.winPay ?? 0))) / 100)} coins, or move on without losing a life.`;
 
-/** The art of the opponent's best card. A deck from an older save has none named, so its rarest will do. */
-function artOf({ art, deck }: Opponent) {
-  const id = art ?? deck.map(({ card }) => card).filter((card) => !isLand(card)).sort((a, b) => rarityRank(b) - rarityRank(a))[0]?.art;
+/** The card whose art stands for an opponent: its best. A deck from an older save has none named, so its rarest will do. */
+const artId = ({ art, deck }: Opponent) => art ?? deck.map(({ card }) => card).filter((card) => !isLand(card)).sort((a, b) => rarityRank(b) - rarityRank(a))[0]?.art;
+
+/** Who painted each card of these sets. Looked up in the sets, as a saved run's cards may not say. */
+function useArtists(codes: string[]): Map<string, string> {
+  const [artists, setArtists] = useState(new Map<string, string>());
+  const wanted = [...new Set(codes)].sort().join(" ");
+  useEffect(() => {
+    // A set that does not load is only left uncredited: its art is then unlikely to show either.
+    void Promise.all(wanted.split(" ").filter(Boolean).map((code) => loadSet(code).then((set) => set.cards, () => []))).then((sets) =>
+      setArtists(new Map(sets.flat().flatMap((card) => (card.artist ? [[card.art, card.artist] as const] : [])))),
+    );
+  }, [wanted]);
+  return artists;
+}
+
+function artOf(opponent: Opponent) {
+  const id = artId(opponent);
   return id && `https://cards.scryfall.io/art_crop/front/${id[0]}/${id[1]}/${id}.jpg`;
 }
 
@@ -122,6 +137,18 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
   };
   const placed = (spot: { left: number; top: number }) => ({ left: `${spot.left}%`, top: `${spot.top}%` });
 
+  /** The opponents whose art is on the screen: Scryfall asks for the artists to be named beside it. */
+  const pictured = steps.slice(Math.max(0, from - 1), end + 1).flatMap((step) => step.places.flatMap((p) => (p.kind !== "mystery" && p.opponent ? [p.opponent] : [])));
+  const artists = useArtists(pictured.map((opponent) => opponent.set));
+  const painter = (opponent: Opponent) => artists.get(artId(opponent) ?? "");
+  const credited = [...new Set(pictured.flatMap((opponent) => painter(opponent) ?? []))].sort((a, b) => a.localeCompare(b));
+  const credit = credited.length > 0 && (
+    <details className="map-credit">
+      <summary>Art credits</summary>
+      {credited.join(", ")}. © Wizards of the Coast.
+    </details>
+  );
+
   /** How the path between two places is drawn. */
   function trail(step: number, at: number, next: number) {
     if (path[step] === at && path[step + 1] === next) return "taken";
@@ -208,6 +235,7 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
                 {titleOf(place)}
               </h2>
               <Detail run={run} place={place} known={path[chosen.step] === chosen.at} />
+              {place.kind !== "mystery" && place.opponent && painter(place.opponent) && <p className="map-artist">Art by {painter(place.opponent)}</p>}
               {!way && !isHere && open.length > 0 && <p>Choose where to go next among the glowing places.</p>}
               {/* It stays picked, which tells what was found there. */}
               {way && (
@@ -236,13 +264,17 @@ export function RunMap({ run, onGo, onTake, onDeck, replays = [], playable, onWa
                 ))}
             </div>
             {place.opponent && (place.kind !== "mystery" || path[chosen.step] === chosen.at) && <Scouting deck={place.opponent.deck} />}
+            {credit}
           </>
         ) : (
+          <div>
           <p>
             {phone
               ? `${open.length ? "Choose where to go next: the glowing places. " : ""}Tap any place to see what is there and where it leads.`
               : open.length ? "Choose where to go next: the glowing places. Point at any place to see where it leads, and click it to see what is there." : "Click any place to see what is there."}
           </p>
+            {credit}
+          </div>
         )}
       </section>
     </div>
