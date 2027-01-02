@@ -19,9 +19,11 @@ interface Props {
   lunging?: boolean;
   /** Clickable, but not worth drawing the eye to. */
   quiet?: boolean;
+  /** The combat damage this attacker is about to get through, written out. */
+  hit?: string;
 }
 
-export function Card({ card, onClick, selected, badge, source, lunging, quiet }: Props) {
+export function Card({ card, onClick, selected, badge, source, lunging, quiet, hit }: Props) {
   const { images, prepared, marked } = useMatch();
   const [broken, setBroken] = useState(false);
   const classes = ["card", onClick && (quiet ? "usable" : "clickable"), selected && "selected", source && "source", lunging && "lunging"];
@@ -109,6 +111,7 @@ export function Card({ card, onClick, selected, badge, source, lunging, quiet }:
       )}
       {card.tapped && <i className="ms ms-tap turned-mark" aria-hidden />}
       {badge && <span className="badge">{badge}</span>}
+      {hit !== undefined && <span className="hit">{hit}</span>}
     </button>
   );
 }

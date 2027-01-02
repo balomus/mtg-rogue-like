@@ -34,8 +34,8 @@ const withAttached = (element: HTMLElement): HTMLElement[] =>
 const SPACING = 1.05;
 
 /**
- * How far apart, in card heights, a blocker stops from its attacker: a card, what is written under it, and
- * the attacker's own step forward, which is not part of where it is measured from.
+ * * How far apart, in card heights, a blocker stops from its attacker: a card, what is written under it, and
+ * room for the line between them.
  */
 const CLEAR = 1.36;
 
@@ -64,10 +64,47 @@ export function placeBlockers(pairs: { blockerId: string; attackerId: string }[]
     const move = `${way.x + (place - (count - 1) / 2) * blocker.offsetWidth * SPACING}px ${Math.sign(way.y) * Math.max(0, Math.abs(way.y) - CLEAR * blocker.offsetHeight)}px`;
     for (const element of withAttached(blocker)) moved.set(element, move);
   }
+  // A blocked attacker stays in its row, leaving room for the lines. Only those getting through step forward.
+  for (const { attackerId } of pairs) {
+    const attacker = onBoard(attackerId);
+    if (attacker) for (const element of withAttached(attacker)) moved.set(element, "0px 0px");
+  }
+  // What is attached to a fighting creature is in the fight with it.
+  const fighting = new Set(pairs.flatMap((p) => [p.blockerId, p.attackerId]).flatMap((id) => { const card = onBoard(id); return card ? withAttached(card) : []; }));
   for (const card of document.querySelectorAll<HTMLElement>(".side [data-card]")) {
     card.style.translate = moved.get(card) ?? "";
     card.style.zIndex = moved.has(card) ? "2" : "";
+    // Once there are blocks, the creatures out of the fight are dimmed.
+    const out = pairs.length > 0 && !card.closest(".row.lands") && !fighting.has(card) && !card.classList.contains("attacking");
+    card.classList.toggle("bystander", out);
   }
+  drawLines(pairs, moved);
+}
+
+/** A line from each blocker to its attacker. Drawn for where the cards will come to rest. */
+function drawLines(pairs: { blockerId: string; attackerId: string }[], moved: Map<HTMLElement, string>) {
+  const svg = document.querySelector<SVGSVGElement>(".combat-lines");
+  const board = svg?.parentElement;
+  if (!svg || !board) return;
+  const middle = centre(board);
+  const corner = { x: middle.x - board.offsetWidth / 2, y: middle.y - board.offsetHeight / 2 };
+  svg.innerHTML = pairs
+    .flatMap(({ blockerId, attackerId }) => {
+      const blocker = onBoard(blockerId);
+      const attacker = onBoard(attackerId);
+      if (!blocker || !attacker) return [];
+      const from = centre(blocker);
+      const [x = 0, y = 0] = (moved.get(blocker) ?? "").split(" ").map((part) => parseFloat(part) || 0);
+      from.x += x;
+      from.y += y;
+      const to = centre(attacker);
+      const way = Math.sign(from.y - to.y);
+      const start = from.y - (way * blocker.offsetHeight) / 2;
+      const end = to.y + (way * attacker.offsetHeight) / 2;
+      // Down to a bar halfway, which several blockers of one attacker share.
+      return `<path d="M ${from.x - corner.x} ${start - corner.y} V ${(start + end) / 2 - corner.y} H ${to.x - corner.x} V ${end - corner.y}" />`;
+    })
+    .join("");
 }
 
 /** Sets newly arrived cards down on the table. */
