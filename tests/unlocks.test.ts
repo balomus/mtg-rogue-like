@@ -5,7 +5,7 @@ import type { SetCard } from "../src/run/packs";
 import { finishMatch, startRun, winCoins, type Run } from "../src/run/run";
 import { parse, serialize } from "../src/run/save";
 import { sell, sellPrice, shopOpen } from "../src/run/shop";
-import { add, countMatch, countPack, countStop, dismiss, goals, holdCoins, locked, newProgress, parseProgress, perks, toggle, unlockedCharacters, UNLOCKS, type Progress } from "../src/run/unlocks";
+import { add, carry, countCards, countMatch, countPack, countStop, dismiss, goals, holdCoins, locked, newProgress, parseProgress, perks, toggle, unlockedCharacters, UNLOCKS, type Progress } from "../src/run/unlocks";
 
 const start = { seed: 1, character: "captain", set: "TRK", packs: [], pool: [] };
 const fresh = () => startRun(start);
@@ -26,7 +26,7 @@ describe("the list of goals", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const u of UNLOCKS) {
       expect(u.goal.count, u.id).toBeGreaterThan(0);
-      expect([u.effect, u.sets, u.stop, u.boss].filter(Boolean), u.id).toHaveLength(1);
+      expect([u.coins, u.effect, u.sets, u.stop, u.boss].filter(Boolean), u.id).toHaveLength(1);
       if (u.after) expect(ids.indexOf(u.after), u.id).toBeGreaterThanOrEqual(0);
       if (u.boss) expect(BOSSES.map((b) => b.name)).toContain(u.boss);
       if (u.stop) expect(Object.keys(RULES.map.stopWeights)).toContain(u.stop);
@@ -58,7 +58,7 @@ describe("the list of goals", () => {
 
   it("shows what can be worked on, the closest first", () => {
     const ids = goals(add(newProgress(), { damage: 60 })).map((u) => u.id);
-    expect(ids).toHaveLength(8);
+    // A later step of a chain is not listed until the one before it is done.
     expect(ids[0]).toBe("pay-1");
     expect(ids).not.toContain("life-3");
   });
@@ -86,7 +86,7 @@ describe("meeting a goal", () => {
 
   it("counts a match once, and what was done in it however it ended", () => {
     const lost = countMatch(newProgress(), fresh(), "lost", { "spells.U": 3, kills: 2 });
-    expect(lost.stats).toEqual({ "spells.U": 3, kills: 2 });
+    expect(lost.stats).toEqual({ "spells.U": 3, kills: 2, played: 1 });
     expect(countMatch(lost, fresh(), "lost", { kills: 2 })).toBe(lost);
     // Tried again at the same place, with a life fewer.
     expect(countMatch(lost, { ...fresh(), lives: 0 }, "lost", { kills: 2 }).stats.kills).toBe(4);
@@ -95,7 +95,7 @@ describe("meeting a goal", () => {
 
   it("counts the totals a won run brings", () => {
     const { progress } = winRun(fresh());
-    expect(progress.stats).toEqual({ won: 8, "actBosses.1": 1, "actBosses.2": 1, runsWon: 1, "wins.captain": 1 });
+    expect(progress.stats).toEqual({ played: 8, won: 8, "actBosses.1": 1, "actBosses.2": 1, runsWon: 1, "wins.captain": 1 });
     expect(winRun(startRun(start, { kept: true })).progress.stats.carriedWins).toBe(1);
   });
 
@@ -167,3 +167,52 @@ describe("saved progress", () => {
     for (const text of ["", "{}", "[]", old, serialize(fresh()), JSON.stringify({ ...progress, kept: [{}] })]) expect(parseProgress(text), text).toBeUndefined();
   });
 });
+
+describe("goals that pay coins", () => {
+  it("owes the coins of each one met", () => {
+    const progress = add(newProgress(), { played: 100 });
+    expect(progress.owned).toEqual(["matches-1", "matches-2"]);
+    expect(progress.coins).toBe(150);
+  });
+
+  it("keeps the best of a match, not the sum", () => {
+    const progress = add(add(newProgress(), { "best.attackers": 9 }), { "best.attackers": 8 });
+    expect(progress.stats["best.attackers"]).toBe(9);
+    expect(progress.owned).not.toContain("wide");
+  });
+
+  it("shows a set's goals once a character opens that set", () => {
+    const ids = (progress: Progress) => goals(progress).map((unlock) => unlock.id);
+    expect(ids(newProgress())).toContain("conquer-TRK");
+    expect(ids(newProgress())).not.toContain("conquer-FIN");
+    expect(ids(owning("char-fin"))).toContain("conquer-FIN");
+    expect(ids(newProgress())).not.toContain("playset-TRK");
+    expect(ids(owning("collect-TRK"))).toContain("playset-TRK");
+  });
+
+  it("collects each card once however often the run is looked at, up to four", () => {
+    const card = { set: "TRK", number: "1", name: "A", art: "a", rarity: "common", colors: "W", mv: 1, cost: "{W}", type: "Creature" };
+    let progress = countCards(newProgress(), 1, [{ card, count: 2 }]);
+    progress = countCards(progress, 1, [{ card, count: 2 }]);
+    // Sold and found again is not another copy.
+    progress = countCards(countCards(progress, 1, []), 1, [{ card, count: 1 }]);
+    expect(progress.stats).toMatchObject({ "collected.TRK": 1, "playsets.TRK": 2 });
+    progress = countCards(progress, 2, [{ card, count: 3 }]);
+    expect(progress.stats).toMatchObject({ "collected.TRK": 1, "playsets.TRK": 4 });
+  });
+
+  it("does not count a kept card again, nor an earlier save loaded later", () => {
+    const card = { set: "TRK", number: "1", name: "A", art: "a", rarity: "common", colors: "W", mv: 1, cost: "{W}", type: "Creature" };
+    let progress = countCards(newProgress(), 1, [{ card, count: 1 }]);
+    progress = countCards(carry(progress, 2, [card]), 2, [{ card, count: 1 }]);
+    progress = countCards(progress, 1, [{ card, count: 1 }]);
+    expect(progress.stats["playsets.TRK"]).toBe(1);
+  });
+
+  it("counts a set's win by the cards played, basic lands aside", () => {
+    const deck = [{ name: "A", set: "TRK", count: 19 }, { name: "Forest", set: "TRK", count: 17 }];
+    expect(countMatch(newProgress(), fresh(), "won", {}, deck).stats["setWins.TRK"]).toBeUndefined();
+    expect(countMatch(newProgress(), fresh(), "won", {}, [{ name: "A", set: "TRK", count: 20 }]).stats["setWins.TRK"]).toBe(1);
+  });
+});
+

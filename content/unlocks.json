@@ -5,7 +5,7 @@
     {"id": "stop-mystery", "name": "Mystery stop", "goal": {"stat": "creatureSpells", "count": 20, "text": "Cast 20 creature spells"}, "stop": "mystery"},
     {"id": "coins-1", "name": "Pocket money", "goal": {"stat": "kills", "count": 15, "text": "See 15 opposing creatures die"}, "effect": {"startCoins": 50}},
     {"id": "pay-1", "name": "Appearance fee", "goal": {"stat": "damage", "count": 100, "text": "Deal 100 damage to opponents"}, "effect": {"winPay": 15}},
-    {"id": "stop-peddler", "name": "Peddler stop", "goal": {"stat": "coinsEarned", "count": 3000, "text": "Earn 3,000 coins"}, "stop": "peddler"},
+    {"id": "stop-peddler", "name": "Peddler stop", "goal": {"stat": "coinsEarned", "count": 5000, "text": "Earn 5,000 coins"}, "stop": "peddler"},
     {"id": "sale-1", "name": "Haggler", "goal": {"stat": "packsBought", "count": 15, "text": "Buy 15 packs"}, "effect": {"sellPay": 25}},
     {"id": "carry-1", "name": "Keepsake", "goal": {"stat": "treasures", "count": 2, "text": "Visit 2 treasures"}, "effect": {"carry": 1}},
     {"id": "char-msh", "name": "Rookie Hero", "goal": {"stat": "spells.W", "count": 40, "text": "Cast 40 white spells"}, "after": "stop-recruit", "sets": ["MSH"]},
@@ -35,6 +35,33 @@
     {"id": "mix-frontier", "name": "Frontier Admiral", "goal": {"stat": "wins.captain", "count": 1, "text": "Win a run as the Starship Captain"}, "after": "pack-7", "sets": ["TRK", "EOE"]},
     {"id": "mix-rift", "name": "Rift Scholar", "goal": {"stat": "wins.planeswalker", "count": 1, "text": "Win a run as the Echoverse Planeswalker"}, "after": "pack-7", "sets": ["FRA", "SOS"]},
     {"id": "mix-dojo", "name": "Dojo Master", "goal": {"stat": "wins.elements", "count": 1, "text": "Win a run as the Master of the Elements"}, "after": "pack-7", "sets": ["TLA", "TMT"]},
-    {"id": "mix-teamup", "name": "Team-Up Champion", "goal": {"stat": "runsWon", "count": 3, "text": "Win 3 runs"}, "after": "pack-7", "sets": ["SPM", "MSH"]}
+    {"id": "mix-teamup", "name": "Team-Up Champion", "goal": {"stat": "runsWon", "count": 3, "text": "Win 3 runs"}, "after": "pack-7", "sets": ["SPM", "MSH"]},
+    {"id": "matches-1", "name": "Regular", "goal": {"stat": "played", "count": 25, "text": "Play 25 matches"}, "coins": 50},
+    {"id": "matches-2", "name": "Veteran", "goal": {"stat": "played", "count": 100, "text": "Play 100 matches"}, "after": "matches-1", "coins": 100},
+    {"id": "matches-3", "name": "Lifer", "goal": {"stat": "played", "count": 500, "text": "Play 500 matches"}, "after": "matches-2", "coins": 300},
+    {"id": "artificer", "name": "Artificer", "goal": {"stat": "spells.type.Artifact", "count": 100, "text": "Cast 100 artifact spells"}, "coins": 100},
+    {"id": "enchanter", "name": "Enchanter", "goal": {"stat": "spells.type.Enchantment", "count": 100, "text": "Cast 100 enchantment spells"}, "coins": 100},
+    {"id": "goblins", "name": "Goblin boss", "goal": {"stat": "spells.sub.Goblin", "count": 100, "text": "Cast 100 Goblin spells"}, "coins": 100},
+    {"id": "dragons", "name": "Dragon keeper", "goal": {"stat": "spells.sub.Dragon", "count": 50, "text": "Cast 50 Dragon spells"}, "coins": 100},
+    {"id": "elves", "name": "Elf friend", "goal": {"stat": "spells.sub.Elf", "count": 100, "text": "Cast 100 Elf spells"}, "coins": 100},
+    {"id": "zombies", "name": "Gravekeeper", "goal": {"stat": "spells.sub.Zombie", "count": 100, "text": "Cast 100 Zombie spells"}, "coins": 100},
+    {"id": "healer", "name": "Heal up", "goal": {"stat": "lifeGained", "count": 777, "text": "Gain 777 life"}, "coins": 150},
+    {"id": "draws", "name": "Card advantage", "goal": {"stat": "draws", "count": 2500, "text": "Draw 2,500 cards"}, "coins": 200},
+    {"id": "counters", "name": "Count on it", "goal": {"stat": "counters", "count": 300, "text": "Put 300 +1/+1 counters on your creatures"}, "coins": 150},
+    {"id": "wide", "name": "Going wide", "goal": {"stat": "best.attackers", "count": 15, "text": "Attack with 15 creatures at once"}, "coins": 100},
+    {"id": "endurance", "name": "Test of endurance", "goal": {"stat": "best.life", "count": 50, "text": "Reach 50 life"}, "coins": 100},
+    {"id": "edge", "name": "The only point that matters", "goal": {"stat": "win.lastLife", "count": 1, "text": "Win a match with 1 life left"}, "coins": 100},
+    {"id": "no-creatures", "name": "A party of none", "goal": {"stat": "win.noCreatures", "count": 1, "text": "Win a match without casting a creature"}, "coins": 100},
+    {"id": "empty-hand", "name": "Who needs cards?", "goal": {"stat": "win.emptyHand", "count": 1, "text": "Win a match with no cards in hand"}, "coins": 50},
+    {"id": "poison", "name": "Compleat victory", "goal": {"stat": "win.poison", "count": 1, "text": "Win with 10 poison counters"}, "coins": 150},
+    {"id": "deck-out", "name": "Out of pages", "goal": {"stat": "win.deckOut", "count": 1, "text": "Win by your opponent running out of cards"}, "coins": 100},
+    {"id": "keywords", "name": "Keyword soup", "goal": {"stat": "feat.keywords", "count": 1, "text": "Attack with one creature that has flying, vigilance, trample, lifelink and haste"}, "coins": 150},
+    {"id": "huge", "name": "Bigger than that", "goal": {"stat": "best.power", "count": 21, "text": "Attack with a creature with 21 or more power"}, "coins": 100},
+    {"id": "flurry", "name": "Arcane assault", "goal": {"stat": "best.spellsTurn", "count": 6, "text": "Cast 6 spells in one turn"}, "coins": 100}
+  ],
+  "perSet": [
+    {"id": "conquer", "name": "{set} Conqueror", "goal": {"stat": "setWins.{code}", "count": 25, "deckCards": 20, "text": "Win 25 matches with {deckCards} or more {set} cards in your deck"}, "coins": 200},
+    {"id": "collect", "name": "{set} Collector", "goal": {"stat": "collected.{code}", "each": 1, "text": "Collect every {set} card"}, "coins": 500},
+    {"id": "playset", "name": "{set} Completionist", "goal": {"stat": "playsets.{code}", "each": 4, "text": "Collect four of every {set} card"}, "after": "collect", "coins": 1000}
   ]
 }

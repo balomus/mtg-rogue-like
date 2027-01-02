@@ -61,7 +61,7 @@ describe("the real engine", () => {
     });
     expect(tally.counts["spells.G"], JSON.stringify([result.outcome, tally.counts])).toBeGreaterThan(0);
     expect(tally.counts.creatureSpells).toBe(tally.counts["spells.G"]);
-    expect(Object.keys(tally.counts).filter((name) => name.startsWith("spells."))).toEqual(["spells.G"]);
+    expect(Object.keys(tally.counts).filter((name) => /^spells\.[WUBRG]$/.test(name))).toEqual(["spells.G"]);
     if (result.outcome === "won") expect(tally.counts.damage).toBeGreaterThanOrEqual(20);
   });
 
