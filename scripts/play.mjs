@@ -46,8 +46,9 @@ function next(block) {
   found = all(".dialog button.card.clickable")[0];
   if (found && !document.querySelector(".dialog .card.selected")) return pick("dialog", found);
   if (block && heading === "Choose blockers") {
-    const chosen = document.querySelector(".combat .card.selected");
-    found = document.querySelector(chosen ? ".combat .attacker .card.clickable" : ".combat-waiting .card.clickable");
+    const chosen = document.querySelector(".side.mine .card.selected");
+    // One that already blocks would be taken off again by a second press.
+    found = chosen ? document.querySelector(".side.theirs .card.clickable") : [...document.querySelectorAll(".side.mine .card.clickable")].find((card) => !card.querySelector(".badge"));
     if (found) return pick(chosen ? "block-attacker" : "block-mine", found);
   }
   if (!block && button("aside button", /^No attack/)) {
@@ -95,8 +96,8 @@ try {
       outcome = await page.js(`document.querySelector(".result h2").textContent`);
       break;
     }
-    // The combat pop-up is shot for each side and each shape it takes.
-    const shape = await page.js(`(() => { const at = document.querySelector(".combat-columns"); return at && ["combat", at.classList.contains("mine") ? "attacking" : "blocking", at.querySelectorAll(".attacker").length, at.querySelectorAll(".blockers .card").length].join("-"); })()`);
+    // Combat is shot for each side and each number of blocks.
+    const shape = await page.js(`(() => { const lines = document.querySelectorAll(".combat-lines path").length; const hits = document.querySelectorAll(".card .hit"); return (lines || hits.length) && ["combat", document.querySelector(".side.mine .card .hit") ? "attacking" : "blocking", lines, hits.length].join("-"); })()`);
     if (shape) await shot(shape);
     const at = await page.js(`(document.querySelector("aside h2")?.textContent ?? "") + " | " + (document.querySelector("[data-next]")?.textContent.trim() ?? "")`);
     // Waiting a minute, or pressing one thing over and over with nothing changing, is a stall.

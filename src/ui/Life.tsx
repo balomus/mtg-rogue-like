@@ -6,6 +6,8 @@ interface Props {
   active: boolean;
   selected: boolean;
   onClick?: () => void;
+  /** What the total will be if combat goes as it stands. */
+  after?: number;
 }
 
 /** What a player has in paper as a card or marker beside them: its name, what it means, and whether to stress it. */
@@ -22,7 +24,7 @@ function statesOf(player: PlayerDto): [string, string, boolean?][] {
 }
 
 /** A player's life total, with each change floating off it. */
-export function Life({ player, active, selected, onClick }: Props) {
+export function Life({ player, active, selected, onClick, after }: Props) {
   const [last, setLast] = useState({ life: player.life, change: 0, number: 0 });
   if (last.life !== player.life) setLast({ life: player.life, change: player.life - last.life, number: last.number + 1 });
   const states = statesOf(player);
@@ -38,6 +40,7 @@ export function Life({ player, active, selected, onClick }: Props) {
         )}
       <button type="button" data-player={player.id} className={`life ${active ? "active" : ""} ${onClick ? "clickable" : ""} ${selected ? "selected" : ""}`} onClick={onClick}>
         {player.isHuman ? "You" : "Opponent"} <b>{player.life}</b>
+        {after !== undefined && <b className="after"> → {after}</b>}
         {last.number > 0 && (
           <span key={last.number} className={`delta ${last.change < 0 ? "lost" : "gained"}`}>
             {last.change > 0 ? "+" : ""}

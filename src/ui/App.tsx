@@ -3,7 +3,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { Card, statusOf } from "./Card";
 import { choiceControls, confirmButton } from "./choices";
 import { dropIn, placeBlockers, pulse } from "./combat";
-import { CombatPopup } from "./CombatPopup";
+import { through } from "./forecast";
 import { group } from "./group";
 import { imageFor, imageKey } from "./images";
 import { Life } from "./Life";
@@ -123,8 +123,6 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
   }, []);
   /** The prompt whose cards have been put aside to see the board. */
   const [aside, setAside] = useState<number>();
-  /** The combat pop-up that has been put aside. Held for the step, since tapping each land asks anew. */
-  const [hidden, setHidden] = useState<string>();
   /** The pile laid out over the board. */
   const [open, setOpen] = useState<{ owner: string; kind: "graveyard" | "exile" }>();
   // After every render, since where a blocker stands depends on where everything else ended up.
@@ -199,7 +197,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
     return { ...found, cards, count: found.count - (found.cards.length - cards.length) };
   };
   const card = (c: CardView | CardDto) => (
-    <Card key={c.id} card={c} onClick={controls.cards.get(c.id)} selected={controls.selected.has(c.id)} badge={controls.badges.get(c.id)} source={controls.source === c.id} lunging={controls.lunging?.has(c.id)} quiet={controls.quiet?.has(c.id)} />
+    <Card key={c.id} card={c} onClick={controls.cards.get(c.id)} selected={controls.selected.has(c.id)} badge={controls.badges.get(c.id)} source={controls.source === c.id} lunging={controls.lunging?.has(c.id)} quiet={controls.quiet?.has(c.id)} hit={coming.damage.get(c.id)} />
   );
   const busy = new Set(blocks.current.flatMap((pair) => [pair.blockerId, pair.attackerId]));
   /** What two lands or tokens must share to sit in one stack. */
@@ -329,7 +327,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
   };
 
   const life = (player: PlayerDto) => {
-    const total = <Life key={player.id} player={player} active={view.activePlayerId === player.id} selected={controls.selected.has(player.id)} onClick={controls.players.get(player.id)} />;
+    const total = <Life key={player.id} player={player} active={view.activePlayerId === player.id} selected={controls.selected.has(player.id)} onClick={controls.players.get(player.id)} after={coming.defender === player.id && coming.after !== player.life ? coming.after : undefined} />;
     // A phone has no side column, so what it holds sits beside each life total.
     if (!phone) return total;
     return (
@@ -367,36 +365,30 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
     setTimeout(() => askToReport(kind), 100);
   };
   /**
-   * Combat is laid out over the board while the player picks blockers, and again once there are blocks to
-   * see before damage. Not while something is on the stack, which is about the board.
+   * What each attacker gets through to the defender, while blocks are being chosen or are waiting on damage.
+   * Written on the board, so that a response can be played against what is in view.
    */
-  const combat = () => {
-    if (!pending || result || replay || view.stack.length) return;
-    const { input } = pending.prompt;
-    const choosing = input.type === "chooseBlockers";
-    if (!choosing && !(input.type === "chooseAction" && view.step === "combatDeclareBlockers" && view.combatAssignments.length)) return;
-    const attackers = onBattlefield.filter((c) => c.isAttacking || (choosing && input.attackers.some((a) => a.attackerId === c.id)));
-    if (!attackers.length) return;
-    const mine = !choosing && attackers[0]!.controllerId === me.id;
-    const defender = mine ? them : me;
-    const able = new Set(choosing ? input.attackers.flatMap((a) => a.validBlockerIds) : []);
-    const assigned = new Set(blocks.current.map((pair) => pair.blockerId));
-    return {
-      key: `${view.turn} ${view.step} ${input.type}`,
-      attackers,
-      mine,
-      blocked: new Set(choosing ? [] : match.blocked),
-      canRespond: input.type === "chooseAction" && input.actions.some((a) => a.type === "cast" || (a.type === "activateAbility" && !a.isManaAbility)),
-      blockersOf: (id: string) => blocks.current.filter((pair) => pair.attackerId === id).flatMap((pair) => onBattlefield.find((c) => c.id === pair.blockerId) ?? []),
-      waiting: onBattlefield.filter((c) => able.has(c.id) && !assigned.has(c.id)),
-      aimedAt: (attacker: CardDto) => (attacker.attackTargetId && attacker.attackTargetId !== defender.id ? nameOf(view, { kind: "card", id: attacker.attackTargetId }) : undefined),
-      defender: { name: mine ? "Opponent" : "You", life: defender.life },
-      // The letters that tell apart attackers with one name, which the help text refers to.
-      badges: choosing ? controls.badges : new Map<string, string>(),
-      help: choosing ? controls.body : undefined,
-    };
+  const forecast = () => {
+    const damage = new Map<string, string>();
+    const choosing = pending?.prompt.input.type === "chooseBlockers";
+    if (result || replay || !(choosing || (pending && view.step === "combatDeclareBlockers"))) return { damage, defender: "", after: 0 };
+    const attackers = onBattlefield.filter((c) => c.isAttacking);
+    const defender = attackers[0]?.controllerId === me.id ? them : me;
+    let taken = 0;
+    for (const attacker of attackers) {
+      const blockers = blocks.current.filter((pair) => pair.attackerId === attacker.id).flatMap((pair) => onBattlefield.find((c) => c.id === pair.blockerId) ?? []);
+      const stopped = blockers.length > 0 || (!choosing && match.blocked.includes(attacker.id));
+      const hit = through(attacker, blockers, stopped);
+      if (stopped && !hit) continue;
+      // Which planeswalker or battle it is after, when not the player.
+      const aim = attacker.attackTargetId && attacker.attackTargetId !== defender.id ? attacker.attackTargetId : undefined;
+      damage.set(attacker.id, `${hit} damage${aim ? ` to ${nameOf(view, { kind: "card", id: aim })}` : ""}`);
+      // Infect gives poison, and an attack on a planeswalker or battle leaves its player's life alone.
+      if (!attacker.keywords.includes("Infect") && !aim) taken += hit;
+    }
+    return { damage, defender: defender.id, after: defender.life - taken };
   };
-  const fight = combat();
+  const coming = forecast();
   const classes = ["match", replay && showHand && "showing", phone && "phone", phone === "sideways" && "wide", result && "over", replay && "replaying", (blocks.current.length > 0 || visibleCards(view).some((c) => c.isAttacking)) && "fighting"];
 
   return (
@@ -413,6 +405,7 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
         </div>
       )}
       <main>
+        <svg className="combat-lines" aria-hidden />
         {hand(them)}
         {life(them)}
         {battlefield(them)}
@@ -432,13 +425,6 @@ export function App({ onAgain, onDeck, onContinue, rewards, bonus, map, replay, 
             </div>
           )}
         </div>
-        {fight && (hidden === fight.key ? (
-          <button type="button" className="show-again" onClick={() => setHidden(undefined)}>
-            Show the combat again
-          </button>
-        ) : (
-          <CombatPopup {...fight} key={fight.key} title={<Symbols text={controls.title} />} click={(id) => controls.cards.get(id)} selected={controls.selected} action={controls.main} onHide={() => setHidden(fight.key)} />
-        ))}
         {match.banner.length > 0 && <Banner events={match.banner} images={match.images} />}
         {controls.dialog && !result && (aside === number ? (
           <button type="button" className="show-again" onClick={() => setAside(undefined)}>
