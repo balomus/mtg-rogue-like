@@ -190,7 +190,7 @@ The user's list of ideas, not yet agreed, is in [ideas.md](ideas.md).
       - After the seventh pack: win 5 hard matches, Foundations character; beat 3 act 1 bosses, Tamsin Redline; beat Snikka Cinderpot, Professor Frond; reach the act 2 boss, Madam Vesper; beat Thane Brannoc, Admiral Vance; win a run as the Captain / Planeswalker / Master of the Elements, and win 3 runs, the four mixed characters.
   - **Mixed characters:** Frontier Admiral (Star Trek, Edge of Eternities), Rift Scholar (Reality Fracture, Strixhaven), Dojo Master (Avatar, Turtles) and Team-Up Champion (Spider-Man, Marvel). Built with the goals.
   - **Rivals:** named, hand-built themed decks met at hard matches once unlocked, six at first, weaker than bosses. **Ask before building:** how hard (medium?), whether any start unlocked, and more.
-  - **More achievements** (agreed 2027-01-01, before rivals): long-term grinds and one-game feats borrowed from MTG Arena's achievements. Small ones reward coins, big ones new card backs. Rivals are to be unlocked by achievements too (the user's idea).
+  - **More achievements** (agreed and built 2027-01-01, before rivals): long-term grinds, one-game feats and goals for each set, borrowed from MTG Arena's achievements. They reward coins, which go into the run being played or wait for the next, and count toward the goal for earning coins, raised from 3,000 to 5,000 to match. New card backs for the big ones are left for later. Rivals are to be unlocked by achievements too (the user's idea). The numbers are guesses.
   - **Horde mode:** an occasional map stop, unlocked by a goal: hold out for a set number of turns against waves of creatures. Winning gives a big reward, losing gives nothing and costs no life. Its rules are not designed, and it needs changes to our engine build.
 
 ## Run loop
@@ -326,7 +326,7 @@ Sessions since the last retro: 4
 
 The phone layout ([ideas.md](ideas.md) 8) was finished on 2027-01-01, see "Phone layout" under "Decisions". The user tried the first match screen on a Pixel 8a; the screens between matches have only been checked with touch emulation in headless Chrome. The user said on 2027-01-01 that the phone is good enough for now, and will report small issues as found.
 
-**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, stage 2, the Recruit, Peddler and Mirror stops, and stage 3, goals, were built on 2027-01-01. **Next is the Arena-style achievements, then stage 4, rivals**; ask before building. The combat pop-up and the two-sided card view were added on 2027-01-01 from the user's play testing, and the user said things are "looking good so far".
+**Agreed next** (2027-01-01): more content, see "More content" under "Decisions". Stage 1, the six new bosses, stage 2, the Recruit, Peddler and Mirror stops, and stage 3, goals, were built on 2027-01-01. The Arena-style achievements were added on 2027-01-01. **Next is stage 4, rivals**; ask before building. The combat pop-up and the two-sided card view were added on 2027-01-01 from the user's play testing, and the user said things are "looking good so far".
 The new ones are Snikka Cinderpot, Tamsin Redline and Professor Quillon Frond (match 4), and Madam Vesper, Thane Brannoc Stonebraid and Admiral Sorrel Vance (match 8).
 How hard they are has not been judged.
 Nobody has watched whether the computer crews Tamsin Redline's vehicles or stations Admiral Sorrel Vance's spacecraft sensibly.

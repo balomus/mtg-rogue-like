@@ -13,7 +13,7 @@ import { MATCH_KEY, parseMatch, type SavedMatch } from "../run/resume";
 import { approach, activeDeck, editDeck, atBoss, finishMatch, goTo, matchesOf, RULES, startRun, takeTreasure, type Run as RunState } from "../run/run";
 import { parse, SAVE_KEY, serialize } from "../run/save";
 import { buyPack, packSet, sell, sellExtras, sellUnused, shopOpen, shopSets } from "../run/shop";
-import { add, countMatch, countPack, countStop, dismiss, holdCoins, locked, newProgress, parseProgress, perks, PROGRESS_KEY, UNLOCKS, unlockedCharacters, type Progress } from "../run/unlocks";
+import { add, carry, countCards, countMatch, countPack, countStop, dismiss, holdCoins, locked, newProgress, parseProgress, perks, PROGRESS_KEY, UNLOCKS, unlockedCharacters, type Progress } from "../run/unlocks";
 import { Achievements, Announce } from "./Achievements";
 import { App, type Rewards } from "./App";
 import { Builder, deckOf, type Build } from "./Builder";
@@ -137,10 +137,11 @@ export function Run() {
   }, [progress]);
 
   // Another tab's earnings are taken up, so that this one does not write over them.
+  const fromTab = useRef<Progress>(undefined);
   useEffect(() => {
     const changed = ({ key, newValue }: StorageEvent) => {
       const next = key === PROGRESS_KEY && newValue ? parseProgress(newValue) : undefined;
-      if (next) setProgress(next);
+      if (next) setProgress((fromTab.current = next));
     };
     window.addEventListener("storage", changed);
     return () => window.removeEventListener("storage", changed);
@@ -155,6 +156,22 @@ export function Run() {
     const gained = last?.seed === run.seed ? run.coins - last.coins : 0;
     setProgress((now) => holdCoins(add(now, { coinsEarned: gained, coinsSpent: -gained }), run.coins));
   }, [run?.seed, run?.coins]);
+
+  // Cards arrive in as many places as coins do.
+  useEffect(() => {
+    if (run) setProgress((now) => countCards(now, run.seed, run.pool));
+  }, [run?.seed, run?.pool]);
+
+  // Coins from goals go into the run being played, once no match is. Without one they wait for the next.
+  const paid = useRef<Progress>(undefined);
+  useEffect(() => {
+    const owed = progress.coins;
+    // Coins another tab earned are for it to pay.
+    if (!owed || playing || run?.status !== "playing" || paid.current === progress || fromTab.current === progress) return;
+    paid.current = progress;
+    setRun((now) => now && { ...now, coins: now.coins + owed });
+    setProgress((now) => ({ ...now, coins: (now.coins ?? 0) - owed }));
+  }, [progress.coins, run?.seed, run?.status, playing]);
 
   // A new run is drawn its map while the first packs are opened. A run from before there were maps gets one here too.
   const mapless = run?.status === "playing" && !run.map;
@@ -181,6 +198,7 @@ export function Run() {
       const kept = usable ? progress.kept.slice(0, extra.carry) : [];
       const pool = [...collect([...packs.flat(), ...kept]).values()];
       setError(undefined);
+      if (kept.length) setProgress((now) => carry(now, seed, kept));
       setRun(startRun({ seed, character: character.id, set: character.sets[0]!, sets, pack: PACK?.name, packs, pool }, { ...extra, kept: kept.length > 0, locked: locked(progress) }));
       if (kept.length) setProgress((now) => ({ ...now, kept: now.kept.slice(kept.length) }));
       setScreen("map");
@@ -362,7 +380,7 @@ export function Run() {
       // Counted the moment the match ends, so that reloading cannot undo it.
       const rewards = rewardsOf(before, finishMatch(before, result.outcome), result.outcome);
       setRewards(rewards);
-      setProgress((now) => countMatch(now, before, result.outcome as "won" | "lost", result.counts));
+      setProgress((now) => countMatch(now, before, result.outcome as "won" | "lost", result.counts, saved.decks.player.cards));
       setRun((now) => now && finishMatch(now, result.outcome));
     });
   }

@@ -4,7 +4,8 @@ import { SETS } from "../run/content";
 import { goals, toggle, towards, unlocked, UNLOCKS, type Progress, type Unlock } from "../run/unlocks";
 
 /** What an unlock does, in words. */
-function effectOf({ effect, sets, stop, boss }: Unlock): string {
+function effectOf({ coins, effect, sets, stop, boss }: Unlock): string {
+  if (coins) return `${coins.toLocaleString("en")} coins, paid into your run`;
   if (sets) return `A character who starts with ${sets.map((code) => SETS.find((set) => set.code === code)?.name ?? code).join(" and ")}`;
   if (stop) return "A new kind of stop on the map";
   if (boss) return "A new boss may wait on the map";
@@ -48,14 +49,14 @@ export function Achievements({ progress, setProgress, onClose }: Props) {
           ))}
         </nav>
       </header>
-      <p>{done ? "A switch takes effect from your next run, though a keepsake also counts for the run you are in." : "A reward takes effect from your next run. A match is counted when it ends."}</p>
+      <p>{done ? "A switch takes effect from your next run, though a keepsake also counts for the run you are in." : "Coins are paid at once, and other rewards start with your next run. A match is counted when it ends."}</p>
       {!shown.length && <p>{done ? "Nothing yet." : "Every achievement is done."}</p>}
       <div className="unlock-list">
         {shown.map((unlock) => (
           <article key={unlock.id} className={done ? "owned" : undefined}>
             <b>{unlock.goal.text}</b>
             <span>
-              {done ? "Unlocked" : "Unlocks"}: {unlock.name}
+              {unlock.coins ? unlock.name : `${done ? "Unlocked" : "Unlocks"}: ${unlock.name}`}
             </span>
             <span className="goal">{effectOf(unlock)}</span>
             {!done ? (
@@ -86,7 +87,8 @@ export function Announce({ unlock, waiting, onNext }: { unlock?: Unlock; waiting
           <>
             <p>{unlock.goal.text}</p>
             <p>
-              You unlocked: <b>{unlock.name}</b>
+              {!unlock.coins && "You unlocked: "}
+              <b>{unlock.name}</b>
             </p>
             <p className="goal">{effectOf(unlock)}</p>
           </>

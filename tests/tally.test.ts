@@ -17,14 +17,14 @@ describe("tally", () => {
     tally.see(view({ stack: [spell("1", { isCasting: true })] }));
     tally.see(view({ stack: [spell("1")] }));
     tally.see(view({ stack: [spell("1"), spell("2", { controllerId: "ai" })] }));
-    expect(tally.counts).toEqual({ "spells.W": 1, "spells.U": 1, creatureSpells: 1 });
+    expect(tally.counts).toMatchObject({ "spells.W": 1, "spells.U": 1, creatureSpells: 1, "spells.type.Creature": 1, "best.spellsTurn": 1 });
   });
 
   it("does not take an ability for a spell", () => {
     const tally = createTally();
     tally.see(view({ field: [card("c1", "me"), card("c2", "me")] }));
     tally.see(view({ field: [card("c1", "me")], stack: [spell("1"), spell("2")] }));
-    expect(tally.counts).toEqual({});
+    expect(Object.keys(tally.counts).filter((name) => name.startsWith("spells"))).toEqual([]);
   });
 
   it("counts opposing creatures that die, and life the opponent loses", () => {
@@ -34,6 +34,14 @@ describe("tally", () => {
     // "c" goes back to hand.
     tally.see(view({ hand: [card("c", "ai")], grave: [theirs[0]!, theirs[3]!, theirs[4]!], life: 15 }));
     tally.see(view({ life: 17 }));
-    expect(tally.counts).toEqual({ kills: 2, damage: 5 });
+    expect(tally.counts).toMatchObject({ kills: 2, damage: 5 });
+  });
+
+  it("keeps the most attacking at once, and counts +1/+1 counters and life gained", () => {
+    const tally = createTally();
+    const attacker = (id: string, counters: object = {}) => card(id, "me", { isAttacking: true, power: "3", keywords: [], counters });
+    tally.see(view({ field: [attacker("a"), attacker("b")] }));
+    tally.see(view({ field: [attacker("a", { P1P1: 2 })] }));
+    expect(tally.counts).toMatchObject({ "best.attackers": 2, "best.power": 3, counters: 2, "best.life": 20, "end.life": 20 });
   });
 });
